@@ -1,27 +1,40 @@
-# Pavo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="moyur-lockup-white.svg">
+    <img src="moyur-lockup.svg" alt="Moyur" width="320">
+  </picture>
+</p>
 
-A calm, quick web browser for the Mac. As lean or as loaded as you like, in your colours and your language.
+# Moyur
 
-Pavo runs on WebKit, the engine already in macOS. It opens to an address field, goes straight to the sites you ask for, and keeps what you do on your Mac unless you ask otherwise.
+**A calm browser for the Mac.** ময়ূর, Moyur, is the peacock in Bengali. It keeps your tabs in a quiet column, answers cookie banners and blocks ads for you, brings your own VPN, speaks 33 languages, and lets coding agents browse beside you, asking before anything that matters.
+
+**[moyur.saswatasg.com](https://moyur.saswatasg.com)**
 
 ## Download
 
-**[Pavo 0.1.0 for Mac](https://github.com/saswatasg/pavo-browser/releases/latest)**: open `Pavo.dmg` and drag Pavo to Applications.
+**[Moyur 1.0.1](https://moyur.saswatasg.com/#download)**, for Apple Silicon or Intel: open the disk image and drag Moyur to Applications. From then on it updates itself.
 
-- macOS 14 Sonoma or later, Apple silicon
+- macOS 14 Sonoma or later
 - Signed with a Developer ID and notarised by Apple
-- No account needed
+- Free, with no account
+
+The disk images are also attached to each [release](https://github.com/saswatasg/moyur/releases).
 
 ## What it does
 
-- Tabs down the side or across the top, or just the page
-- One dial from "Just the Page" to "Everything", and 20 themes plus your own
-- A focus timer that keeps chosen sites quiet, and Read Aloud
-- Bring Things Over from other browsers: pick exactly what comes across
-- Sync with iCloud, end-to-end encrypted, in your own iCloud
-- Pavo's own words in English and twelve Indian languages
-- Coding agents (Claude Code, Codex and others) can browse in tabs of their own, with your say on anything that buys, sends or signs in
+- **Calm by design.** One dial from Just the Page to Everything. Every action has a button, nothing shows twice, and Settings is seven plain pages.
+- **Every day.** Today on each new tab, Todo in Apple Reminders, Notes beside the page, downloads that pick up again, focus sessions and Read Aloud.
+- **Private by default.** Ads and trackers blocked, cookie banners answered “only necessary”, your own WireGuard VPN, and Touch ID to lock Moyur's windows. No account, and nothing measured.
+- **Yours.** 33 languages, twelve of them Indian, and 20 themes, starting with Mor pankh, plus your own.
+- **For coding agents.** Claude Code, Codex, Claude and Cursor connect in a click and browse in tabs and sign-ins of their own. A press that could buy, send, post, delete or sign in waits for your Allow. [How to connect one](https://moyur.saswatasg.com/agents).
 
-## Credit
+## Releases
 
-Pavo began from the MIT-licensed [Search](https://github.com/driceroland/Search) 1.0.21 by Office Commun. Its licence ships inside the app, under Acknowledgements.
+Every version since the first build on 3 December 2026, as Pavo, is on [moyur.saswatasg.com/releases](https://moyur.saswatasg.com/releases): what each brought and how it was built.
+
+## Privacy
+
+Moyur fetches nothing about you. What it does fetch, and why, is on [moyur.saswatasg.com/privacy](https://moyur.saswatasg.com/privacy).
+
+© 2026 Moyur
