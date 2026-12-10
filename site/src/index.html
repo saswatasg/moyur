@@ -41,7 +41,10 @@
         <div class="stack">
 {{tour_frames}}
         </div>
-        <div class="caption" aria-live="polite"><b data-title>{{tour_title}}</b><span data-line>{{tour_line}}</span></div>
+        <div class="caption" data-captions>
+{{tour_captions}}
+        </div>
+        <p class="sr" aria-live="polite" data-live></p>
       </div>
       <div class="deck">
         <button class="play" type="button" data-play aria-label="Play the tour"><span class="i-play">{{play_icon}}</span><span class="i-pause">{{pause_icon}}</span><span class="i-again">{{again_icon}}</span></button>
@@ -66,7 +69,10 @@
         <div class="seg" role="group" aria-label="Where the tabs go" data-group>
 {{layout_hows}}
         </div>
-        <p class="says"><span aria-live="polite" data-said>{{layout_says}}</span> <button class="button small quiet" type="button" data-when="page" data-go="top" hidden>Show the tabs</button></p>
+        <div class="says" data-said>
+{{layout_notes}}
+        </div>
+        <p class="sr" aria-live="polite" data-live></p>
       </div>
       <div class="sites">
         <div class="tabs" role="group" aria-label="Tab" data-group>
@@ -156,9 +162,10 @@
     <div class="session rise">
       <div class="term" data-play>
         <div class="bar"><i></i><i></i><i></i><span>Claude Code</span></div>
-<pre aria-label="An agent's session"><span class="l me">❯ Give ₹500 to Wikipedia from me</span><span class="l"> </span><span class="l"><i>moyur · open</i>  donate.wikimedia.org</span><span class="l">p1 · Make your donation now</span><span class="l">  radio "₹500" · selected</span><span class="l">  e14  button "Donate by credit/debit card"</span><span class="l"><i>moyur · act</i>  click e14</span><span class="l wait">⏸ click "Donate by credit/debit card" · waiting for the person</span><span class="l ok" data-if="yes" hidden>✓ click e14 · allowed, this once</span><span class="l no" data-if="no" hidden>✕ click e14 · the person said no</span></pre>
+<pre aria-label="An agent's session"><span class="l me">❯ Give ₹500 to Wikipedia from me</span><span class="l"> </span><span class="l"><i>moyur · open</i>  donate.wikimedia.org</span><span class="l">p1 · Make your donation now</span><span class="l">  radio "₹500" · selected</span><span class="l">  e14  button "Donate by credit/debit card"</span><span class="l"><i>moyur · act</i>  click e14</span><span class="l wait">⏸ click "Donate by credit/debit card" · waiting for the person</span><span class="either"><span class="l ok" data-if="yes">✓ click e14 · allowed, this once</span><span class="l no" data-if="no">✕ click e14 · the person said no</span></span></pre>
         <div class="answer">
-          <p role="status" aria-live="polite" data-says>Moyur asks in its own window, as in the picture. Answer it here to see what the agent hears.</p>
+          <p class="says" data-said><span data-for="first" class="on">Moyur asks in its own window, as in the picture. Answer it here to see what the agent hears.</span><span data-for="yes">Allowed, this once. The press goes through, and the next one that could pay asks again.</span><span data-for="no">Refused. Nothing was pressed, and the agent is told you said no.</span></p>
+          <p class="sr" role="status" aria-live="polite" data-live></p>
           <div>
             <button class="button small" type="button" data-answer="yes">Allow</button>
             <button class="button small quiet" type="button" data-answer="no">Don’t</button>
@@ -209,7 +216,10 @@
             <img alt="" width="1040" height="650">
           </div>
         </div>
-        <figcaption aria-live="polite" data-said>Mor pankh: feather teal, a gold eye</figcaption>
+        <figcaption class="says" data-said>
+{{theme_notes}}
+        </figcaption>
+        <p class="sr" aria-live="polite" data-live></p>
       </figure>
       <script type="application/json">{{theme_samples}}</script>
     </div>

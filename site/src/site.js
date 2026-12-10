@@ -220,23 +220,28 @@
   // Allow and Don't answer it as Moyur's own card would.
   document.querySelectorAll('.session').forEach(function (box) {
     var lines = box.querySelectorAll('pre .l'), zoom = box.querySelector('.zoom');
-    var says = box.querySelector('[data-says]'), first = says.textContent;
+    var notes = box.querySelectorAll('[data-said] [data-for]'), live = box.querySelector('[data-live]');
     var answers = box.querySelectorAll('[data-answer]'), again = box.querySelector('[data-again]');
     var waits = [0, 500, 700, 300, 200, 200, 700, 800], timers = [];
-    var words = {
-      yes: 'Allowed, this once. The press goes through, and the next one that could pay asks again.',
-      no: 'Refused. Nothing was pressed, and the agent is told you said no.'
-    };
+    // What is said under the session, and the line each answer adds, lie
+    // in places kept for them: an answer never changes the page's length.
+    function say(which) {
+      notes.forEach(function (n) {
+        var on = n.getAttribute('data-for') === which;
+        n.classList.toggle('on', on);
+        if (on && which !== 'first') live.textContent = n.textContent;
+      });
+    }
     function play() {
       timers.forEach(window.clearTimeout); timers = [];
       zoom.classList.remove('in');
-      says.textContent = first;
+      say('first');
       answers.forEach(function (b) { b.disabled = true; });
-      again.hidden = true;
+      again.classList.add('off'); again.disabled = true;
       var at = 0, n = 0;
       lines.forEach(function (line) {
         line.classList.remove('on');
-        if (line.hasAttribute('data-if')) { line.hidden = true; return; }
+        if (line.hasAttribute('data-if')) return;
         at += still ? 0 : (waits[n] || 300); n++;
         var last = line.classList.contains('wait');
         timers.push(window.setTimeout(function () {
@@ -249,17 +254,17 @@
       b.addEventListener('click', function () {
         var which = b.getAttribute('data-answer');
         lines.forEach(function (line) {
-          if (line.getAttribute('data-if') === which) { line.hidden = false; void line.offsetWidth; line.classList.add('on'); }
+          if (line.getAttribute('data-if') === which) line.classList.add('on');
         });
-        says.textContent = words[which];
+        say(which);
         answers.forEach(function (x) { x.disabled = true; });
-        again.hidden = false;
+        again.classList.remove('off'); again.disabled = false;
         zoom.classList.remove('in');
       });
     });
     again.addEventListener('click', play);
     answers.forEach(function (b) { b.disabled = true; });
-    again.hidden = true;
+    again.classList.add('off'); again.disabled = true;
     once(box, play, 0.35);
   });
 
@@ -275,7 +280,7 @@
     var data = box.querySelector('script[type="application/json"]'), pictures = {};
     try { pictures = JSON.parse(data.textContent); } catch (e) { return; }
     var layers = box.querySelectorAll('.stack img'), front = 0, turn = 0, pressed = false;
-    var says = box.querySelector('[data-said]'), extras = box.querySelectorAll('[data-when]'), room = box.closest('section');
+    var notes = box.querySelectorAll('[data-said] [data-for]'), live = box.querySelector('[data-live]'), extras = box.querySelectorAll('[data-go]'), room = box.closest('section');
     function chosen(g) {
       for (var i = 0; i < g.length; i++) if (g[i].getAttribute('aria-pressed') === 'true') return g[i];
       return g[0];
@@ -285,10 +290,13 @@
       var url = pictures[picked.map(function (b) { return b.getAttribute('data-value'); }).join('-')];
       var alt = picked.slice().reverse().map(function (b) { return b.getAttribute('data-alt') || ''; }).filter(Boolean).join(', ') + '.';
       picked.forEach(function (b) {
-        if (b.getAttribute('data-says') && says) says.textContent = b.getAttribute('data-says');
+        if (b.getAttribute('data-says') && live && live.textContent !== b.getAttribute('data-says')) live.textContent = b.getAttribute('data-says');
         if (b.getAttribute('data-tint') && room) room.style.setProperty('--tint', b.getAttribute('data-tint'));
       });
-      extras.forEach(function (x) { x.hidden = x.getAttribute('data-when') !== picked[0].getAttribute('data-value'); });
+      // Every note lies in the same place; only the chosen one shows.
+      notes.forEach(function (n) {
+        n.classList.toggle('on', picked.some(function (b) { return b.getAttribute('data-value') === n.getAttribute('data-for'); }));
+      });
       if (!url) return;
       var mine = ++turn, old = layers[front], next = layers[1 - front];
       function swap() {
@@ -331,7 +339,7 @@
   document.querySelectorAll('[data-film]').forEach(function (box) {
     var frames = box.querySelectorAll('.stack img'), chapters = box.querySelectorAll('.chapters button');
     var play = box.querySelector('[data-play]'), voice = box.querySelector('[data-voice]');
-    var title = box.querySelector('[data-title]'), line = box.querySelector('[data-line]');
+    var captions = box.querySelectorAll('[data-captions] [data-scene]'), live = box.querySelector('[data-live]');
     var LENGTH = 6000, scenes = [], scene = 0, at = 0, last = 0, state = 'idle', shown = frames[0];
     var wants = !still, held = false, speaking = false, spokeAt = 0;
     var can = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
@@ -355,20 +363,22 @@
     }
     function caption() {
       chapters.forEach(function (c, i) { if (i === scene) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
-      title.textContent = chapters[scene].getAttribute('data-title');
-      line.textContent = chapters[scene].getAttribute('data-line');
+      // The captions lie in one place, so a longer one never moves the page.
+      captions.forEach(function (c, i) { c.classList.toggle('on', i === scene); });
+      if (live) live.textContent = words();
     }
+    function words() { return chapters[scene].getAttribute('data-title') + '. ' + chapters[scene].getAttribute('data-line'); }
     function aloud() { return can && voice.getAttribute('aria-pressed') === 'true'; }
     function say() {
       if (!can) return;
       window.speechSynthesis.cancel();
       speaking = false;
       if (!aloud()) return;
-      var words = new window.SpeechSynthesisUtterance(title.textContent + '. ' + line.textContent);
-      words.lang = 'en';
-      words.onend = words.onerror = function () { speaking = false; };
+      var spoken = new window.SpeechSynthesisUtterance(words());
+      spoken.lang = 'en';
+      spoken.onend = spoken.onerror = function () { speaking = false; };
       speaking = true; spokeAt = Date.now();
-      window.speechSynthesis.speak(words);
+      window.speechSynthesis.speak(spoken);
     }
     function go(n) { scene = n; at = 0; caption(); paint(); if (state === 'playing') say(); }
     function tick(now) {
@@ -565,7 +575,7 @@
       navigator.clipboard.writeText(text.trim()).then(function () {
         button.textContent = 'Copied';
         setTimeout(function () { button.textContent = 'Copy'; }, 1600);
-      });
+      }, function () {});
     });
     pre.style.position = 'relative';
     pre.appendChild(button);
@@ -578,19 +588,10 @@
   var form = document.querySelector('form.feedback');
   if (form) {
     var given = new URLSearchParams(location.hash.slice(1));
-    var siteField = form.querySelector('.site-field');
     var kinds = form.querySelectorAll('input[name=kind]');
-    function showSite() {
-      var kind = form.querySelector('input[name=kind]:checked');
-      siteField.classList.toggle('on', !!kind && kind.value === 'site' || !!form.site.value);
-    }
     var about = given.get('about');
-    kinds.forEach(function (k) {
-      if (k.value === about) k.checked = true;
-      k.addEventListener('change', showSite);
-    });
+    kinds.forEach(function (k) { if (k.value === about) k.checked = true; });
     if (given.get('site')) form.site.value = given.get('site').slice(0, 200);
-    showSite();
     var shown = [];
     ['version', 'build', 'os', 'state'].forEach(function (name) {
       var value = (given.get(name) || '').slice(0, 80);

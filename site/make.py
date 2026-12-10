@@ -320,20 +320,28 @@ def layout_demo():
         f'{e(name)}<small>{e(host)}</small></button>'
         for n, (id, name, host, alt) in enumerate(SITES))
     pictures = {f"{how[0]}-{site[0]}": asset(f"lay-{how[0]}-{site[0]}") for how in LAYOUTS for site in SITES}
-    return hows, sites, json.dumps(pictures, separators=(",", ":"))
+    # Every note is laid in the same place and only the chosen one shows,
+    # so the tallest sets the height and choosing never moves the page.
+    notes = "\n".join(
+        f'          <span data-for="{id}"{" class=on" if n == 0 else ""}><span>{e(says)}</span>'
+        + (' <button class="button small quiet" type="button" data-go="top">Show the tabs</button>' if id == "page" else "")
+        + "</span>"
+        for n, (id, name, mark, says, alt) in enumerate(LAYOUTS))
+    return hows, sites, json.dumps(pictures, separators=(",", ":")), notes
 
 
 def tour():
     """The tour's pictures, one stack for all scenes, and its chapter buttons."""
-    frames, chapters = [], []
+    frames, chapters, captions = [], [], []
     for n, (short, title, line, pictures) in enumerate(TOUR):
         for k, (name, how) in enumerate(pictures):
             first = n == 0 and k == 0
             frames.append(f'          <img{" class=on" if first else ""} data-scene="{n}"{f" data-how={how}" if how else ""} '
                           f'src="/assets/img/{name}.webp" width="1600" height="1000" {"" if first else "loading=lazy "}alt="">')
+        captions.append(f'          <p data-scene="{n}"{" class=on" if n == 0 else ""}><b>{e(title)}</b><span>{e(line)}</span></p>')
         chapters.append(f'          <li><button type="button" data-scene="{n}" data-title="{e(title)}" data-line="{e(line)}"'
                         f'{" aria-current=true" if n == 0 else ""}><i></i>{e(short)}</button></li>')
-    return "\n".join(frames), "\n".join(chapters), e(TOUR[0][1]), e(TOUR[0][2])
+    return "\n".join(frames), "\n".join(chapters), "\n".join(captions)
 
 
 def theme_demo(found):
@@ -344,11 +352,14 @@ def theme_demo(found):
         f'<i style="background:{t["accent"]}"></i>{e(t["name"])}</button>'
         for n, t in enumerate(found))
     pictures = {t["id"]: asset(f'sample-{t["id"]}') for t in found}
-    return chips, json.dumps(pictures, separators=(",", ":"))
+    notes = "\n".join(
+        f'          <span data-for="{t["id"]}"{" class=on" if n == 0 else ""}>{e(t["name"])}: {e(t["note"][0].lower() + t["note"][1:])}</span>'
+        for n, t in enumerate(found))
+    return chips, json.dumps(pictures, separators=(",", ":")), notes
 
 
 def faq():
-    return "\n".join(f'      <details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q, a in FAQ)
+    return "\n".join(f'      <div><h3>{e(q)}</h3><p>{e(a)}</p></div>' for q, a in FAQ)
 
 
 def search_data(current, builds):
@@ -475,19 +486,19 @@ def main():
     assert found and found[0]["version"] == (ROOT / "VERSION").read_text().strip(), "WhatsNew's first notes aren't this VERSION's"
     builds = [download("", "Apple Silicon"), download("intel", "Intel")]
     current = found[0]
-    chips, samples = theme_demo(themes())
-    hows, sites, layouts = layout_demo()
-    frames, chapters, first_title, first_line = tour()
+    chips, samples, theme_notes = theme_demo(themes())
+    hows, sites, layouts, layout_notes = layout_demo()
+    frames, chapters, captions = tour()
     swift_lines, unit_tests = counted()
     title = "The browser that keeps its calm"
     values = {
         "version": current["version"], "date": current["date"],
         "hero_title": " ".join(f'<span style="--i:{n}">{e(w)}</span>' for n, w in enumerate(title.split())),
-        "theme_chips": chips, "theme_samples": samples, "theme_count": str(len(themes())),
+        "theme_chips": chips, "theme_notes": theme_notes, "theme_samples": samples, "theme_count": str(len(themes())),
         "cards_a": cards(CARDS[:8]), "cards_b": cards(CARDS[8:]),
         "layout_hows": hows, "layout_sites": sites, "layout_pictures": layouts,
-        "layout_says": e(LAYOUTS[0][3]), "layout_alt": f"{e(SITES[0][3])}, {e(LAYOUTS[0][4])}.",
-        "tour_frames": frames, "tour_chapters": chapters, "tour_title": first_title, "tour_line": first_line,
+        "layout_notes": layout_notes, "layout_alt": f"{e(SITES[0][3])}, {e(LAYOUTS[0][4])}.",
+        "tour_frames": frames, "tour_chapters": chapters, "tour_captions": captions,
         "play_icon": icon("play"), "pause_icon": icon("pause"), "again_icon": icon("rotate-ccw"),
         "voice_icon": icon("volume-2"), "licence_icon": icon("scroll-text"), "right_icon": icon("chevron-right"),
         "stages": stages(found), "downloads": downloads(builds), "faq": faq(),
