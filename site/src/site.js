@@ -109,9 +109,9 @@
       // flows (a phone, or motion turned down) it stands behind the window's
       // picture and shows above it, clear of the words.
       var px = W / 2, py = H * 1.12, R = Math.min(H * 1.08, W * 0.78);
-      // On an upright screen the words take the width, so the eyes stop
-      // under them instead of crossing the smallest line.
-      if (pinned && W < H) R = Math.min(R, py - words.offsetTop - words.offsetHeight - 8);
+      // On an upright or narrow screen the words take the width, so the
+      // eyes stop under them instead of crossing the smallest lines.
+      if (pinned && (W < H || W < 1100)) R = Math.min(R, py - words.offsetTop - words.offsetHeight - 8);
       if (!pinned) {
         var box = shot.getBoundingClientRect(), own = cv.getBoundingClientRect();
         py = box.top - own.top + box.height * 0.6;
