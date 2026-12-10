@@ -335,12 +335,12 @@ section.source + section { border-top: 0; }
 .card p { margin-top: 4px; font-size: 14px; line-height: 20px; color: var(--soft); }
 
 /* Real sites in the window, a tab each. */
-.sites { margin-top: 48px; display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 32px; align-items: start; }
 .tabs { display: grid; gap: 4px; }
 .tabs button { display: grid; gap: 0; padding: 8px 12px; border-radius: 10px; font-size: 15px; line-height: 20px; color: var(--soft); text-align: left; transition: background-color .16s var(--ease), color .16s var(--ease); }
 .tabs button small { font-size: 14px; line-height: 20px; color: var(--muted); }
 .tabs button:hover { color: var(--text); }
-.tabs button[aria-pressed=true] { background: #fff; color: var(--text); box-shadow: 0 0 0 1px var(--hair), 0 1px 2px rgba(16, 33, 29, .08); }
+.tabs button[aria-pressed=true] { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+section.paper h2 + .facts { margin-top: 40px; }
 .facts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* What the shield left out, site by site. */
@@ -366,13 +366,26 @@ section.source + section { border-top: 0; }
 .chart div:nth-child(2) i { transition-delay: .12s; } .chart div:nth-child(3) i { transition-delay: .24s; }
 
 
-/* ——— the short tour: a screen, its caption, and the deck under it ——— */
+/* ——— the short tour and the wheel: the window's own buttons along the
+   top, its tabs down the side, the screen, a caption, and the deck ——— */
 .film { background: var(--page); overflow-x: clip; }
-.player { margin: 48px auto 0; max-width: max(640px, calc((100vh - 288px) * 1.6)); border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair-strong), 0 32px 64px -24px rgba(0, 0, 0, .7); overflow: hidden; }
-.screen { position: relative; }
+.player { margin: 48px auto 0; max-width: max(720px, calc((100vh - 328px) * 1.6 + 208px)); border-radius: 16px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair-strong), 0 32px 64px -24px rgba(0, 0, 0, .7); overflow: hidden; }
+.controls { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--hair); }
+.controls .seg { background: var(--deep); }
+.seg button { display: inline-flex; align-items: center; gap: 8px; }
+.seg svg { width: 16px; height: 16px; }
+.wheel { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.wheel .says { font-size: 14px; line-height: 20px; color: var(--muted); justify-items: end; align-items: center; text-align: right; }
+.wheel .button.off { visibility: hidden; }
+.floor { display: grid; grid-template-columns: 208px minmax(0, 1fr); }
+.floor .tabs { padding: 12px; align-content: start; border-right: 1px solid var(--hair); }
+/* The tour's own press of a button shows as a small dip. */
+.player button.tap { animation: tap .5s var(--ease); }
+@keyframes tap { 0% { transform: scale(1); } 30% { transform: scale(.92); } 100% { transform: scale(1); } }
+.screen { position: relative; min-width: 0; }
 .screen .stack { overflow: hidden; background: var(--deep); }
-.screen .stack img { transform-origin: 50% 40%; transition: opacity .5s var(--ease), transform 7s linear; }
-.player[data-state=playing] .screen .stack img.on, .player[data-state=paused] .screen .stack img.on, .player[data-state=ended] .screen .stack img.on { transform: scale(1.03); }
+.screen .stack img[data-frame] { transform-origin: 50% 40%; transition: opacity .5s var(--ease), transform 7s linear; }
+.player:not([data-state=idle]) .screen .stack img[data-frame].on { transform: scale(1.03); }
 .screen .stack img[data-how=zoom] { transform-origin: 50% 94%; transition: opacity .5s var(--ease), transform 1.6s var(--ease) 1.2s; }
 .player:not([data-state=idle]) .screen .stack img[data-how=zoom].on { transform: scale(1.7); }
 /* Things that take turns in one place: all are laid in the same cell, so
@@ -381,7 +394,7 @@ section.source + section { border-top: 0; }
 .caption > *, .says > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity .3s var(--ease), visibility 0s .3s; }
 .caption > .on, .says > .on { visibility: visible; opacity: 1; transition: opacity .3s var(--ease); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.caption { padding: 20px 24px 4px; align-items: start; }
+.caption { padding: 20px 24px 4px; align-items: start; border-top: 1px solid var(--hair); }
 .caption p { display: grid; gap: 4px; align-content: start; }
 .caption b { font: 400 24px/32px var(--serif); letter-spacing: -.01em; }
 .caption span { font-size: 15px; line-height: 22px; color: var(--soft); max-width: 44rem; }
@@ -398,19 +411,6 @@ section.source + section { border-top: 0; }
 .chapters i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--t, 0)); }
 .voice svg { width: 16px; height: 16px; }
 .voice[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
-
-/* ——— tabs where you want them: a layout, a tab, the picture ——— */
-.layouts { margin-top: 48px; }
-.layouts .bar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; margin-bottom: 24px; }
-.layouts .seg button { display: inline-flex; align-items: center; gap: 8px; }
-.layouts .seg svg { width: 16px; height: 16px; }
-section.paper .seg { background: rgba(16, 33, 29, .06); box-shadow: none; }
-section.paper .seg button[aria-pressed=true] { background: #fff; box-shadow: 0 0 0 1px var(--hair), 0 1px 2px rgba(16, 33, 29, .08); }
-.layouts .says { font-size: 15px; line-height: 22px; color: var(--soft); align-items: center; }
-.layouts .says > span { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-section.paper .button.quiet { background: #fff; color: var(--text); box-shadow: 0 0 0 1px var(--hair-strong); }
-section.paper .button.quiet:hover { background: #f6faf8; }
-.layouts .sites { margin-top: 0; }
 
 /* ——— themes: a swatch each, and a small sample of the window ——— */
 .looks { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 64px; align-items: center; }
@@ -434,7 +434,6 @@ section.last + footer, footer { border-top: 0; }
 
 @media (max-width: 900px) {
   .plume { display: none; }
-  .layouts .bar { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   .seg::-webkit-scrollbar { display: none; }
   .seg button { flex: none; }
@@ -446,8 +445,13 @@ section.last + footer, footer { border-top: 0; }
   .chapters { order: 3; flex-basis: 100%; }
   .voice { margin-left: auto; }
   .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; }
-  .sites { grid-template-columns: minmax(0, 1fr); }
-  .sites figure { order: -1; }
+  .floor { grid-template-columns: minmax(0, 1fr); }
+  .floor .screen { order: -1; }
+  .floor .tabs { border-right: 0; border-top: 1px solid var(--hair); }
+  .controls { flex-wrap: wrap; }
+  .controls .seg { flex: 1 1 100%; }
+  .wheel { flex: 1 1 100%; justify-content: space-between; }
+  .wheel .says { justify-items: start; text-align: left; }
   .tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tabs button small { display: none; }
   .measure { grid-template-columns: minmax(0, 1fr); gap: 32px; }
@@ -462,6 +466,9 @@ section.last + footer, footer { border-top: 0; }
   .compare .tally { margin-left: 0; }
 }
 @media (max-width: 720px) {
+  /* All four layouts stay in sight, so the tour's presses are seen. */
+  .controls .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .controls .seg button { padding: 0 8px; white-space: nowrap; }
   .faq > div { grid-template-columns: minmax(0, 1fr); }
   .actions { display: grid; grid-auto-flow: row; width: 100%; max-width: 320px; }
   .hero .actions { margin-inline: auto; }

@@ -276,26 +276,28 @@ SITES = [
 ]
 
 # The short tour: each scene's name on its button, the caption's two lines
-# (they are also what Read aloud says), and the pictures it shows in turn.
+# (they are also what Read aloud says), and its steps in turn. A "live" step
+# presses the stage's own buttons (a layout, and the tab in front); a "frame"
+# step shows one more picture, zoomed toward its foot if it says so.
 TOUR = [
     ("The window", "A quiet window",
      "Your tabs sit in a column with your tools at the foot, and the page gets the rest.",
-     [("night", "")]),
+     [("live", "side", "wiki"), ("live", "side", "github")]),
     ("Layouts", "Tabs where you want them",
      "A column of icons, a row across the top, or folded away so there is only the page.",
-     [("lay-icons-apple", ""), ("lay-top-apple", ""), ("lay-page-lintel", "")]),
+     [("live", "icons", "apple"), ("live", "top", "apple"), ("live", "page", "lintel")]),
     ("Ads", "Ads and trackers, gone",
      "A real front page as the site sends it, then as Moyur shows it.",
-     [("shield-off", ""), ("shield-on", "")]),
+     [("frame", "shield-off", ""), ("frame", "shield-on", "")]),
     ("Agents", "Agents ask before they press",
      "Coding agents browse in tabs of their own. A press that could pay, send or delete waits for your yes.",
-     [("ask", "zoom")]),
+     [("frame", "ask", "zoom")]),
     ("Themes", "Yours to colour",
      "Twenty themes, from Mor pankh to Holi and Ajrakh, or four colours of your own.",
-     [("theme-holi", ""), ("theme-ajrakh", ""), ("theme-chai", "")]),
+     [("frame", "theme-holi", ""), ("frame", "theme-ajrakh", ""), ("frame", "theme-chai", "")]),
     ("Today", "Today, on every new tab",
      "Your sites, your to-dos and what you were reading. Moyur is free, and its source is open.",
-     [("today", "")]),
+     [("frame", "today", "")]),
 ]
 
 
@@ -309,10 +311,16 @@ def cards(found):
     return "\n".join(f'        <li class="card">{icon(mark)}<h3>{e(name)}</h3><p>{e(line)}</p></li>' for name, line, mark in found)
 
 
-def layout_demo():
-    """The layout buttons, the tab buttons, and which picture each pair shows."""
+def stage():
+    """The tour and the window's own buttons, on one stage.
+
+    The layout buttons and the tab buttons, the pictures (two layers the
+    window is shown in, then the tour's other frames), the chapter buttons,
+    every caption, and what the script needs: each scene's steps and which
+    picture each layout and tab add up to.
+    """
     hows = "\n".join(
-        f'          <button type="button" data-value="{id}" data-says="{e(says)}" data-alt="{e(alt)}" '
+        f'          <button type="button" data-value="{id}" data-alt="{e(alt)}" '
         f'aria-pressed="{"true" if n == 0 else "false"}">{icon(mark)}{e(name)}</button>'
         for n, (id, name, mark, says, alt) in enumerate(LAYOUTS))
     sites = "\n".join(
@@ -320,28 +328,26 @@ def layout_demo():
         f'{e(name)}<small>{e(host)}</small></button>'
         for n, (id, name, host, alt) in enumerate(SITES))
     pictures = {f"{how[0]}-{site[0]}": asset(f"lay-{how[0]}-{site[0]}") for how in LAYOUTS for site in SITES}
-    # Every note is laid in the same place and only the chosen one shows,
-    # so the tallest sets the height and choosing never moves the page.
-    notes = "\n".join(
-        f'          <span data-for="{id}"{" class=on" if n == 0 else ""}><span>{e(says)}</span>'
-        + (' <button class="button small quiet" type="button" data-go="top">Show the tabs</button>' if id == "page" else "")
-        + "</span>"
-        for n, (id, name, mark, says, alt) in enumerate(LAYOUTS))
-    return hows, sites, json.dumps(pictures, separators=(",", ":")), notes
-
-
-def tour():
-    """The tour's pictures, one stack for all scenes, and its chapter buttons."""
-    frames, chapters, captions = [], [], []
-    for n, (short, title, line, pictures) in enumerate(TOUR):
-        for k, (name, how) in enumerate(pictures):
-            first = n == 0 and k == 0
-            frames.append(f'          <img{" class=on" if first else ""} data-scene="{n}"{f" data-how={how}" if how else ""} '
-                          f'src="/assets/img/{name}.webp" width="1600" height="1000" {"" if first else "loading=lazy "}alt="">')
-        captions.append(f'          <p data-scene="{n}"{" class=on" if n == 0 else ""}><b>{e(title)}</b><span>{e(line)}</span></p>')
+    first = f"{SITES[0][3]}, {LAYOUTS[0][4]}."
+    frames = [f'          <img class="on" data-live src="/assets/img/lay-{LAYOUTS[0][0]}-{SITES[0][0]}.webp" width="1600" height="1000" alt="{e(first)}">',
+              '          <img data-live width="1600" height="1000" alt="">']
+    chapters, captions = [], []
+    for n, (short, title, line, steps) in enumerate(TOUR):
+        for kind, name, how in steps:
+            if kind == "frame":
+                frames.append(f'          <img data-frame="{name}"{f" data-how={how}" if how else ""} '
+                              f'src="/assets/img/{name}.webp" width="1600" height="1000" loading="lazy" alt="">')
+        # Every caption lies in the same place and only one shows, so a
+        # longer one never changes the page's length.
+        captions.append(f'        <p data-key="scene-{n}"{" class=on" if n == 0 else ""}><b>{e(title)}</b><span>{e(line)}</span></p>')
         chapters.append(f'          <li><button type="button" data-scene="{n}" data-title="{e(title)}" data-line="{e(line)}"'
                         f'{" aria-current=true" if n == 0 else ""}><i></i>{e(short)}</button></li>')
-    return "\n".join(frames), "\n".join(chapters), "\n".join(captions)
+    for id, name, mark, says, alt in LAYOUTS:
+        captions.append(f'        <p data-key="how-{id}"><b>{e(name)}</b><span>{e(says)}</span></p>')
+    scenes = {"scenes": [[list(step[:3]) if step[0] == "live" else [step[0], step[1]] for step in steps] for _, _, _, steps in TOUR],
+              "pictures": pictures}
+    return {"stage_hows": hows, "stage_sites": sites, "stage_frames": "\n".join(frames), "stage_chapters": "\n".join(chapters),
+            "stage_captions": "\n".join(captions), "stage_scenes": json.dumps(scenes, separators=(",", ":"))}
 
 
 def theme_demo(found):
@@ -487,8 +493,6 @@ def main():
     builds = [download("", "Apple Silicon"), download("intel", "Intel")]
     current = found[0]
     chips, samples, theme_notes = theme_demo(themes())
-    hows, sites, layouts, layout_notes = layout_demo()
-    frames, chapters, captions = tour()
     swift_lines, unit_tests = counted()
     title = "The browser that keeps its calm"
     values = {
@@ -496,9 +500,7 @@ def main():
         "hero_title": " ".join(f'<span style="--i:{n}">{e(w)}</span>' for n, w in enumerate(title.split())),
         "theme_chips": chips, "theme_notes": theme_notes, "theme_samples": samples, "theme_count": str(len(themes())),
         "cards_a": cards(CARDS[:8]), "cards_b": cards(CARDS[8:]),
-        "layout_hows": hows, "layout_sites": sites, "layout_pictures": layouts,
-        "layout_notes": layout_notes, "layout_alt": f"{e(SITES[0][3])}, {e(LAYOUTS[0][4])}.",
-        "tour_frames": frames, "tour_chapters": chapters, "tour_captions": captions,
+        **stage(),
         "play_icon": icon("play"), "pause_icon": icon("pause"), "again_icon": icon("rotate-ccw"),
         "voice_icon": icon("volume-2"), "licence_icon": icon("scroll-text"), "right_icon": icon("chevron-right"),
         "stages": stages(found), "downloads": downloads(builds), "faq": faq(),

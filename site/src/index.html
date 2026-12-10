@@ -33,60 +33,48 @@
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">The short tour</p>
-      <h2 id="tour-title">See Moyur before you download it</h2>
-      <p class="lead">Six scenes, under a minute. Every frame is Moyur’s own window on a real site.</p>
+      <h2 id="tour-title">Watch Moyur, then take the wheel</h2>
+      <p class="lead">The tour presses the same buttons you can. Press one yourself and it hands the window over.</p>
     </div>
     <div class="player rise" data-film data-state="idle">
-      <div class="screen">
-        <div class="stack">
-{{tour_frames}}
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Where the tabs go" data-hows>
+{{stage_hows}}
         </div>
-        <div class="caption" data-captions>
-{{tour_captions}}
+        <div class="wheel">
+          <p class="says" data-wheel><span data-for="idle" class="on">Press play, or any button</span><span data-for="playing">The tour is pressing the buttons</span><span data-for="paused">Paused</span><span data-for="driving">You’re driving</span><span data-for="ended">The buttons are yours</span></p>
+          <button class="button small quiet off" type="button" data-resume disabled>Resume tour</button>
         </div>
-        <p class="sr" aria-live="polite" data-live></p>
       </div>
+      <div class="floor">
+        <div class="tabs" role="group" aria-label="The tab in front" data-sites>
+{{stage_sites}}
+        </div>
+        <div class="screen">
+          <div class="stack">
+{{stage_frames}}
+          </div>
+        </div>
+      </div>
+      <div class="caption" data-captions>
+{{stage_captions}}
+      </div>
+      <p class="sr" aria-live="polite" data-live></p>
       <div class="deck">
         <button class="play" type="button" data-play aria-label="Play the tour"><span class="i-play">{{play_icon}}</span><span class="i-pause">{{pause_icon}}</span><span class="i-again">{{again_icon}}</span></button>
         <ol class="chapters" aria-label="Scenes">
-{{tour_chapters}}
+{{stage_chapters}}
         </ol>
         <button class="button small quiet voice" type="button" data-voice aria-pressed="false" hidden>{{voice_icon}}<span>Read aloud</span></button>
       </div>
+      <script type="application/json" data-scenes>{{stage_scenes}}</script>
     </div>
   </div>
 </section>
 
-<section class="paper" id="layouts" aria-labelledby="layouts-title">
+<section class="paper tight" id="calm" aria-labelledby="calm-title">
   <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">Calm by design</p>
-      <h2 id="layouts-title">Tabs where you want them, or out of the way</h2>
-      <p class="lead">Choose a layout, then a tab. Each picture is the real page in Moyur’s own window.</p>
-    </div>
-    <div class="layouts rise" data-picker data-tour="icons top page side">
-      <div class="bar">
-        <div class="seg" role="group" aria-label="Where the tabs go" data-group>
-{{layout_hows}}
-        </div>
-        <div class="says" data-said>
-{{layout_notes}}
-        </div>
-        <p class="sr" aria-live="polite" data-live></p>
-      </div>
-      <div class="sites">
-        <div class="tabs" role="group" aria-label="Tab" data-group>
-{{layout_sites}}
-        </div>
-        <figure class="shot">
-          <div class="stack">
-            <img class="on" src="/assets/img/lay-side-wiki.webp" width="1600" height="1000" loading="lazy" alt="{{layout_alt}}">
-            <img alt="" width="1600" height="1000">
-          </div>
-        </figure>
-      </div>
-      <script type="application/json">{{layout_pictures}}</script>
-    </div>
+    <h2 id="calm-title" class="rise">Calm by design</h2>
     <div class="facts three">
       <div class="rise"><h3>Everything has a button</h3><p>Swipes and the window’s edge are off unless you turn them on. Back, Hide Tabs and the space buttons are always there to press.</p></div>
       <div class="rise"><h3>Nothing shows twice</h3><p>New tab sits fixed at the top, and your tools are a row each at the foot, folding into icons when your tabs need the room.</p></div>
