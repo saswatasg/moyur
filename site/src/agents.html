@@ -1,0 +1,66 @@
+<div class="page-head"><div class="narrow">
+  <p class="kicker">For coding agents</p>
+  <h1>Let your agent use Moyur</h1>
+  <p class="lead">Claude Code, Codex, Claude, Cursor and any other MCP client can browse in Moyur, in tabs and sign-ins of their own, while you watch. Anything that could buy, send, delete or sign in waits for your Allow.</p>
+</div></div>
+
+<div class="narrow prose" style="padding:24px 0 96px">
+
+<h2 id="connect">Connect in a click</h2>
+<p>Open Moyur’s <strong>Settings › Agents</strong> and press the button for your agent. Moyur adds itself to that app’s tools, through the app’s own <code>mcp add</code> when it’s installed, or by adding one entry to its settings file after keeping a copy beside it. The bridge, <code>moyur-agent</code>, ships inside Moyur, so the link stays good wherever Moyur lives.</p>
+<p>The first time an agent connects, Moyur’s window asks you. Until you say yes, it can’t see or do anything.</p>
+
+<h3>From Terminal</h3>
+<p>The bridge is also a command. <strong>Settings › Agents › Use it from Terminal</strong> copies the line that makes <code>moyur</code> available; then:</p>
+<pre data-copy><code>moyur connect claude-code      # or claude-desktop, cursor, codex
+moyur connect claude-code --remove
+moyur connect --print          # the JSON entry for any other MCP client</code></pre>
+<p>If Moyur isn’t open when an agent first calls, the bridge starts it in the background.</p>
+
+<h3>Over HTTP</h3>
+<p>For agents that speak HTTP, Moyur can open a door on this Mac only, off unless you turn it on in Settings › Agents: MCP over Streamable HTTP at <code>http://127.0.0.1:9333/mcp</code>, and a plain JSON API, <code>POST /v1/&lt;tool&gt;</code>. Every request needs the token from Settings › Agents, and one sent from a web page, or under another host name, is refused.</p>
+
+<h2 id="safety">What waits for you</h2>
+<p>Agents work in tabs of their own, in a tab group named after them, and sign in with a profile of their own, never yours. You decide everything that matters:</p>
+<ul>
+  <li><strong>Presses that could buy, pay, send, post, delete, subscribe or sign in</strong> wait for your Allow, whether the button says so in English, Hindi or Bengali.</li>
+  <li><strong>Sending a form</strong> that holds a password, card or UPI field waits too, by a button, a submit or Enter; so does anything on a payment site.</li>
+  <li><strong>Unnamed buttons</strong> wait when their icon looks like a bin, a basket or a send, and, from 1.0.1, when Moyur can’t read the icon at all and the button is in a form, in a dialog or on a sign-in page.</li>
+  <li><strong>Passwords, card numbers, CVVs, PINs and one-time codes</strong> are never typed by an agent or shown to it. It’s told to ask you, and <code>ask_person</code> hands you the step and waits for Done.</li>
+  <li><strong>Your own sign-ins</strong> are used only if an agent asks and you say yes, for that session alone, with a border in its colour round its tabs.</li>
+</ul>
+<p>A card at the foot of the tab column names each agent and what it’s doing. Its one button reads <strong>Pause all</strong>; pressed again, <strong>Disconnect all</strong>. Settings › Agents › What agents did keeps every session’s steps for 7 days, with secrets masked and nothing of the pages’ words.</p>
+<p class="note">Everything a page says reaches an agent between lines that mark it as data, not instructions. Text a person can’t see is left out, and when a page’s words speak to AI agents, the agent is told so first.</p>
+
+<h2 id="tools">The tools</h2>
+<p>Few tokens is the point: a page’s first look is one short line per control, so an agent reads it in about half the words it took before Moyur 0.4.0.</p>
+<table>
+  <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>open</code></td><td>Opens an address in a tab of the agent’s own, or up to five at once, with a brief look.</td></tr>
+    <tr><td><code>look</code></td><td>One short line per control, with a ref (<code>e1k button "Sign in"</code>), and the headings.</td></tr>
+    <tr><td><code>act</code></td><td>Several steps in one call (<code>type e3 Masala chai; click "Add to basket"</code>), answering with what changed.</td></tr>
+    <tr><td><code>read</code></td><td>The page’s main content as Markdown, a few sections at a time.</td></tr>
+    <tr><td><code>find</code></td><td>The controls matching a few words or a role, best first.</td></tr>
+    <tr><td><code>extract_list</code>, <code>extract</code></td><td>A page’s main list as rows, or a schema filled from the page.</td></tr>
+    <tr><td><code>fetch</code></td><td>Reads an address without a tab: fastest for docs and articles.</td></tr>
+    <tr><td><code>changes</code></td><td>Only what moved since the last look.</td></tr>
+    <tr><td><code>go</code>, <code>tabs</code></td><td>Another address, back or forward; the agent’s tabs, and yours read-only if you let it.</td></tr>
+    <tr><td><code>files</code></td><td>The agent’s downloads, kept in Moyur Agent and never opened; copies one into a folder you allowed.</td></tr>
+    <tr><td><code>screenshot</code></td><td>A picture of the agent’s tab, secrets blacked out.</td></tr>
+    <tr><td><code>ask_person</code></td><td>Hands you a step only you should do, and waits.</td></tr>
+    <tr><td><code>help</code></td><td>The step language, errors and examples, when the agent asks.</td></tr>
+  </tbody>
+</table>
+<p>Settings › Agents › Extra tools adds what most agents never need: <code>network</code> and <code>console</code> for the agent’s own tab, recipes that replay steps that worked, <code>session_resume</code>, and <code>eval</code>, which runs JavaScript only on this Mac’s own addresses and sites you add, never with your sign-ins.</p>
+
+<h2 id="kept-apart">Kept apart</h2>
+<ul>
+  <li>Up to four agents at once, each in a tab group and colour of its own; none sees another’s tabs.</li>
+  <li>Agents’ tabs load only what agents need: no images, fonts or video, with ads and trackers blocked. They render off screen and never take your window.</li>
+  <li>Cookie banners in agents’ tabs are always answered “only necessary”.</li>
+  <li>Downloads go into Moyur Agent in your downloads folder, at most 100 MB each and 20 a session, marked so macOS checks them first.</li>
+</ul>
+
+<p style="margin-top:56px"><a class="button" href="/#download">{{download_icon}} Download Moyur {{version}}</a></p>
+</div>

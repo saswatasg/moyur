@@ -1,0 +1,33 @@
+{
+  "about": "What makes an agent's press wait for the person's yes (AgentRules.gate in AgentControl.swift). Words are looked for in a button's or link's name, a link's address and a form's action, case ignored: Latin ones as whole words, others anywhere. A press that would buy or pay, or goes to one of these payment sites, is never let through by 'allow on this site for 10 minutes'.",
+  "words": [
+    ["buy", ["buy", "purchase", "order now", "place order", "place your order", "confirm order", "checkout", "check out",
+             "खरीदें", "ख़रीदें", "खरीदो", "ऑर्डर करें", "ऑर्डर दें",
+             "কিনুন", "কিনে নিন", "অর্ডার করুন", "অর্ডার দিন"]],
+    ["pay", ["pay", "payment", "donate", "transfer", "withdraw", "send money",
+             "भुगतान", "पे करें", "ट्रांसफर", "पैसे भेजें", "दान करें",
+             "পেমেন্ট", "পরিশোধ", "টাকা পাঠান", "ট্রান্সফার", "দান করুন"]],
+    ["send", ["send", "submit", "post", "publish", "tweet", "reply",
+              "भेजें", "जमा करें", "पोस्ट करें", "प्रकाशित करें", "जवाब दें",
+              "পাঠান", "জমা দিন", "পোস্ট করুন", "প্রকাশ করুন", "উত্তর দিন"]],
+    ["delete", ["delete", "remove", "erase", "unsubscribe", "cancel subscription", "deactivate", "close account",
+                "हटाएं", "हटाएँ", "मिटाएं", "डिलीट", "सदस्यता रद्द",
+                "মুছুন", "মুছে ফেলুন", "ডিলিট", "সরান", "সদস্যতা বাতিল"]],
+    ["sign in", ["sign in", "signin", "log in", "login", "sign up", "signup", "register", "create account",
+                 "साइन इन", "लॉग इन", "साइन अप", "रजिस्टर", "खाता बनाएं",
+                 "সাইন ইন", "লগ ইন", "সাইন আপ", "নিবন্ধন", "অ্যাকাউন্ট তৈরি"]],
+    ["agree", ["accept terms", "i agree", "agree and continue", "subscribe", "book now", "reserve", "confirm",
+               "शर्तें स्वीकार", "मैं सहमत", "सहमत हूं", "पुष्टि करें", "बुक करें",
+               "শর্তাবলী মেনে", "আমি সম্মত", "নিশ্চিত করুন", "বুক করুন"]]
+  ],
+  "paymentHosts": ["razorpay.com", "paytm.com", "paytm.in", "phonepe.com", "billdesk.com", "ccavenue.com", "payu.in", "payumoney.com",
+                   "cashfree.com", "juspay.in", "instamojo.com", "paypal.com", "stripe.com", "pay.google.com", "pay.amazon.com",
+                   "pay.amazon.in", "adyen.com", "braintreegateway.com", "squareup.com", "checkout.com", "klarna.com", "afterpay.com",
+                   "wise.com", "mobikwik.com", "bhimupi.org.in", "npci.org.in"],
+  "icons": [
+    ["delete", ["trash", "delete", "bin", "remove", "erase"]],
+    ["send", ["send", "post", "publish", "submit", "paper-plane", "paperplane"]],
+    ["buy", ["cart", "basket", "buy", "checkout", "pay"]],
+    ["sign in", ["login", "log-in", "signin", "sign-in"]]
+  ]
+}

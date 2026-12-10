@@ -1,19 +1,19 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="moyur-lockup-white.svg">
-    <img src="moyur-lockup.svg" alt="Moyur" width="320">
+    <source media="(prefers-color-scheme: dark)" srcset="Icon/brand/moyur-lockup-white.svg">
+    <img src="Icon/brand/moyur-lockup.svg" alt="Moyur" width="320">
   </picture>
 </p>
 
 # Moyur
 
-**A calm browser for the Mac.** ময়ূর, Moyur, is the peacock in Bengali. It keeps your tabs in a quiet column, answers cookie banners and blocks ads for you, brings your own VPN, speaks 33 languages, and lets coding agents browse beside you, asking before anything that matters.
+**A calm, open source browser for the Mac.** ময়ূর, Moyur, is the peacock in Bengali. It keeps your tabs in a quiet column, blocks ads, answers cookie banners with “only necessary”, brings your own VPN, speaks 33 languages, and lets coding agents browse beside you, asking before they press anything that matters.
 
 **[moyur.saswatasg.com](https://moyur.saswatasg.com)**
 
 ## Download
 
-**[Moyur 1.0.1](https://moyur.saswatasg.com/#download)**, for Apple Silicon or Intel: open the disk image and drag Moyur to Applications. From then on it updates itself.
+**[Moyur for Apple Silicon or Intel](https://moyur.saswatasg.com/#download)**: open the disk image and drag Moyur to Applications. From then on it updates itself.
 
 - macOS 14 Sonoma or later
 - Signed with a Developer ID and notarised by Apple
@@ -29,12 +29,62 @@ The disk images are also attached to each [release](https://github.com/saswatasg
 - **Yours.** 33 languages, twelve of them Indian, and 20 themes, starting with Mor pankh, plus your own.
 - **For coding agents.** Claude Code, Codex, Claude and Cursor connect in a click and browse in tabs and sign-ins of their own. A press that could buy, send, post, delete or sign in waits for your Allow. [How to connect one](https://moyur.saswatasg.com/agents).
 
-## Releases
+## Build it yourself
 
-Every version since the first build on 3 December 2026, as Pavo, is on [moyur.saswatasg.com/releases](https://moyur.saswatasg.com/releases): what each brought and how it was built.
+You need macOS 14 or later, full Xcode (26 or later; the Command Line Tools alone can't build it), Go, and Node.js for `npm`. The first build fetches the ad-blocking lists and the cookie-banner library, so it needs a network once.
+
+```bash
+git clone https://github.com/saswatasg/moyur
+cd moyur
+./build.sh
+open build/Moyur.app
+```
+
+The build is signed for your Mac only (ad hoc), so on the first launch right-click it and choose Open. It keeps its data in `~/Library/Application Support/Moyur`, the same folder as an installed Moyur.
+
+`MOYUR_DEV=1 ./build.sh` makes a dev build with a yellow icon and a name of its own. `./build.sh release dmg` also makes the disk image. Signing with a Developer ID and notarising (`./build.sh release ship`) need your own certificate and are described at the top of [build.sh](build.sh).
+
+## Where things are
+
+| Folder | What's in it |
+| --- | --- |
+| `Sources/Moyur` | The browser, in Swift and SwiftUI over WebKit. Moyur's own parts start with `Moyur`: themes, the Dock, Settings, the shield. |
+| `Sources/MoyurAgent` | `moyur-agent`, the bridge coding agents run (MCP). |
+| `Tunnel` | The VPN helper: WireGuard and a SOCKS5 proxy for Moyur alone, in Go. |
+| `Engine` | The small program behind the optional on-device AI. |
+| `Tests/MoyurTests` | Unit tests. |
+| `Tests/*.py` | Probes that drive a hidden copy of `build/Moyur.app`. |
+| `Icon`, `Installer` | The mark, the app icon and the disk image. |
+| `site` | [moyur.saswatasg.com](https://moyur.saswatasg.com), built by `site/make.py`. |
+
+## Tests
+
+```bash
+swift test
+```
+
+The probes each check one part of the app against a build, in a profile of their own that never touches yours:
+
+```bash
+python3 Tests/moyur_basics.py
+```
+
+`Tests/moyur_shield.py --all` checks the ad blocker and cookie banners, `Tests/agent_compact.py` speaks to `moyur-agent` as a coding agent would, and `Tests/moyur_vpn.py` checks the VPN against a local WireGuard server.
+
+## Contributing
+
+Issues and pull requests are welcome. Say what you saw and what you expected, with the Moyur and macOS versions. For a change to the interface, Moyur's rules are short: every action has a visible button, nothing appears in two places, and Settings stays plain.
+
+Not sure where to start? [Tell us what you found](https://moyur.saswatasg.com/feedback).
 
 ## Privacy
 
 Moyur fetches nothing about you. What it does fetch, and why, is on [moyur.saswatasg.com/privacy](https://moyur.saswatasg.com/privacy).
 
-© 2026 Moyur
+## Licence and credits
+
+MIT, see [LICENSE](LICENSE). [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the work Moyur ships with, each under its own licence.
+
+The interface and the site were checked against [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. The mark began from concepts made with [logo-design-skill](https://github.com/kaankiziltug/logo-design-skill).
+
+© 2026 Moyur contributors

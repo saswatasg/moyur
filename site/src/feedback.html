@@ -1,0 +1,53 @@
+<div class="page-head"><div class="narrow">
+  <p class="kicker">Feedback</p>
+  <h1>Tell us what you found</h1>
+  <p class="lead">Something broken, a site that doesn’t work, or an idea: it goes straight to the person who makes Moyur, and every message is read.</p>
+</div></div>
+
+<div class="narrow" style="padding:40px 0 96px">
+<form class="feedback" method="post" action="/api/feedback" novalidate>
+  <fieldset class="kinds">
+    <legend>What is it about?</legend>
+    <label><input type="radio" name="kind" value="bug" checked> Something’s wrong</label>
+    <label><input type="radio" name="kind" value="site"> A site that doesn’t work</label>
+    <label><input type="radio" name="kind" value="idea"> An idea</label>
+    <label><input type="radio" name="kind" value="other"> Something else</label>
+  </fieldset>
+
+  <label class="field site-field" for="site">
+    <span>Which site?</span>
+    <input id="site" name="site" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="example.com">
+  </label>
+
+  <label class="field" for="message">
+    <span>What happened, or what would help?</span>
+    <textarea id="message" name="message" rows="7" maxlength="5000" required></textarea>
+  </label>
+
+  <label class="field" for="email">
+    <span>Your email, if you’d like a reply <em>(optional)</em></span>
+    <input id="email" name="email" type="email" maxlength="200" autocomplete="email" spellcheck="false">
+  </label>
+
+  <div class="details" hidden>
+    <label class="check"><input type="checkbox" name="details" value="on" checked> Send Moyur’s details with it</label>
+    <p class="shown"></p>
+    <input type="hidden" name="version"><input type="hidden" name="build"><input type="hidden" name="os"><input type="hidden" name="state">
+  </div>
+
+  <label class="away" aria-hidden="true">Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+
+  <div class="send">
+    <button class="button" type="submit">Send</button>
+    <p class="status" role="status" aria-live="polite"></p>
+  </div>
+  <p class="fine">Sent by email through FormSubmit. Only what’s on this form goes; the site keeps nothing. <a href="/privacy#feedback">Privacy</a></p>
+</form>
+
+<div class="sent" hidden tabindex="-1">
+  <p class="kicker">Sent</p>
+  <h2>Thank you</h2>
+  <p class="lead">It’s on its way. If you left your email, a reply will come there.</p>
+  <p><a href="/">Back to Moyur’s home</a></p>
+</div>
+</div>

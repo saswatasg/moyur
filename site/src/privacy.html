@@ -1,0 +1,38 @@
+<div class="page-head"><div class="narrow">
+  <p class="kicker">Privacy</p>
+  <h1>What Moyur keeps, and what it sends</h1>
+  <p class="lead">Short version: Moyur has no account, measures nothing, and sends nothing about you anywhere. What it fetches on its own is listed below, every item of it.</p>
+</div></div>
+
+<div class="narrow prose" style="padding:24px 0 96px">
+
+<h2>On your Mac</h2>
+<p>Your history, bookmarks, tabs, spaces, notes, downloads and settings live in Moyur’s own folder on your Mac. Passwords and the keys you save in Moyur (a VPN’s, a proxy’s) are kept in your Mac’s keychain. Moyur reads no other app’s data unless you ask it to, in File › Bring Things Over.</p>
+<p>To-dos are kept in Apple Reminders, in a list called Moyur, and Moyur reads only that list.</p>
+
+<h2>What Moyur fetches by itself</h2>
+<p>Besides the pages you open, Moyur asks for only these, from this site:</p>
+<ul>
+  <li><strong>Whether there’s a newer Moyur</strong>, at launch, every hour and when you ask: one small file, <code>appcast.json</code>, signed with Moyur’s Developer ID, then the update itself if there is one.</li>
+  <li><strong>Shield’s list of fixes</strong>, once a day: a small file signed with Moyur’s key, naming sites where blocking breaks the page. One that isn’t signed, or is older, is ignored.</li>
+</ul>
+<p>Neither carries anything about you: no identifier, no history, no settings. Like any web request, it reaches the server from your internet address; this site is hosted by Vercel, whose servers keep the usual short logs of requests.</p>
+<p>Your search engine’s suggestions as you type are off unless you turn them on in Settings. The optional developer tools are downloaded only when you ask for them.</p>
+
+<h2>Only if you turn it on</h2>
+<ul>
+  <li><strong>Sync with iCloud</strong> sends your tabs, pins, spaces and notes to your own iCloud, end-to-end encrypted, for your other Macs. Moyur’s developer can’t read them.</li>
+  <li><strong>Apple Passwords</strong> under the sign-in box talks to Apple’s Passwords helper on your Mac, after you pair it with the code it shows. Nothing of it is written anywhere.</li>
+  <li><strong>The VPN</strong> sends Moyur’s traffic through the WireGuard server you chose. Moyur runs no VPN service and never sees that traffic.</li>
+  <li><strong>Coding agents</strong> connect on this Mac only. What they did is kept on your Mac for 7 days, with passwords, codes and card numbers masked, and you can clear it in Settings › Agents.</li>
+</ul>
+
+<h2 id="feedback">When you write to us</h2>
+<p>Help › Send Feedback, and Tell Moyur in a site’s card, open the <a href="/feedback">feedback form</a> on this site in a Moyur tab, with Moyur’s version and your macOS version filled in and, for Tell Moyur, the site’s name (never the page’s address). They ride after the <code>#</code> in the form’s address, which a browser never sends to a server, and they’re shown on the form with a box to leave them out. Nothing is sent until you press Send.</p>
+<p>What you send goes by email, through <a href="https://formsubmit.co">FormSubmit</a>, to the person who makes Moyur: what is it about, your message, the site if you named one, your email if you gave one so they can reply, and the details if you left them ticked. This site keeps no copy.</p>
+
+<h2>This site</h2>
+<p>moyur.saswatasg.com sets no cookies, runs no analytics and loads nothing from anywhere else: its fonts are your Mac’s own. Its only moving part is the feedback form.</p>
+
+<p class="note">Last changed {{date}}, with Moyur {{version}}.</p>
+</div>
