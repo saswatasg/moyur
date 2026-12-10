@@ -33,7 +33,7 @@ moyur connect --print          # the JSON entry for any other MCP client</code><
 <p class="note">Everything a page says reaches an agent between lines that mark it as data, not instructions. Text a person can’t see is left out, and when a page’s words speak to AI agents, the agent is told so first.</p>
 
 <h2 id="tools">The tools</h2>
-<p>Few tokens is the point: a page’s first look is one short line per control, so an agent reads it in about half the words it took before Moyur 0.4.0.</p>
+<p>Few tokens is the point: a page’s first look is one short line per control. Across 25 test pages, counted with one tokenizer on 10 December 2026, that first look was a median of 179 tokens. The same pages read in Chrome 158 through Playwright 1.62’s accessibility snapshot were a median of 1,471, so 88% fewer. The first look folds menus and long lists until the agent asks for them, and a whole page in Moyur was a median of 667, 55% fewer. <a href="/#measured">The chart is on the home page.</a></p>
 <table>
   <thead><tr><th>Tool</th><th>What it does</th></tr></thead>
   <tbody>

@@ -45,38 +45,59 @@
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
       };
     }
+    // One feather, drawn barb by barb: a thin bowed shaft, loose wisps low
+    // on it, and near the tip a vane that closes round the eye. Every barb
+    // fades out at its end, so the feather has no outline to look cut.
     function feather(h) {
-      var w = h * 0.36, c = document.createElement('canvas');
+      var w = h * 0.5, c = document.createElement('canvas');
       c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
       var d = c.getContext('2d'); d.scale(dpr, dpr); d.lineCap = 'round';
-      var cx = w / 2, ey = h * 0.135, rx = w * 0.25, ry = rx * 1.22, r = rand(11);
+      var cx = w / 2, ey = h * 0.21, rx = w * 0.145, ry = rx * 1.32, r = rand(11);
+      var top = ey - ry * 0.35, foot = h - 6, vane = ey + ry * 3;
+      function ease(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+      function blend(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; }
+      var INDIGO = [27, 24, 116, 0.96], SHEEN = [58, 64, 176, 0.96], TEAL = [18, 150, 186, 0.94], AQUA = [34, 204, 216, 0.94],
+          BRONZE = [178, 108, 40, 0.92], GOLD = [218, 164, 66, 0.9], LIME = [180, 196, 88, 0.84],
+          GREEN = [44, 152, 98, 0.62], DEEP = [24, 108, 84, 0.42], TIP = [128, 142, 78, 0.2];
       function colour(x, y, t) {
-        var dx = (x - cx) / rx, dy = (y - ey) / ry, far = Math.sqrt(dx * dx + dy * dy);
-        var px = dx / 0.44, py = (dy - 0.12) / 0.42;
-        var pupil = Math.sqrt(px * px + py * py) + (dy > 0.3 ? Math.max(0, 0.5 - Math.abs(dx) * 3) * (dy - 0.3) : 0);
-        if (pupil < 1) return [30, 34, 132, 0.95];
-        if (far < 0.66) return [22, 186 + 30 * (1 - far), 214, 0.92];
-        if (far < 0.96) return [190 + 20 * (far - 0.66), 124, 44, 0.9];
-        if (far < 1.1) return [196, 196, 86, 0.8];
-        return [28 + 70 * t, 140 - 20 * t, 104 - 30 * t, 0.2 + Math.max(0, 1 - t) * 0.45];
+        var dx = (x - cx) / rx, dy = (y - ey) / (y < ey ? ry * 0.94 : ry * 1.08), far = Math.sqrt(dx * dx + dy * dy);
+        var px = dx / 0.46, py = (dy - 0.1) / 0.43;
+        var pupil = Math.sqrt(px * px + py * py) + (dy > 0.28 ? Math.max(0, 0.5 - Math.abs(dx) * 3) * (dy - 0.28) * 1.4 : 0);
+        var out = blend(DEEP, TIP, ease(0.35, 1, t));
+        out = blend(GREEN, out, ease(1.12, 1.7, far));
+        out = blend(LIME, out, ease(1.0, 1.12, far));
+        out = blend(blend(BRONZE, GOLD, ease(0.62, 0.96, far)), out, ease(0.94, 1.02, far));
+        out = blend(blend(TEAL, AQUA, ease(0.2, 0.6, far)), out, ease(0.58, 0.66, far));
+        out = blend(blend(INDIGO, SHEEN, ease(0.5, -0.6, dy + dx * 0.4)), out, ease(0.94, 1.04, pupil));
+        return out;
       }
-      d.strokeStyle = 'rgba(226,214,170,.55)'; d.lineWidth = 1.2;
-      d.beginPath(); d.moveTo(cx, h); d.lineTo(cx, ey + ry * 0.5); d.stroke();
-      var tip = ey - ry * 1.55, count = 520;
+      function shaft(y) { var s = (foot - y) / (foot - top); return cx + w * 0.045 * Math.sin(Math.PI * s) * (1 - s) * 2; }
+      // The shaft, thinner and fainter as it climbs.
+      for (var q = 0; q < 60; q++) {
+        var ya = foot - (foot - top) * q / 60, yb = foot - (foot - top) * (q + 1) / 60;
+        d.strokeStyle = 'rgba(232,222,186,' + (0.62 - 0.4 * q / 60) + ')'; d.lineWidth = 1.7 - q / 60;
+        d.beginPath(); d.moveTo(shaft(ya), ya); d.lineTo(shaft(yb), yb); d.stroke();
+      }
+      var count = 760;
       for (var i = 0; i < count; i++) {
-        var s = i / (count - 1), y0 = h - s * (h - tip - 6) - 6, upper = s > 0.6;
-        if (!upper && r() < 0.74) continue;
+        var s = i / (count - 1), y0 = foot - s * (foot - top), inVane = y0 < vane;
+        var k = inVane ? 1 - (y0 - top) / (vane - top) : 0, low = inVane ? 1 : (foot - y0) / (foot - vane);
         for (var side = -1; side <= 1; side += 2) {
-          var k = upper ? (s - 0.6) / 0.4 : 0;
-          var len = upper ? w * (0.26 + 0.36 * Math.sin(Math.PI * Math.min(1, k * 1.08)) + 0.05 * r()) * (1 - 0.6 * Math.pow(k, 6)) : w * (0.2 + 0.3 * r());
-          var ang = (upper ? 0.66 - 0.4 * k : 0.62) + (r() - 0.5) * 0.12, bend = 0.5 + 0.3 * r();
-          var x0 = cx, yy = y0;
-          for (var j = 1; j <= 22; j++) {
-            var t = j / 22, a = ang - bend * t * 0.75;
-            var x = cx + side * Math.sin(a) * len * t, y = y0 - Math.cos(a) * len * t * (0.92 + 0.3 * t);
-            var col = colour((x0 + x) / 2, (yy + y) / 2, t);
-            d.strokeStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',' + col[3] * (upper ? 0.82 : 0.4) + ')';
-            d.lineWidth = upper ? 0.95 : 0.7;
+          var chance = r(), size = r(), lean = r(), curl = r();
+          if (inVane ? chance < 0.04 : chance > 0.05 + 0.5 * low * low * low) continue;
+          var stray = inVane && size > 0.96;
+          var len = inVane
+            ? w * (0.3 + 0.17 * Math.sin(Math.PI * Math.min(1, k * 1.05))) * (1 - 0.34 * Math.pow(k, 3)) * (0.84 + 0.22 * size) * (stray ? 1.2 : 1)
+            : w * (0.15 + 0.2 * low + 0.14 * size);
+          var ang = inVane ? 1.04 - 0.98 * Math.pow(k, 1.6) * (0.55 + 0.45 * lean) + (lean - 0.5) * 0.08 : 0.72 + (lean - 0.5) * 0.34;
+          var bend = inVane ? 0.34 + 0.26 * curl : -(0.2 + 0.5 * curl);
+          var x0 = shaft(y0), yy = y0, strength = inVane ? (stray ? 0.5 : 0.9) : 0.3 + 0.4 * low;
+          d.lineWidth = inVane ? 1.05 : 0.7;
+          for (var j = 1; j <= 20; j++) {
+            var t = j / 20, a = ang - bend * t * (inVane ? 1 : t);
+            var x = shaft(y0) + side * Math.sin(a) * len * t, y = y0 - Math.cos(a) * len * t;
+            var col = colour((x0 + x) / 2, (yy + y) / 2, t), fade = 1 - 0.94 * ease(0.6, 1, t);
+            d.strokeStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',' + (col[3] * strength * fade).toFixed(3) + ')';
             d.beginPath(); d.moveTo(x0, yy); d.lineTo(x, y); d.stroke();
             x0 = x; yy = y;
           }
@@ -136,6 +157,12 @@
       shade.addColorStop(0, 'rgba(5,13,11,.96)'); shade.addColorStop(0.66, 'rgba(5,13,11,.74)');
       shade.addColorStop(0.8, 'rgba(5,13,11,0)'); shade.addColorStop(1, 'rgba(5,13,11,0)');
       g.globalAlpha = 1; g.fillStyle = shade; g.fillRect(0, 0, W, cv.clientHeight);
+      // …and a second, soft and wide, right behind them.
+      var wx = W / 2, wy = words.offsetTop + words.offsetHeight * 0.46, wr = Math.min(W * 0.46, 560);
+      g.save(); g.translate(wx, wy); g.scale(1, 0.5);
+      var hush = g.createRadialGradient(0, 0, 0, 0, 0, wr);
+      hush.addColorStop(0, 'rgba(5,13,11,.86)'); hush.addColorStop(0.55, 'rgba(5,13,11,.7)'); hush.addColorStop(1, 'rgba(5,13,11,0)');
+      g.fillStyle = hush; g.fillRect(-wr, -wr, wr * 2, wr * 2); g.restore();
     }
     function frame(now) {
       running = false;
@@ -237,13 +264,20 @@
 
   // ——— The window in each theme. It runs through a few by itself the first
   // time it's seen, and stops for good at a press.
-  document.querySelectorAll('.themes').forEach(function (box) {
-    var chips = box.querySelectorAll('.chips button'), pictures = box.querySelectorAll('.stack img'), pressed = false;
-    function wear(id) {
-      chips.forEach(function (c) { c.setAttribute('aria-pressed', String(c.getAttribute('data-theme') === id)); });
+  // A row of buttons and the pictures they choose between: themes, tabs.
+  // Seen for the first time, it runs through a few by itself, unless pressed.
+  document.querySelectorAll('[data-switch]').forEach(function (box) {
+    var picks = box.querySelectorAll('button[data-pick]'), pictures = box.querySelectorAll('.stack img'), pressed = false;
+    var room = box.closest('section');
+    function show(id) {
+      picks.forEach(function (c) {
+        var now = c.getAttribute('data-pick') === id;
+        c.setAttribute('aria-pressed', String(now));
+        if (now && c.getAttribute('data-tint')) room.style.setProperty('--tint', c.getAttribute('data-tint'));
+      });
       // The new picture comes up over the old one, which leaves once it's covered.
       pictures.forEach(function (i) {
-        var now = i.getAttribute('data-theme') === id;
+        var now = i.getAttribute('data-pick') === id;
         if (i.classList.contains('on') && !now) {
           i.classList.add('was');
           window.setTimeout(function () { i.classList.remove('was'); }, 520);
@@ -252,15 +286,58 @@
         i.classList.toggle('on', now);
       });
     }
-    chips.forEach(function (c) {
-      c.addEventListener('click', function () { pressed = true; wear(c.getAttribute('data-theme')); });
+    picks.forEach(function (c) {
+      c.addEventListener('click', function () { pressed = true; show(c.getAttribute('data-pick')); });
     });
+    var tour = (box.getAttribute('data-tour') || '').split(' ').filter(Boolean);
+    if (!tour.length) {
+      tour = Array.prototype.map.call(picks, function (c) { return c.getAttribute('data-pick'); });
+      tour = tour.slice(1).concat(tour[0]);
+    }
     once(box.querySelector('.stack'), function () {
       if (still) return;
-      ['holi', 'karuna', 'ajrakh', 'chai', 'moyur'].forEach(function (id, n) {
-        window.setTimeout(function () { if (!pressed) wear(id); }, 900 + n * 1100);
+      tour.forEach(function (id, n) {
+        window.setTimeout(function () { if (!pressed) show(id); }, 1200 + n * 1500);
       });
     }, 0.6);
+  });
+
+  // Numbers count up to themselves the first time they're seen.
+  document.querySelectorAll('[data-count]').forEach(function (b) {
+    var to = parseFloat(b.getAttribute('data-count'));
+    if (still || !to) return;
+    b.textContent = '0';
+    once(b, function () {
+      var from = null;
+      function tick(now) {
+        if (from === null) from = now;
+        var t = Math.min(1, (now - from) / 1100), k = 1 - Math.pow(1 - t, 4);
+        b.textContent = String(Math.round(to * k));
+        if (t < 1) window.requestAnimationFrame(tick);
+      }
+      window.requestAnimationFrame(tick);
+    }, 0.6);
+  });
+
+  // The feature cards pass by in two rows. Each row's cards are laid out
+  // twice so the row can come round; Pause holds them, and so does the
+  // pointer or the keyboard being among them.
+  document.querySelectorAll('[data-rails]').forEach(function (rails) {
+    var hold = document.querySelector('[data-hold]');
+    if (still) { if (hold) hold.hidden = true; return; }
+    rails.querySelectorAll('.track').forEach(function (track) {
+      Array.prototype.slice.call(track.children).forEach(function (card) {
+        var twin = card.cloneNode(true);
+        twin.setAttribute('aria-hidden', 'true');
+        track.appendChild(twin);
+      });
+    });
+    rails.classList.add('run');
+    if (hold) hold.addEventListener('click', function () {
+      var held = rails.classList.toggle('held');
+      hold.setAttribute('aria-pressed', String(held));
+      hold.textContent = held ? 'Play' : 'Pause';
+    });
   });
 
   document.querySelectorAll('pre[data-copy]').forEach(function (pre) {

@@ -16,6 +16,7 @@ Nothing here fetches anything; the pages load nothing from elsewhere.
 import html
 import json
 import re
+import hashlib
 import shutil
 from pathlib import Path
 
@@ -233,11 +234,75 @@ def theme_demo(found):
     for n, id in enumerate(PICTURED):
         t = night if id == "night" else by[id]
         note = "" if id in ("moyur", "night") else f'<small>{e(t["note"])}</small>'
-        chips.append(f'        <button type="button" data-theme="{id}" aria-pressed="{"true" if n == 0 else "false"}">'
+        chips.append(f'        <button type="button" data-pick="{id}" data-tint="{t["accent"]}" aria-pressed="{"true" if n == 0 else "false"}">'
                      f'<i style="background:{t["accent"]}"></i>{e(t["name"])}{note}</button>')
-        pictures.append(f'          <img{" class=on" if n == 0 else ""} data-theme="{id}" src="/assets/img/theme-{id}.webp" width="1600" height="1000" '
+        pictures.append(f'          <img{" class=on" if n == 0 else ""} data-pick="{id}" src="/assets/img/theme-{id}.webp" width="1600" height="1000" '
                         f'loading="lazy" alt="{"Moyur’s window in the " + e(t["name"]) + " theme." if n == 0 else ""}">')
     return "\n".join(chips), "\n".join(pictures)
+
+
+# The small tools, as cards that pass by: an icon, a name and one line.
+CARDS = [
+    ("Today", "Each new tab: your sites, half-read pages, today’s to-dos.",
+     '<circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/>'),
+    ("Todo", "Kept in Apple Reminders, so it’s on your iPhone too.",
+     '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>'),
+    ("Notes", "Beside the page you’re reading, synced with iCloud.",
+     '<path d="M6.5 3.5h8l4 4v12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z"/><path d="M14.5 3.5v4h4M8.5 12h7M8.5 15.5h5"/>'),
+    ("Downloads", "Several connections, and they resume after a dropped line.",
+     '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/>'),
+    ("Focus timer", "A session that keeps the sites you choose quiet.",
+     '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),
+    ("Reading Mode", "The article alone, in type you choose.",
+     '<path d="M12 6.5c-2-1.6-4.6-2-8-2v13c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2v-13c-3.4 0-6 .4-8 2ZM12 6.5v13"/>'),
+    ("Read Aloud", "Any page, in the Mac’s own voices.",
+     '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4H4ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+    ("Your own VPN", "Bring a WireGuard file. If it drops, nothing goes out.",
+     '<path d="M12 3.5 5 6v5.5c0 4.200 2.800 7.6 7 9 4.200-1.4 7-4.800 7-9V6l-7-2.5Z"/><path d="m9 12 2.200 2.200L15 10.5"/>'),
+    ("Touch ID lock", "Lock Moyur’s windows when you step away.",
+     '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/>'),
+    ("Lean to loaded", "One dial, from Just the Page to Everything.",
+     '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'),
+    ("Split view", "Two pages side by side in one tab.",
+     '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M12 5v14"/>'),
+    ("Spaces", "Work, home and the rest, each with its own tabs.",
+     '<path d="m12 4 8 4-8 4-8-4 8-4ZM4 12l8 4 8-4M4 16l8 4 8-4"/>'),
+    ("Keyboard shortcuts", "Press ⌘/ to see every one, and change any.",
+     '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8"/>'),
+    ("Sync and Handoff", "Tabs, pins and notes through your own iCloud.",
+     '<path d="M7 18.5a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.700-1.200A4.5 4.5 0 0 1 17 18.5H7Z"/>'),
+    ("Bring things over", "Passwords, bookmarks, tabs and extensions, item by item.",
+     '<path d="M4 12h11m0 0-4-4m4 4-4 4M15 4.5h3.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H15"/>'),
+    ("33 languages", "Twelve of them Indian, each named in its own script.",
+     '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.300 3.800 5.200 3.800 8.5s-1.300 6.200-3.800 8.5c-2.5-2.300-3.800-5.200-3.800-8.5s1.300-6.200 3.800-8.5Z"/>'),
+]
+
+# The tabs pictured in the column demo: the id of the picture, what the
+# button says, and what the picture shows.
+SITES = [
+    ("hero", "Wikipedia", "en.wikipedia.org", "Wikipedia’s article on the Indian peafowl, open in Moyur with six tabs in the column."),
+    ("site-apple", "Apple", "apple.com", "Apple’s Mac page in Moyur."),
+    ("site-github", "GitHub", "github.com", "Moyur’s own repository on GitHub, open in Moyur."),
+    ("site-saswatasg", "A portfolio", "saswatasg.com", "A portfolio site open in Moyur."),
+    ("site-growthbench", "The Growth Bench", "thegrowthbench.com", "The Growth Bench’s home page in Moyur."),
+    ("site-dhanplan", "DhanPlan", "dhanplan.in", "DhanPlan’s retirement calculator in Moyur."),
+    ("today", "New tab", "Today", "A new tab in Moyur: Today, with the sites visited most and today’s to-dos."),
+]
+
+
+def cards(found):
+    return "\n".join(f'        <li class="card">{icon(paths)}<h3>{e(name)}</h3><p>{e(line)}</p></li>' for name, line, paths in found)
+
+
+def site_demo():
+    """The tab buttons and the pictures of the window they show."""
+    tabs, pictures = [], []
+    for n, (id, name, host, alt) in enumerate(SITES):
+        tabs.append(f'        <button type="button" data-pick="{id}" aria-pressed="{"true" if n == 0 else "false"}">'
+                    f'{e(name)}<small>{e(host)}</small></button>')
+        pictures.append(f'          <img{" class=on" if n == 0 else ""} data-pick="{id}" src="/assets/img/{id}.webp" width="1600" height="1000" '
+                        f'loading="lazy" alt="{e(alt) if n == 0 else ""}">')
+    return "\n".join(tabs), "\n".join(pictures)
 
 
 def faq():
@@ -342,6 +407,18 @@ def releases(found):
 
 # ——— building ————————————————————————————————————————————————————————
 
+def stamped(html):
+    """Each link to the stylesheet, the script or a picture carries a few
+    letters of that file's hash, so a new page never meets an old copy of
+    them kept by a browser."""
+    def stamp(found):
+        file = OUT / found.group(1).lstrip("/")
+        if not file.is_file():
+            return found.group(0)
+        return f'"{found.group(1)}?v={hashlib.sha256(file.read_bytes()).hexdigest()[:8]}"'
+    return re.sub(r'"(/assets/(?:site\.css|site\.js|img/[\w.-]+\.webp))"', stamp, html)
+
+
 def fill(text, values):
     def one(m):
         key = m.group(1)
@@ -363,9 +440,12 @@ def main():
         "version": current["version"], "date": current["date"],
         "hero_title": " ".join(f'<span style="--i:{n}">{e(w)}</span>' for n, w in enumerate(title.split())),
         "theme_chips": chips, "theme_pictures": pictures, "theme_count": str(len(themes())),
+        "cards_a": cards(CARDS[:8]), "cards_b": cards(CARDS[8:]),
+        "site_tabs": site_demo()[0], "site_pictures": site_demo()[1],
         "stages": stages(found), "downloads": downloads(builds), "faq": faq(),
         "download_icon": DOWNLOAD_ICON, "github_icon": GITHUB_ICON, "check_icon": CHECK_ICON,
         "arm_dmg": "/Moyur.dmg", "intel_dmg": "/intel/Moyur.dmg",
+        "arm_mb": (builds[0]["size"].split()[0] if builds and builds[0]["size"] else "15"),
         "swift_lines": swift_lines, "unit_tests": unit_tests,
         "release_count": str(len(found)), "first_date": found[-1]["date"],
     }
@@ -416,7 +496,7 @@ def main():
     ]
     (OUT / "feedback").mkdir(exist_ok=True)
     for name, path, title, description, body, home in pages:
-        (OUT / name).write_text(page(path, title, description, body, home, search_data(current, builds) if home else ""))
+        (OUT / name).write_text(stamped(page(path, title, description, body, home, search_data(current, builds) if home else "")))
     # For search engines: where the pages are, and that all of them may be read.
     listed = ["/", "/agents", "/releases", "/privacy", "/credits", "/feedback"]
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

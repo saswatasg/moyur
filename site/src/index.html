@@ -11,9 +11,63 @@
       <p class="meta">Moyur {{version}} · free and open source · macOS 14 or later · Apple Silicon, or the <a href="{{intel_dmg}}" download>Intel build</a></p>
     </div>
     <figure class="window">
-      <div class="frame"><img src="/assets/img/night.webp" width="2000" height="1250" fetchpriority="high" alt="Moyur's window at night: a column of seven tabs on the left with its tools at the foot, and an article about Darjeeling tea filling the rest."></div>
+      <div class="frame"><img src="/assets/img/night.webp" width="2000" height="1250" fetchpriority="high" alt="Moyur’s window at night: a column of six tabs on the left with its tools at the foot, and Wikipedia’s article on the Indian peafowl filling the rest."></div>
     </figure>
     <p class="said">This is Moyur. Tabs in a column, the page given the rest.</p>
+  </div>
+</section>
+
+<section class="proof" aria-label="Moyur in numbers">
+  <div class="wrap">
+    <div class="numbers">
+      <div class="rise"><p class="n"><b data-count="88">88</b>%</p><p>fewer tokens when an agent opens a page, against Chrome. <a href="#measured">How it was measured</a></p></div>
+      <div class="rise"><p class="n"><b data-count="{{arm_mb}}">{{arm_mb}}</b> MB</p><p>to download, and it updates itself from then on</p></div>
+      <div class="rise"><p class="n"><b data-count="33">33</b></p><p>languages, twelve of them Indian, each in its own script</p></div>
+      <div class="rise"><p class="n"><b data-count="0">0</b></p><p>accounts, trackers or analytics inside the app</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="belt" id="features" aria-labelledby="belt-title">
+  <div class="wrap">
+    <div class="head rise">
+      <p class="kicker">Every day</p>
+      <h2 id="belt-title">Small tools that stay out of the way</h2>
+    </div>
+    <button class="button small quiet hold" type="button" data-hold aria-pressed="false">Pause</button>
+  </div>
+  <div class="rails" data-rails>
+    <div class="rail"><ul class="track">
+{{cards_a}}
+    </ul></div>
+    <div class="rail back"><ul class="track">
+{{cards_b}}
+    </ul></div>
+  </div>
+</section>
+
+<section class="paper" id="column" aria-labelledby="column-title">
+  <div class="wrap">
+    <div class="head rise">
+      <p class="kicker">Calm by design</p>
+      <h2 id="column-title">Your tabs in a quiet column, and the page gets the rest</h2>
+      <p class="lead">These are real sites in Moyur’s window. Press a tab to bring it forward.</p>
+    </div>
+    <div class="sites rise" data-switch data-tour>
+      <div class="tabs" role="group" aria-label="Tab">
+{{site_tabs}}
+      </div>
+      <figure class="shot">
+        <div class="stack">
+{{site_pictures}}
+        </div>
+      </figure>
+    </div>
+    <div class="facts three">
+      <div class="rise"><h3>Everything has a button</h3><p>Swipes and the window’s edge are off unless you turn them on. Back, Hide Tabs and the space buttons are always there to press.</p></div>
+      <div class="rise"><h3>Nothing shows twice</h3><p>New tab sits fixed at the top, and your tools are a row each at the foot, folding into icons when your tabs need the room.</p></div>
+      <div class="rise"><h3>Settings in plain pages</h3><p>Seven short pages with nothing tucked behind More options, and a search that finds any of it.</p></div>
+    </div>
   </div>
 </section>
 
@@ -22,7 +76,7 @@
     <div class="head rise">
       <p class="kicker">Private by default</p>
       <h2 id="shield-title">The same page, as it’s sent and as Moyur shows it</h2>
-      <p class="lead">Both pictures are Moyur’s own window on the same news page. In the first, blocking is paused for that site.</p>
+      <p class="lead">Both pictures are Moyur’s own window on Hindustan Times’ home page, taken minutes apart. In the first, blocking is paused for that site.</p>
     </div>
     <div class="compare rise" data-show="sent">
       <div class="bar">
@@ -30,15 +84,21 @@
           <button type="button" data-show="sent" aria-pressed="true">As the site sends it</button>
           <button type="button" data-show="moyur" aria-pressed="false">In Moyur</button>
         </div>
-        <p class="tally"><span><b>3</b>ads hidden</span><span><b>1</b>cookie banner answered “only necessary”</span><span><b>0</b>clicks from you</span></p>
+        <p class="tally"><span><b>2</b>adverts gone from this view</span><span><b>155</b>fewer requests, at least</span><span><b>0</b>clicks from you</span></p>
       </div>
       <figure class="shot">
         <div class="wipe">
-          <img src="/assets/img/shield-off.webp" width="2000" height="1250" loading="lazy" alt="A news article with a sale banner across the top, two adverts beside it, another inside the text, and a cookie banner covering the foot of the page.">
-          <div class="over"><img src="/assets/img/shield-on.webp" width="2000" height="1250" loading="lazy" alt="The same article in Moyur: no adverts and no cookie banner, only the headline, the picture and the text."><i class="edge"></i></div>
+          <img src="/assets/img/shield-off.webp" width="2000" height="1250" loading="lazy" alt="Hindustan Times’ home page with blocking paused: a hotel advert fills the top of the page and another sits beside the stories.">
+          <div class="over"><img src="/assets/img/shield-on.webp" width="2000" height="1250" loading="lazy" alt="The same page in Moyur: both adverts are gone and the stories start at the top. The paper’s own banner and its Google sign-in prompt are still there."><i class="edge"></i></div>
         </div>
       </figure>
     </div>
+    <dl class="spared rise" aria-label="Requests each home page made">
+      <div><dt>hindustantimes.com</dt><dd><b>95</b>requests in Moyur, where the page as sent made 250 or more</dd></div>
+      <div><dt>theguardian.com</dt><dd><b>103</b>requests in Moyur against 164, with its cookie banner answered</dd></div>
+      <div><dt>weather.com</dt><dd><b>95</b>requests in Moyur against 276</dd></div>
+    </dl>
+    <p class="fine">Counted by each page itself over about its first ten seconds, on 10 December 2026. Hindustan Times’ own count stops at 250.</p>
     <div class="facts">
       <div class="rise"><h3>Ads and trackers, blocked</h3><p>Moyur’s own list with EasyList and EasyPrivacy, compiled into WebKit’s rules. Pause it for a site, for this visit or always.</p></div>
       <div class="rise"><h3>Cookie banners, answered</h3><p>Always “only necessary”. Moyur never says yes for you, and where a banner has no way to say no, it’s hidden.</p></div>
@@ -48,7 +108,7 @@
   </div>
 </section>
 
-<section id="agents" aria-labelledby="agents-title">
+<section class="deep" id="agents" aria-labelledby="agents-title">
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">For coding agents</p>
@@ -58,7 +118,7 @@
     <div class="session rise">
       <div class="term" data-play>
         <div class="bar"><i></i><i></i><i></i><span>Claude Code</span></div>
-<pre aria-label="An agent's session"><span class="l me">❯ Order my usual tea from Leaf &amp; Kettle</span><span class="l"> </span><span class="l"><i>moyur · open</i>  Leaf &amp; Kettle’s basket</span><span class="l">p1 · Checkout — Leaf &amp; Kettle</span><span class="l">  heading "Your basket" · total ₹1,120</span><span class="l">  e1  button "Pay now"</span><span class="l"><i>moyur · act</i>  click "Pay now"</span><span class="l wait">⏸ click "Pay now" · waiting for the person</span><span class="l ok" data-if="yes" hidden>✓ click "Pay now" · allowed, this once</span><span class="l no" data-if="no" hidden>✕ click "Pay now" · the person said no</span></pre>
+<pre aria-label="An agent's session"><span class="l me">❯ Give ₹500 to Wikipedia from me</span><span class="l"> </span><span class="l"><i>moyur · open</i>  donate.wikimedia.org</span><span class="l">p1 · Make your donation now</span><span class="l">  radio "₹500" · selected</span><span class="l">  e14  button "Donate by credit/debit card"</span><span class="l"><i>moyur · act</i>  click e14</span><span class="l wait">⏸ click "Donate by credit/debit card" · waiting for the person</span><span class="l ok" data-if="yes" hidden>✓ click e14 · allowed, this once</span><span class="l no" data-if="no" hidden>✕ click e14 · the person said no</span></pre>
         <div class="answer">
           <p role="status" aria-live="polite" data-says>Moyur asks in its own window, as in the picture. Answer it here to see what the agent hears.</p>
           <div>
@@ -69,26 +129,38 @@
         </div>
       </div>
       <figure class="shot zoom">
-        <img src="/assets/img/ask.webp" width="2000" height="1250" loading="lazy" alt="Moyur's window while an agent works: Claude Code has a group of its own in the tab column with the shop's checkout in it, and across the foot of your own page a card reads: “Claude Code” wants to press “Pay now”. It could pay, so it waits for you. Don't, or Allow.">
+        <img src="/assets/img/ask.webp" width="2000" height="1250" loading="lazy" alt="Moyur’s window while an agent works: Claude Code has a group of its own in the tab column with Wikimedia’s donation page in it, and across the foot of your own page a card reads: “Claude Code” wants to press “Donate by credit/debit card”. On donate.wikimedia.org. It could pay, so it waits for you. Its buttons are Don’t and Allow.">
       </figure>
+    </div>
+    <div class="measure rise" id="measured">
+      <div class="text">
+        <h3>What one page costs an agent</h3>
+        <p>Tokens to show an agent a page it has just opened: the median of 25 test pages, among them a news article, a shop, forms, tables and a long encyclopedia article, counted with one tokenizer.</p>
+        <p class="fine">Chrome 158, read through Playwright 1.62’s accessibility snapshot, the format Playwright MCP hands a model, here without its refs. Moyur’s first look folds menus and long lists until the agent asks for them. Measured on 10 December 2026.</p>
+      </div>
+      <dl class="chart">
+        <div style="--w:100%"><dt>Chrome, Playwright’s snapshot</dt><dd><i></i><b>1,471</b></dd></div>
+        <div style="--w:45.3%"><dt>Moyur, the whole page</dt><dd><i></i><b>667</b></dd></div>
+        <div class="best" style="--w:12.2%"><dt>Moyur, a first look</dt><dd><i></i><b>179</b></dd></div>
+      </dl>
     </div>
     <div class="facts">
       <div class="rise"><h3>Never your passwords</h3><p>Passwords, cards and one-time codes are never typed by an agent or shown to one. It hands you the step and waits.</p></div>
-      <div class="rise"><h3>Half the words per page</h3><p>A page comes back as one short line per control, so agents spend far fewer tokens reading it.</p></div>
+      <div class="rise"><h3>Tabs of their own</h3><p>Each agent gets a group in the column, in its own colour, with sign-ins kept apart from yours.</p></div>
       <div class="rise"><h3>Every step kept</h3><p>Each session’s steps are kept for 7 days with secrets masked. Pause all and Disconnect all are one button.</p></div>
       <div class="rise"><h3>Connected in a click</h3><p>Settings › Agents adds Moyur to your agent’s tools. <a href="/agents">How to connect an agent</a></p></div>
     </div>
   </div>
 </section>
 
-<section id="themes" aria-labelledby="themes-title">
+<section class="tinted" id="themes" aria-labelledby="themes-title">
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">Yours</p>
       <h2 id="themes-title">{{theme_count}} themes, and your own</h2>
       <p class="lead">Mor pankh, after the feather in Moyur’s mark, then moods of the Navarasa, Indian crafts and the seasons. Pick one and the window on the right wears it.</p>
     </div>
-    <div class="themes rise">
+    <div class="themes rise" data-switch data-tour="holi karuna ajrakh chai moyur">
       <div class="chips" role="group" aria-label="Theme">
 {{theme_chips}}
         <p>Make your own in Settings › Look: four colours for each look, with how readable they are as you pick.</p>
@@ -114,34 +186,6 @@
       <span lang="as" class="bn">অসমীয়া<small>Assamese</small></span>
       <span class="more">and 21 more: Moyur speaks 33 languages, each named in its own script</span>
     </div>
-  </div>
-</section>
-
-<section id="features" aria-labelledby="calm-title">
-  <div class="wrap split flip">
-    <figure class="shot rise">
-      <img src="/assets/img/today.webp" width="2000" height="1250" loading="lazy" alt="A new tab in Moyur: Good afternoon, a box for an address, and today’s three to-dos under it.">
-    </figure>
-    <div class="text rise">
-      <p class="kicker">Calm by design</p>
-      <h2 id="calm-title">Everything has a button, and nothing shows twice</h2>
-      <p class="lead">One dial goes from Just the Page to Everything, and every piece can be changed after.</p>
-      <ul class="points">
-        <li>{{check_icon}}<div><h3>A tidy tab column</h3><p>New tab sits fixed at the top, and your tools are a row each at the foot, folding into icons when your tabs need the room.</p></div></li>
-        <li>{{check_icon}}<div><h3>No gestures needed</h3><p>Swipes and the window’s edge are off unless you turn them on. Hide Tabs, Back and the space buttons are always there to press.</p></div></li>
-        <li>{{check_icon}}<div><h3>Settings in plain pages</h3><p>Seven short pages with nothing tucked behind More options, and a search that finds any of it.</p></div></li>
-      </ul>
-    </div>
-  </div>
-  <div class="wrap" style="margin-top:96px">
-    <ul class="rows rise">
-      <li><h3>Today</h3><p>A new tab shows your most-visited sites, long pages to pick up where you left off, today’s to-dos and notes, and your iPhone’s tabs. Nothing is fetched to draw it.</p></li>
-      <li><h3>Todo and Notes</h3><p>To-dos live in Apple Reminders, so they’re on your iPhone too, and “call the bank tomorrow” is due tomorrow. Notes sit beside the page and sync with iCloud.</p></li>
-      <li><h3>Downloads</h3><p>Big files come in over several connections, with the time left. Pause and Resume carry on after a dropped line or quitting Moyur.</p></li>
-      <li><h3>Focus and reading</h3><p>A focus timer that keeps chosen sites quiet, Reading Mode, and Read Aloud in the Mac’s own voices.</p></li>
-      <li><h3>Your other Macs</h3><p>Tabs, pins, spaces and notes sync through iCloud, end-to-end encrypted. Handoff sends the page in front to your iPhone.</p></li>
-      <li><h3>Bring things over</h3><p>Passwords, bookmarks, history, open tabs, Arc’s and Zen’s spaces, and extensions, each one yours to leave behind.</p></li>
-    </ul>
   </div>
 </section>
 
