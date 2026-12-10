@@ -1,6 +1,7 @@
 // moyur.saswatasg.com. The peacock's train on the first screen is drawn
-// here, feather by feather; the demos play once when they come into view and
-// then wait for a press; code can be copied; the feedback form sends in
+// here, feather by feather; one more falls beside the page as it is scrolled, and the
+// window's story follows the scroll; the agent's session plays once when it
+// comes into view and then waits for a press; code can be copied; the feedback form sends in
 // place. No cookies, no analytics, and nothing sent anywhere but a message
 // you send.
 (function () {
@@ -200,22 +201,6 @@
     size(); scrolled(); ask();
   })();
 
-  // ——— The same page, as sent and in Moyur: it wipes across once when it
-  // comes into view, and its two buttons show either after that.
-  document.querySelectorAll('.compare').forEach(function (box) {
-    var buttons = box.querySelectorAll('.seg button'), pressed = false;
-    function show(which) {
-      box.setAttribute('data-show', which);
-      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-show') === which)); });
-    }
-    buttons.forEach(function (b) {
-      b.addEventListener('click', function () { pressed = true; show(b.getAttribute('data-show')); });
-    });
-    once(box.querySelector('.wipe'), function () {
-      window.setTimeout(function () { if (!pressed) show('moyur'); }, still ? 0 : 900);
-    }, 0.6);
-  });
-
   // ——— An agent's session, a line at a time, up to the press that waits.
   // Allow and Don't answer it as Moyur's own card would.
   document.querySelectorAll('.session').forEach(function (box) {
@@ -332,187 +317,65 @@
     }, 0.6);
   });
 
-  // ——— The short tour, and the wheel. One stage: Moyur's window, the
-  // buttons that lay out its tabs, and the tabs themselves. The tour plays
-  // by pressing those same buttons, then shows a few more pictures; press
-  // a button yourself and it stops and the window is yours, until Resume
-  // (or play) hands it back. It can be paused, a scene chosen, and the
-  // captions read aloud in the visitor's own system voice.
-  document.querySelectorAll('[data-film]').forEach(function (box) {
+  // ——— The window's story. The window stays put while the page is
+  // scrolled; the step at the reading line is the lit one, and the window
+  // shows its picture and what it points at. Nothing here is pressed but
+  // the chevron of the step whose tabs are hidden, which brings them back.
+  document.querySelectorAll('[data-story]').forEach(function (box) {
     var data;
-    try { data = JSON.parse(box.querySelector('script[data-scenes]').textContent); } catch (e) { return; }
-    var stack = box.querySelector('.stack'), lives = stack.querySelectorAll('img[data-live]'), frames = {};
-    stack.querySelectorAll('img[data-frame]').forEach(function (f) { frames[f.getAttribute('data-frame')] = f; });
-    var hows = box.querySelectorAll('[data-hows] button'), sites = box.querySelectorAll('[data-sites] button');
-    var chapters = box.querySelectorAll('.chapters button'), captions = box.querySelectorAll('[data-captions] [data-key]');
-    var play = box.querySelector('[data-play]'), voice = box.querySelector('[data-voice]'), resume = box.querySelector('[data-resume]');
-    var wheel = box.querySelectorAll('[data-wheel] [data-for]'), live = box.querySelector('[data-live]');
-    var LENGTH = 6000, scene = 0, at = 0, last = 0, step = -1, state = 'idle', driving = false;
-    var shown = stack.querySelector('img.on'), turn = 0, how = 'side', site = 'wiki';
-    var wants = !still, held = false, speaking = false, spokeAt = 0;
-    var can = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-
-    function reveal(next) {
-      if (next === shown) return;
-      var old = shown;
-      old.classList.add('was'); old.classList.remove('on'); next.classList.remove('was'); next.classList.add('on');
-      window.setTimeout(function () { old.classList.remove('was'); }, 520);
-      shown = next;
-    }
-    function named(list, value) {
-      for (var i = 0; i < list.length; i++) if (list[i].getAttribute('data-value') === value) return list[i];
-      return null;
-    }
-    function pressed(list, value, tap) {
-      list.forEach(function (b) {
-        var on = b.getAttribute('data-value') === value;
-        if (on && tap && b.getAttribute('aria-pressed') !== 'true') { b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); }
-        b.setAttribute('aria-pressed', String(on));
-      });
-    }
-    // The window, its tabs laid out one way and one tab in front. The two
-    // layers take turns, each picture fetched when it is first asked for.
-    function windowed(h, s, tap) {
-      how = h; site = s;
-      pressed(hows, h, tap); pressed(sites, s, tap);
-      var url = data.pictures[h + '-' + s], mine = ++turn;
-      if (!url) return;
-      var alt = [named(sites, s), named(hows, h)].map(function (b) { return b ? b.getAttribute('data-alt') : ''; }).filter(Boolean).join(', ') + '.';
-      if (shown.hasAttribute('data-live') && shown.getAttribute('src') === url) { shown.alt = alt; return; }
-      var next = shown === lives[0] ? lives[1] : lives[0];
-      function swap() { if (mine === turn) { next.alt = alt; reveal(next); } }
-      if (next.getAttribute('src') === url && next.complete) { swap(); return; }
+    try { data = JSON.parse(box.querySelector('script[type="application/json"]').textContent); } catch (e) { return; }
+    var layers = box.querySelectorAll('.stack img'), front = 0, turn = 0;
+    var steps = box.querySelectorAll('.steps li'), marks = box.querySelectorAll('.mark');
+    var fold = box.querySelector('[data-fold]'), notes = fold.querySelectorAll('[data-for]'), live = box.querySelector('[data-live]');
+    var foldAt = parseInt(fold.getAttribute('data-step'), 10), at = -1, back = false;
+    var narrow = window.matchMedia('(max-width: 900px)');
+    // Two layers take turns, so one picture fades into the next.
+    function picture(p) {
+      var mine = ++turn, old = layers[front], next = layers[1 - front];
+      if (old.getAttribute('src').split('?')[0] === p.src.split('?')[0]) { old.alt = p.alt; return; }
+      function swap() {
+        if (mine !== turn) return;
+        next.alt = p.alt; old.alt = '';
+        old.classList.add('was'); old.classList.remove('on'); next.classList.remove('was'); next.classList.add('on');
+        window.setTimeout(function () { old.classList.remove('was'); }, 520);
+        front = 1 - front;
+      }
+      if (next.getAttribute('src') === p.src && next.complete) { swap(); return; }
       next.onload = swap;
-      next.src = url;
-    }
-    // One of the tour's other pictures. Each is the window with its column.
-    function framed(name) {
-      ++turn; how = 'side';
-      pressed(hows, 'side'); pressed(sites, '');
-      if (frames[name]) reveal(frames[name]);
-    }
-    // The captions lie in one place, so a longer one never moves the page.
-    function note(key) {
-      captions.forEach(function (c) {
-        var on = c.getAttribute('data-key') === key;
-        c.classList.toggle('on', on);
-        if (on && live && live.textContent !== c.textContent) live.textContent = c.textContent;
-      });
-    }
-    function status() {
-      var key = driving ? 'driving' : state;
-      wheel.forEach(function (w) { w.classList.toggle('on', w.getAttribute('data-for') === key); });
-      resume.classList.toggle('off', !driving); resume.disabled = !driving;
-      if (driving) box.setAttribute('data-driving', ''); else box.removeAttribute('data-driving');
-    }
-    function set(next) {
-      state = next;
-      box.setAttribute('data-state', next);
-      play.setAttribute('aria-label', next === 'playing' ? 'Pause the tour' : next === 'ended' ? 'Play the tour again' : 'Play the tour');
-      status();
+      next.src = p.src;
     }
     function paint() {
-      var steps = data.scenes[scene], n = Math.max(0, Math.min(steps.length - 1, Math.floor(at / LENGTH * steps.length)));
-      if (n !== step) {
-        step = n;
-        if (steps[n][0] === 'live') windowed(steps[n][1], steps[n][2], state === 'playing'); else framed(steps[n][1]);
-      }
-      chapters.forEach(function (c, i) {
-        c.style.setProperty('--t', i < scene ? 1 : i === scene ? Math.min(1, at / LENGTH).toFixed(3) : 0);
-      });
+      var folded = at === foldAt;
+      picture(folded && back ? data.fold : data.steps[at]);
+      steps.forEach(function (s, i) { s.classList.toggle('on', i === at); });
+      marks.forEach(function (m) { m.classList.toggle('on', parseInt(m.getAttribute('data-step'), 10) === at); });
+      fold.classList.toggle('on', folded); fold.disabled = !folded;
+      fold.setAttribute('aria-pressed', String(back));
+      notes.forEach(function (n) { n.classList.toggle('on', n.getAttribute('data-for') === (back ? 'shown' : 'hidden')); });
     }
-    function caption() {
-      chapters.forEach(function (c, i) { if (i === scene) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
-      note('scene-' + scene);
-    }
-    function words() { return chapters[scene].getAttribute('data-title') + '. ' + chapters[scene].getAttribute('data-line'); }
-    function aloud() { return can && voice.getAttribute('aria-pressed') === 'true'; }
-    function say() {
-      if (!can) return;
-      window.speechSynthesis.cancel();
-      speaking = false;
-      if (!aloud()) return;
-      var spoken = new window.SpeechSynthesisUtterance(words());
-      spoken.lang = 'en';
-      spoken.onend = spoken.onerror = function () { speaking = false; };
-      speaking = true; spokeAt = Date.now();
-      window.speechSynthesis.speak(spoken);
-    }
-    function go(n) { scene = n; at = 0; step = -1; caption(); paint(); if (state === 'playing') say(); }
-    function tick(now) {
-      if (state !== 'playing') return;
-      at = Math.min(LENGTH, at + Math.max(0, Math.min(100, now - last))); last = now;
-      // Read aloud, a scene waits at its end for its sentence.
-      if (speaking && Date.now() - spokeAt > 20000) speaking = false;
-      if (at >= LENGTH && !speaking) {
-        if (scene < chapters.length - 1) go(scene + 1);
-        else { paint(); set('ended'); return; }
-      }
+    fold.addEventListener('click', function () {
+      back = !back;
       paint();
-      window.requestAnimationFrame(tick);
-    }
-    function start() {
-      if (state === 'playing') return;
-      // Handed back, the tour takes its scene from the top.
-      if (driving) { driving = false; at = 0; step = -1; caption(); }
-      if (state === 'ended') { scene = 0; at = 0; step = -1; caption(); }
-      var resumed = state === 'paused' && can && window.speechSynthesis.paused;
-      set('playing');
-      held = false;
-      if (resumed) window.speechSynthesis.resume(); else if (at === 0) say();
-      last = window.performance.now();
-      window.requestAnimationFrame(tick);
-    }
-    function pause() {
-      if (state !== 'playing') return;
-      set('paused');
-      if (can) window.speechSynthesis.pause();
-    }
-    // A press of your own: the tour stops where it is and the window is yours.
-    function drive(h, s) {
-      wants = false; held = false;
-      if (state === 'playing') pause();
-      if (can) { window.speechSynthesis.cancel(); speaking = false; }
-      driving = true;
-      status();
-      windowed(h, s);
-      note('how-' + h);
-    }
-    hows.forEach(function (b) { b.addEventListener('click', function () { drive(b.getAttribute('data-value'), site); }); });
-    sites.forEach(function (b) { b.addEventListener('click', function () { drive(how, b.getAttribute('data-value')); }); });
-    resume.addEventListener('click', function () { wants = true; start(); });
-    play.addEventListener('click', function () {
-      if (state === 'playing') { wants = false; pause(); } else { wants = true; start(); }
+      live.textContent = back ? 'The tabs are back, in a row across the top.' : 'The tabs are hidden, and the page has the whole window.';
     });
-    chapters.forEach(function (c, i) {
-      c.addEventListener('click', function () {
-        wants = true; driving = false;
-        if (state === 'ended') set('paused');
-        go(i);
-        if (state !== 'playing') { at = 0; start(); }
+    var asked = false;
+    function read() {
+      asked = false;
+      var line = window.innerHeight * (narrow.matches ? 0.64 : 0.5), best = 0, least = Infinity;
+      steps.forEach(function (s, i) {
+        var r = s.getBoundingClientRect(), gap = line < r.top ? r.top - line : line > r.bottom ? line - r.bottom : 0;
+        if (gap < least) { least = gap; best = i; }
       });
-    });
-    if (can) {
-      voice.hidden = false;
-      voice.addEventListener('click', function () {
-        var on = voice.getAttribute('aria-pressed') !== 'true';
-        voice.setAttribute('aria-pressed', String(on));
-        if (on && state === 'playing') say();
-        if (!on) { window.speechSynthesis.cancel(); speaking = false; }
-      });
-      window.addEventListener('pagehide', function () { window.speechSynthesis.cancel(); });
+      if (best !== at) { at = best; paint(); }
     }
-    // In view it plays; out of view, or with the tab in the background, it waits.
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting && wants && (state === 'idle' || held)) start();
-        else if (!e.isIntersecting && state === 'playing') { pause(); held = true; }
-      });
-    }, { threshold: 0.5 }).observe(box.querySelector('.screen'));
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden && state === 'playing') { pause(); held = true; }
+    function ask() { if (!asked) { asked = true; window.requestAnimationFrame(read); } }
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', ask);
+    read();
+    // The pictures to come are fetched as the story nears.
+    once(box, function () {
+      data.steps.concat([data.fold]).forEach(function (p) { var i = new window.Image(); i.src = p.src; });
     });
-    caption(); paint(); status();
   });
 
   // Numbers count up to themselves the first time they're seen.
@@ -553,41 +416,83 @@
     });
   });
 
-  // ——— The feather again, down the page. One is laid beside a heading
-  // here and there, drawn once when it comes near and moving a little as
-  // the page is scrolled; and at the foot of the page the train opens once
-  // more, over the way out.
-  var plumes = [];
-  document.querySelectorAll('canvas[data-plume]').forEach(function (cv) {
-    if (!cv.getContext) return;
-    cv.style.setProperty('--turn', (parseFloat(cv.getAttribute('data-plume')) || 0) + 'deg');
-    plumes.push(cv);
-    once(cv, function () {
-      var h = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
-      if (!h) return;
-      var one = feather(h, dpr);
-      cv.width = one.canvas.width; cv.height = one.canvas.height;
-      cv.getContext('2d').drawImage(one.canvas, 0, 0);
-      cv.classList.add('seen');
+  // ——— The feather again, down the page. When the first screen lifts,
+  // one feather is left behind: it falls beside the page the whole way,
+  // rocking as the page is scrolled and crossing to the other side where
+  // one section gives way to the next, and at the foot it comes down into
+  // the train that opens there. It moves only when the page does.
+  document.querySelectorAll('canvas[data-fall]').forEach(function (cv) {
+    if (!cv.getContext || still) return;
+    var marks = ['#tour', '#shield', '#agents', '#themes', '#features', '#source', '#questions'].map(function (id) { return document.querySelector(id); }).filter(Boolean);
+    var foot = document.querySelector('canvas[data-train]');
+    var W = 0, H = 0, fh = 0, fw = 0, rest = 0, dim = 1, tops = [];
+    var cur = null, running = false;
+    function ease(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
+    function size() {
+      W = document.documentElement.clientWidth; H = window.innerHeight;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var tall = W >= 1100 ? 250 : W >= 720 ? 200 : 150;
+      if (tall !== fh) {
+        fh = tall;
+        var one = feather(fh, dpr);
+        fw = one.w;
+        cv.width = one.canvas.width; cv.height = one.canvas.height;
+        cv.style.width = one.w + 'px'; cv.style.height = one.h + 'px';
+        cv.getContext('2d').drawImage(one.canvas, 0, 0);
+      }
+      // Where it rests: in the margin beside the words where there is one,
+      // and half off the edge where there isn't.
+      var gutter = (W - Math.min(1120, W - 48)) / 2;
+      rest = W / 2 - (W >= 1100 ? Math.max(gutter / 2, fw * 0.2) : 4);
+      dim = W >= 1100 ? 1 : 0.5;
+      measure();
+    }
+    function measure() {
+      var y = window.scrollY;
+      tops = marks.map(function (m) { return m.getBoundingClientRect().top + y; });
+    }
+    function aim() {
+      var y = window.scrollY, line = y + H * 0.42, turns = 0;
+      for (var i = 0; i < tops.length; i++) turns += ease((line - tops[i]) / (H * 0.6) + 0.5);
+      var side = -Math.cos(Math.PI * turns);
+      var out = { x: W / 2 + side * rest, y: H * 0.42 + Math.sin(y / 230) * H * 0.03, r: side * -12 + Math.sin(y / 170) * 9, a: dim, s: 1 };
+      // The last stretch: across to the middle and down into the train.
+      var max = document.documentElement.scrollHeight - H, end = ease((y - (max - H * 0.7)) / (H * 0.7));
+      if (end > 0 && foot) {
+        var box = foot.getBoundingClientRect();
+        out.x += (box.left + box.width / 2 - out.x) * end;
+        out.y += (box.top + box.height * 0.45 - out.y) * end;
+        out.r *= 1 - end;
+        out.s = 1 - 0.25 * end;
+        out.a = dim * (1 - ease((end - 0.55) / 0.45));
+      }
+      return out;
+    }
+    function place() {
+      cv.style.opacity = cur.a.toFixed(3);
+      cv.style.transform = 'translate3d(' + (cur.x - fw / 2).toFixed(1) + 'px,' + (cur.y - fh / 2).toFixed(1) + 'px,0) rotate(' + (cur.r + cur.lean).toFixed(2) + 'deg) scale(' + cur.s.toFixed(3) + ')';
+    }
+    function frame() {
+      running = false;
+      var to = aim();
+      if (!cur) { cur = to; cur.lean = 0; place(); return; }
+      var dx = to.x - cur.x, dy = to.y - cur.y;
+      cur.x += dx * 0.09; cur.y += dy * 0.12; cur.r += (to.r - cur.r) * 0.1; cur.a += (to.a - cur.a) * 0.2; cur.s += (to.s - cur.s) * 0.12;
+      // It leans the way it is going.
+      cur.lean += (Math.max(-55, Math.min(55, dx * 0.16)) - cur.lean) * 0.1;
+      place();
+      if (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4 || Math.abs(to.r - cur.r) > 0.1 || Math.abs(cur.lean) > 0.2 || Math.abs(to.a - cur.a) > 0.01) ask();
+    }
+    function ask() { if (!running) { running = true; window.requestAnimationFrame(frame); } }
+    var settle = 0;
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', function () {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(function () { size(); cur = null; ask(); }, 150);
     });
+    window.addEventListener('load', function () { measure(); ask(); });
+    size(); ask();
   });
-  if (plumes.length && !still) {
-    var drifting = false;
-    var drift = function () {
-      drifting = false;
-      plumes.forEach(function (cv) {
-        var box = cv.parentNode.getBoundingClientRect();
-        if (box.bottom < 0 || box.top > window.innerHeight) return;
-        var k = (window.innerHeight - box.top) / (window.innerHeight + box.height) - 0.5;
-        cv.style.setProperty('--drift', (k * -120).toFixed(1) + 'px');
-        cv.style.setProperty('--sway', (k * 9).toFixed(2) + 'deg');
-      });
-    };
-    window.addEventListener('scroll', function () {
-      if (!drifting) { drifting = true; window.requestAnimationFrame(drift); }
-    }, { passive: true });
-    drift();
-  }
   document.querySelectorAll('canvas[data-train]').forEach(function (cv) {
     if (!cv.getContext) return;
     var g = cv.getContext('2d'), W = 0, H = 0, dpr = 1, sprite = null, list = [], began = 0, opened = false;

@@ -244,61 +244,38 @@ CARDS = [
     ("Sync and Handoff", "Tabs, pins and notes through your own iCloud.", "refresh-cw"),
     ("Bring things over", "Passwords, bookmarks, tabs and extensions, item by item.", "import"),
     ("33 languages", "Twelve of them Indian, each named in its own script.", "languages"),
+    ("Plain settings", "Seven short pages, and a search that finds any of it.", "settings"),
 ]
 
-# The ways Moyur lays out its tabs: the id in the pictures' names, the
-# button, its icon, what is said beside it, and how the picture's alt ends.
-# "page" is the row across the top folded away with ⌘S.
-LAYOUTS = [
-    ("side", "Column", "panel-left",
-     "Tabs run down the side, left or right, with your tools at the foot.",
-     "with its tabs in a column down the left"),
-    ("icons", "Icons only", "panel-left-inactive",
-     "A narrow column of icons. Each tab’s title shows in a tooltip, and nothing grows under the pointer.",
-     "with its tabs as a narrow column of icons"),
-    ("top", "Across the top", "panel-top",
-     "The familiar row of tabs. ⇧⌘S switches between this and the column.",
-     "with its tabs in a row across the top"),
-    ("page", "Just the page", "rectangle-horizontal",
-     "⌘S folds the tabs away and the page takes the whole window. One small chevron stays at the top to bring them back.",
-     "with its tabs folded away and only a small chevron at the top"),
+# The window's story, told as the page is scrolled: the picture, the
+# headline, the line under it, the picture's alt, and what is pointed at in
+# it (across and down as shares of the picture, the side its label sits on,
+# and the label).
+STORY = [
+    ("lay-side-wiki", "Your tabs, in a column you can read",
+     "Every tab keeps its name, however many are open. New tab sits fixed at the top and your tools are a row each at the foot, so nothing shows twice.",
+     "Wikipedia’s article on the Indian peafowl in Moyur, with its tabs in a column down the left.",
+     [(15.6, 17.4, "r", "Tabs, by name"), (15.6, 83.6, "r", "Your tools")]),
+    ("lay-icons-github", "Narrow it to icons when the page needs room",
+     "The column folds to a strip of icons. Each tab’s title shows in a tooltip, and nothing grows under the pointer.",
+     "Moyur’s own repository on GitHub, open in Moyur with its tabs as a narrow column of icons.",
+     [(3.5, 30, "r", "Icons only")]),
+    ("lay-top-apple", "Or keep the row across the top",
+     "The familiar row of tabs, if that’s how you like them. ⇧⌘S moves them between the side and the top.",
+     "Apple’s Mac page in Moyur, with its tabs in a row across the top.",
+     [(31, 3, "b", "Tabs across the top")]),
+    ("lay-page-lintel", "Hide the tabs, keep the page",
+     "⌘S, or the Hide Tabs button, puts the tabs away and the page takes the whole window. A small chevron stays at the top edge. Press it, and they’re back.",
+     "Lintel’s home page filling Moyur’s whole window, its tabs hidden and a small chevron at the top edge.",
+     []),
+    ("today", "And every new tab starts with today",
+     "Your sites, today’s to-dos and what you were reading, with a count of what was blocked this week.",
+     "A new tab in Moyur: a greeting, an address box, seven sites, today’s three to-dos, and “63 ads and trackers blocked this week”.",
+     [(34.2, 67, "l", "Today’s to-dos")]),
 ]
-
-# The tabs pictured: the id in the pictures' names, the button, the host
-# under it, and how the picture's alt begins.
-SITES = [
-    ("wiki", "Wikipedia", "en.wikipedia.org", "Wikipedia’s article on the Indian peafowl in Moyur"),
-    ("apple", "Apple", "apple.com", "Apple’s Mac page in Moyur"),
-    ("github", "GitHub", "github.com", "Moyur’s own repository on GitHub, open in Moyur"),
-    ("lintel", "Lintel", "lintel.saswatasg.com", "Lintel’s home page in Moyur"),
-    ("meldstead", "Meldstead", "meldstead.com", "Meldstead’s home page in Moyur"),
-    ("saswatasg", "A portfolio", "saswatasg.com", "A portfolio site in Moyur"),
-]
-
-# The short tour: each scene's name on its button, the caption's two lines
-# (they are also what Read aloud says), and its steps in turn. A "live" step
-# presses the stage's own buttons (a layout, and the tab in front); a "frame"
-# step shows one more picture, zoomed toward its foot if it says so.
-TOUR = [
-    ("The window", "A quiet window",
-     "Your tabs sit in a column with your tools at the foot, and the page gets the rest.",
-     [("live", "side", "wiki"), ("live", "side", "github")]),
-    ("Layouts", "Tabs where you want them",
-     "A column of icons, a row across the top, or folded away so there is only the page.",
-     [("live", "icons", "apple"), ("live", "top", "apple"), ("live", "page", "lintel")]),
-    ("Ads", "Ads and trackers, gone",
-     "A real front page as the site sends it, then as Moyur shows it.",
-     [("frame", "shield-off", ""), ("frame", "shield-on", "")]),
-    ("Agents", "Agents ask before they press",
-     "Coding agents browse in tabs of their own. A press that could pay, send or delete waits for your yes.",
-     [("frame", "ask", "zoom")]),
-    ("Themes", "Yours to colour",
-     "Twenty themes, from Mor pankh to Holi and Ajrakh, or four colours of your own.",
-     [("frame", "theme-holi", ""), ("frame", "theme-ajrakh", ""), ("frame", "theme-chai", "")]),
-    ("Today", "Today, on every new tab",
-     "Your sites, your to-dos and what you were reading. Moyur is free, and its source is open.",
-     [("frame", "today", "")]),
-]
+# The step whose tabs are hidden, and the same page with them brought back.
+FOLDED = 3
+UNFOLDED = ("lay-top-lintel", "Lintel’s home page in Moyur with its tabs back, in a row across the top.")
 
 
 def asset(name):
@@ -311,43 +288,22 @@ def cards(found):
     return "\n".join(f'        <li class="card">{icon(mark)}<h3>{e(name)}</h3><p>{e(line)}</p></li>' for name, line, mark in found)
 
 
-def stage():
-    """The tour and the window's own buttons, on one stage.
-
-    The layout buttons and the tab buttons, the pictures (two layers the
-    window is shown in, then the tour's other frames), the chapter buttons,
-    every caption, and what the script needs: each scene's steps and which
-    picture each layout and tab add up to.
-    """
-    hows = "\n".join(
-        f'          <button type="button" data-value="{id}" data-alt="{e(alt)}" '
-        f'aria-pressed="{"true" if n == 0 else "false"}">{icon(mark)}{e(name)}</button>'
-        for n, (id, name, mark, says, alt) in enumerate(LAYOUTS))
-    sites = "\n".join(
-        f'          <button type="button" data-value="{id}" data-alt="{e(alt)}" aria-pressed="{"true" if n == 0 else "false"}">'
-        f'{e(name)}<small>{e(host)}</small></button>'
-        for n, (id, name, host, alt) in enumerate(SITES))
-    pictures = {f"{how[0]}-{site[0]}": asset(f"lay-{how[0]}-{site[0]}") for how in LAYOUTS for site in SITES}
-    first = f"{SITES[0][3]}, {LAYOUTS[0][4]}."
-    frames = [f'          <img class="on" data-live src="/assets/img/lay-{LAYOUTS[0][0]}-{SITES[0][0]}.webp" width="1600" height="1000" alt="{e(first)}">',
-              '          <img data-live width="1600" height="1000" alt="">']
-    chapters, captions = [], []
-    for n, (short, title, line, steps) in enumerate(TOUR):
-        for kind, name, how in steps:
-            if kind == "frame":
-                frames.append(f'          <img data-frame="{name}"{f" data-how={how}" if how else ""} '
-                              f'src="/assets/img/{name}.webp" width="1600" height="1000" loading="lazy" alt="">')
-        # Every caption lies in the same place and only one shows, so a
-        # longer one never changes the page's length.
-        captions.append(f'        <p data-key="scene-{n}"{" class=on" if n == 0 else ""}><b>{e(title)}</b><span>{e(line)}</span></p>')
-        chapters.append(f'          <li><button type="button" data-scene="{n}" data-title="{e(title)}" data-line="{e(line)}"'
-                        f'{" aria-current=true" if n == 0 else ""}><i></i>{e(short)}</button></li>')
-    for id, name, mark, says, alt in LAYOUTS:
-        captions.append(f'        <p data-key="how-{id}"><b>{e(name)}</b><span>{e(says)}</span></p>')
-    scenes = {"scenes": [[list(step[:3]) if step[0] == "live" else [step[0], step[1]] for step in steps] for _, _, _, steps in TOUR],
-              "pictures": pictures}
-    return {"stage_hows": hows, "stage_sites": sites, "stage_frames": "\n".join(frames), "stage_chapters": "\n".join(chapters),
-            "stage_captions": "\n".join(captions), "stage_scenes": json.dumps(scenes, separators=(",", ":"))}
+def story():
+    """The window's story: the steps' words, what is pointed at in each
+    picture, and each picture's address for the script."""
+    steps, marks, pictures = [], [], []
+    for n, (name, title, line, alt, points) in enumerate(STORY):
+        steps.append(f'        <li data-step="{n}"{" class=on" if n == 0 else ""}><p class="count">{n + 1:02d}</p>'
+                     f'<h3>{e(title)}</h3><p>{e(line)}</p></li>')
+        for x, y, side, label in points:
+            marks.append(f'          <span class="mark{" on" if n == 0 else ""}" data-step="{n}" data-side="{side}" '
+                         f'style="--x:{x}%;--y:{y}%"><i></i><b>{e(label)}</b></span>')
+        pictures.append({"src": asset(name), "alt": alt})
+    data = {"steps": pictures, "fold": {"src": asset(UNFOLDED[0]), "alt": UNFOLDED[1]}}
+    first = STORY[0]
+    return {"story_steps": "\n".join(steps), "story_marks": "\n".join(marks), "story_fold": str(FOLDED),
+            "story_first": f'<img class="on" src="/assets/img/{first[0]}.webp" width="1600" height="1000" alt="{e(first[3])}">',
+            "story_data": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}
 
 
 def theme_demo(found):
@@ -402,13 +358,8 @@ def stages(found):
         name = STAGES.get(n["version"], ("", ""))[0]
         now = n is found[0]
         out.append(f'<a href="/releases#v{n["version"]}"{" class=now" if now else ""}><i class="pip"></i>'
-                   f'<b>{e(n["version"])}</b><small>{e(short_date(n["date"]))}</small><span>{e(name)}</span></a>')
+                   f'<b>{e(n["version"])}</b><span>{e(name)}</span></a>')
     return "\n".join(out)
-
-
-def short_date(date):
-    parts = date.split()
-    return f"{parts[0]} {parts[1][:3]}" if len(parts) >= 2 else date
 
 
 def downloads(builds):
@@ -442,7 +393,6 @@ def releases(found):
         entries.append(f"""<article class="release" id="v{e(n["version"])}">
   <div class="when">
     <a class="v" href="#v{e(n["version"])}">{e(n["version"])}</a>
-    <div class="date">{e(n["date"])}</div>
     {f'<div class="stage-name">{e(name)}</div>' if name else ""}
     {'<div><span class="current">Current</span></div>' if i == 0 else ""}
   </div>
@@ -456,7 +406,7 @@ def releases(found):
     return f"""<div class="page-head"><div class="narrow">
   <p class="kicker">Releases</p>
   <h1>Every version, from the first</h1>
-  <p class="lead">Moyur went from its first build on {e(first["date"])} to {e(last["version"])} on {e(last["date"])}, in {len(found)} releases. Here is what each one brought, in Moyur’s own words, and how it was built.</p>
+  <p class="lead">Moyur went from {e(first["version"])} to {e(last["version"])} in {len(found)} releases. Here is what each one brought, in Moyur’s own words, and how it was built.</p>
 </div></div>
 <div class="wrap timeline">
 {"".join(entries)}
@@ -499,16 +449,16 @@ def main():
         "version": current["version"], "date": current["date"],
         "hero_title": " ".join(f'<span style="--i:{n}">{e(w)}</span>' for n, w in enumerate(title.split())),
         "theme_chips": chips, "theme_notes": theme_notes, "theme_samples": samples, "theme_count": str(len(themes())),
-        "cards_a": cards(CARDS[:8]), "cards_b": cards(CARDS[8:]),
-        **stage(),
-        "play_icon": icon("play"), "pause_icon": icon("pause"), "again_icon": icon("rotate-ccw"),
-        "voice_icon": icon("volume-2"), "licence_icon": icon("scroll-text"), "right_icon": icon("chevron-right"),
+        "cards_a": cards(CARDS[:9]), "cards_b": cards(CARDS[9:]),
+        **story(),
+        "licence_icon": icon("scroll-text"), "right_icon": icon("arrow-right"), "down_icon": icon("chevron-down"),
+        "ban_icon": icon("ban"), "cookie_icon": icon("cookie"), "vpn_icon": icon("shield-check"), "mac_icon": icon("hard-drive"),
         "stages": stages(found), "downloads": downloads(builds), "faq": faq(),
         "download_icon": DOWNLOAD_ICON, "github_icon": GITHUB_ICON, "check_icon": CHECK_ICON,
         "arm_dmg": "/Moyur.dmg", "intel_dmg": "/intel/Moyur.dmg",
         "arm_mb": (builds[0]["size"].split()[0] if builds and builds[0]["size"] else "15"),
         "swift_lines": swift_lines, "unit_tests": unit_tests,
-        "release_count": str(len(found)), "first_date": found[-1]["date"],
+        "release_count": str(len(found)),
     }
 
     (OUT / "assets" / "img").mkdir(parents=True, exist_ok=True)
@@ -529,7 +479,7 @@ def main():
          "Moyur is a free, open source browser for the Mac. A quiet tab column, ads blocked, cookie banners answered “only necessary”, your own VPN, and coding agents that ask before they press.",
          fill((SRC / "index.html").read_text(), values), True),
         ("releases.html", "/releases", "Releases",
-         f"Every Moyur release since {found[-1]['date']}: what each one brought and how it was built.", releases(found), False),
+         "Every Moyur release: what each one brought and how it was built.", releases(found), False),
         ("agents.html", "/agents", "Moyur for coding agents",
          "Let Claude Code, Codex, Claude or Cursor browse in Moyur, in tabs and sign-ins of their own, asking you before anything that matters.",
          fill((SRC / "agents.html").read_text(), values), False),

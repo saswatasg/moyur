@@ -29,118 +29,72 @@
 </section>
 
 <section class="film" id="tour" aria-labelledby="tour-title">
-  <canvas class="plume" data-plume="-64" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="head rise">
-      <p class="kicker">The short tour</p>
-      <h2 id="tour-title">Watch Moyur, then take the wheel</h2>
-      <p class="lead">The tour presses the same buttons you can. Press one yourself and it hands the window over.</p>
+      <p class="kicker">The window</p>
+      <h2 id="tour-title">One window, and it gets out of your way</h2>
+      <p class="lead">Keep scrolling and watch it change. Every picture is Moyur itself, on a real site.</p>
     </div>
-    <div class="player rise" data-film data-state="idle">
-      <div class="controls">
-        <div class="seg" role="group" aria-label="Where the tabs go" data-hows>
-{{stage_hows}}
-        </div>
-        <div class="wheel">
-          <p class="says" data-wheel><span data-for="idle" class="on">Press play, or any button</span><span data-for="playing">The tour is pressing the buttons</span><span data-for="paused">Paused</span><span data-for="driving">You’re driving</span><span data-for="ended">The buttons are yours</span></p>
-          <button class="button small quiet off" type="button" data-resume disabled>Resume tour</button>
-        </div>
-      </div>
-      <div class="floor">
-        <div class="tabs" role="group" aria-label="The tab in front" data-sites>
-{{stage_sites}}
-        </div>
-        <div class="screen">
+    <div class="story" data-story>
+      <figure class="view">
+        <div class="shot">
           <div class="stack">
-{{stage_frames}}
+            {{story_first}}
+            <img width="1600" height="1000" alt="">
           </div>
+          <div class="marks" aria-hidden="true">
+{{story_marks}}
+          </div>
+          <button class="fold" type="button" data-fold data-step="{{story_fold}}" aria-pressed="false" disabled>
+            <span class="lip">{{down_icon}}</span>
+            <span class="says"><span data-for="hidden" class="on">Tabs come back here</span><span data-for="shown">Hide the tabs again</span></span>
+          </button>
         </div>
-      </div>
-      <div class="caption" data-captions>
-{{stage_captions}}
-      </div>
-      <p class="sr" aria-live="polite" data-live></p>
-      <div class="deck">
-        <button class="play" type="button" data-play aria-label="Play the tour"><span class="i-play">{{play_icon}}</span><span class="i-pause">{{pause_icon}}</span><span class="i-again">{{again_icon}}</span></button>
-        <ol class="chapters" aria-label="Scenes">
-{{stage_chapters}}
-        </ol>
-        <button class="button small quiet voice" type="button" data-voice aria-pressed="false" hidden>{{voice_icon}}<span>Read aloud</span></button>
-      </div>
-      <script type="application/json" data-scenes>{{stage_scenes}}</script>
+        <p class="sr" aria-live="polite" data-live></p>
+      </figure>
+      <ol class="steps">
+{{story_steps}}
+      </ol>
+      <script type="application/json">{{story_data}}</script>
     </div>
-  </div>
-</section>
-
-<section class="paper tight" id="calm" aria-labelledby="calm-title">
-  <div class="wrap">
-    <h2 id="calm-title" class="rise">Calm by design</h2>
-    <div class="facts three">
-      <div class="rise"><h3>Everything has a button</h3><p>Swipes and the window’s edge are off unless you turn them on. Back, Hide Tabs and the space buttons are always there to press.</p></div>
-      <div class="rise"><h3>Nothing shows twice</h3><p>New tab sits fixed at the top, and your tools are a row each at the foot, folding into icons when your tabs need the room.</p></div>
-      <div class="rise"><h3>Settings in plain pages</h3><p>Seven short pages with nothing tucked behind More options, and a search that finds any of it.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="belt" id="features" aria-labelledby="belt-title">
-  <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">Every day</p>
-      <h2 id="belt-title">Small tools that stay out of the way</h2>
-    </div>
-    <button class="button small quiet hold" type="button" data-hold aria-pressed="false">Pause</button>
-  </div>
-  <div class="rails" data-rails>
-    <div class="rail"><ul class="track">
-{{cards_a}}
-    </ul></div>
-    <div class="rail back"><ul class="track">
-{{cards_b}}
-    </ul></div>
   </div>
 </section>
 
 <section id="shield" aria-labelledby="shield-title">
-  <canvas class="plume" data-plume="58" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">Private by default</p>
-      <h2 id="shield-title">The same page, as it’s sent and as Moyur shows it</h2>
-      <p class="lead">Both pictures are Moyur’s own window on Hindustan Times’ home page, taken minutes apart. In the first, blocking is paused for that site.</p>
+      <h2 id="shield-title">Ads and trackers are stopped before they load</h2>
+      <p class="lead">Nothing to install and nothing to switch on. Moyur checks each thing a page asks for against its list, and what’s on the list is never fetched.</p>
     </div>
-    <div class="compare rise" data-show="sent">
-      <div class="bar">
-        <div class="seg" role="group" aria-label="Which picture">
-          <button type="button" data-show="sent" aria-pressed="true">As the site sends it</button>
-          <button type="button" data-show="moyur" aria-pressed="false">In Moyur</button>
-        </div>
-        <p class="tally"><span><b>2</b>adverts gone from this view</span><span><b>154</b>fewer requests, at least</span><span><b>0</b>clicks from you</span></p>
+    <ol class="how rise" aria-label="How Moyur blocks an ad">
+      <li><b>A page asks for an advert</b><span>or a tracker, from another company’s server</span></li>
+      <li aria-hidden="true">{{right_icon}}</li>
+      <li><b>Moyur checks its list</b><span>its own, with EasyList and EasyPrivacy</span></li>
+      <li aria-hidden="true">{{right_icon}}</li>
+      <li class="done"><b>It’s never fetched</b><span>so the page is lighter, and nobody is told you came</span></li>
+    </ol>
+    <div class="guard">
+      <div class="tolls rise" id="blocked">
+        <h3>What three home pages asked for</h3>
+        <dl>
+          <div><dt>weather.com<b>66% fewer</b></dt><dd><span style="--w:100%"><i></i>276 as sent</span><span class="kept" style="--w:34.4%"><i></i>95 in Moyur</span></dd></div>
+          <div><dt>hindustantimes.com<b>over 61% fewer</b></dt><dd><span style="--w:90.6%"><i></i>250 or more as sent</span><span class="kept" style="--w:34.8%"><i></i>96 in Moyur</span></dd></div>
+          <div><dt>theguardian.com<b>37% fewer</b></dt><dd><span style="--w:59.4%"><i></i>164 as sent</span><span class="kept" style="--w:37.3%"><i></i>103 in Moyur</span></dd></div>
+        </dl>
+        <p class="fine">Requests each page made in about its first ten seconds, counted by the page itself in December 2026. Hindustan Times’ own count stops at 250.</p>
       </div>
-      <figure class="shot">
-        <div class="wipe">
-          <img src="/assets/img/shield-off.webp" width="2000" height="1250" loading="lazy" alt="Hindustan Times’ home page with blocking paused: a hotel advert fills the top of the page, another sits beside the stories, and a Google sign-in prompt covers the corner.">
-          <div class="over"><img src="/assets/img/shield-on.webp" width="2000" height="1250" loading="lazy" alt="The same page in Moyur: both adverts are gone and the stories start at the top. The paper’s own banner is still there."><i class="edge"></i></div>
-        </div>
-      </figure>
-    </div>
-    <dl class="spared rise" aria-label="Requests each home page made">
-      <div><dt>hindustantimes.com</dt><dd><b>96</b>requests in Moyur, where the page as sent made 250 or more</dd></div>
-      <div><dt>theguardian.com</dt><dd><b>103</b>requests in Moyur against 164, with its cookie banner answered</dd></div>
-      <div><dt>weather.com</dt><dd><b>95</b>requests in Moyur against 276</dd></div>
-    </dl>
-    <p class="fine">Counted by each page itself over about its first ten seconds, on 10 December 2026. Hindustan Times’ own count stops at 250.</p>
-    <div class="facts">
-      <div class="rise"><h3>Ads and trackers, blocked</h3><p>Moyur’s own list with EasyList and EasyPrivacy, compiled into WebKit’s rules. Pause it for a site, for this visit or always.</p></div>
-      <div class="rise"><h3>Cookie banners, answered</h3><p>Always “only necessary”. Moyur never says yes for you, and where a banner has no way to say no, it’s hidden.</p></div>
-      <div class="rise"><h3>A VPN of your own</h3><p>Bring a WireGuard file from Proton VPN, Mullvad, IVPN or your own server. If it drops, nothing goes out without it.</p></div>
-      <div class="rise"><h3>Nothing leaves your Mac</h3><p>No account and nothing measured. History and passwords stay here, and sync goes only to your own iCloud if you turn it on.</p></div>
+      <ul class="kept-list">
+        <li class="rise">{{ban_icon}}<div><h3>Ads and trackers, blocked</h3><p>Compiled into WebKit’s own rules, so pages aren’t slowed. Pause it for a site, for this visit or always.</p></div></li>
+        <li class="rise">{{cookie_icon}}<div><h3>Cookie banners, answered</h3><p>Always “only necessary”. Moyur never says yes for you, and a banner with no way to say no is hidden.</p></div></li>
+        <li class="rise">{{vpn_icon}}<div><h3>A VPN of your own</h3><p>Bring a WireGuard file from Proton VPN, Mullvad, IVPN or your own server. If it drops, nothing goes out without it.</p></div></li>
+        <li class="rise">{{mac_icon}}<div><h3>Nothing leaves your Mac</h3><p>No account and nothing measured. History and passwords stay here, and sync goes only to your own iCloud.</p></div></li>
+      </ul>
     </div>
   </div>
 </section>
 
 <section class="deep" id="agents" aria-labelledby="agents-title">
-  <canvas class="plume" data-plume="-72" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">For coding agents</p>
@@ -169,7 +123,7 @@
       <div class="text">
         <h3>What one page costs an agent</h3>
         <p>Tokens to show an agent a page it has just opened: the median of 25 test pages, among them a news article, a shop, forms, tables and a long encyclopedia article, counted with one tokenizer.</p>
-        <p class="fine">Chrome 158, read through Playwright 1.62’s accessibility snapshot, the format Playwright MCP hands a model, here without its refs. Moyur’s first look folds menus and long lists until the agent asks for them. Measured on 10 December 2026.</p>
+        <p class="fine">Chrome 158, read through Playwright 1.62’s accessibility snapshot, the format Playwright MCP hands a model, here without its refs. Moyur’s first look folds menus and long lists until the agent asks for them. Measured in December 2026.</p>
       </div>
       <dl class="chart">
         <div style="--w:100%"><dt>Chrome, Playwright’s snapshot</dt><dd><i></i><b>1,471</b></dd></div>
@@ -229,6 +183,24 @@
   </div>
 </section>
 
+<section class="belt" id="features" aria-labelledby="belt-title">
+  <div class="wrap">
+    <div class="head rise">
+      <p class="kicker">Every day</p>
+      <h2 id="belt-title">Small tools that stay out of the way</h2>
+    </div>
+    <button class="button small quiet hold" type="button" data-hold aria-pressed="false">Pause</button>
+  </div>
+  <div class="rails" data-rails>
+    <div class="rail"><ul class="track">
+{{cards_a}}
+    </ul></div>
+    <div class="rail back"><ul class="track">
+{{cards_b}}
+    </ul></div>
+  </div>
+</section>
+
 <section class="source" id="source" aria-labelledby="source-title">
   <div class="wrap split">
     <div class="text rise">
@@ -263,7 +235,7 @@ open build/Moyur.app</code></pre>
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">How it got here</p>
-      <h2 id="stages-title">{{release_count}} releases since {{first_date}}</h2>
+      <h2 id="stages-title">{{release_count}} releases so far</h2>
       <p class="lead">Each one is in the <a href="/releases">release notes</a>: what it brought, in Moyur’s own words, and how it was built.</p>
     </div>
     <nav class="stages rise" aria-label="Releases">
@@ -296,3 +268,4 @@ open build/Moyur.app</code></pre>
   </div>
   <canvas class="train" data-train aria-hidden="true"></canvas>
 </section>
+<canvas class="fall" data-fall aria-hidden="true"></canvas>
