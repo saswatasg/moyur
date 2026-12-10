@@ -1,5 +1,5 @@
-// moyur.saswatasg.com. The peacock's train on the first screen is drawn
-// here, feather by feather; one more falls beside the page as it is scrolled, and the
+// moyur.saswatasg.com. The peacock's train on the first screen is laid
+// out here and drawn by train.js; one more falls beside the page as it is scrolled, and the
 // window's story follows the scroll; the agent's session plays once when it
 // comes into view and then waits for a press; code can be copied; the feedback form sends in
 // place. No cookies, no analytics, and nothing sent anywhere but a message
@@ -25,75 +25,6 @@
   window.addEventListener('scroll', ground, { passive: true });
   ground();
 
-  function rand(seed) {
-    return function () {
-      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-  }
-  // One feather, drawn barb by barb: a thin bowed shaft, loose wisps low
-  // on it, and near the tip a vane that closes round the eye. Every barb
-  // fades out at its end, so the feather has no outline to look cut.
-  function feather(h, dpr) {
-    var w = h * 0.5, c = document.createElement('canvas');
-    c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
-    var d = c.getContext('2d'); d.scale(dpr, dpr); d.lineCap = 'round';
-    var cx = w / 2, ey = h * 0.21, rx = w * 0.145, ry = rx * 1.32, r = rand(11);
-    var top = ey - ry * 0.35, foot = h - 6, vane = ey + ry * 3;
-    function ease(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-    function blend(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; }
-    var INDIGO = [27, 24, 116, 0.96], SHEEN = [58, 64, 176, 0.96], TEAL = [18, 150, 186, 0.94], AQUA = [34, 204, 216, 0.94],
-        BRONZE = [178, 108, 40, 0.92], GOLD = [218, 164, 66, 0.9], LIME = [180, 196, 88, 0.84],
-        GREEN = [44, 152, 98, 0.62], DEEP = [24, 108, 84, 0.42], TIP = [128, 142, 78, 0.2];
-    function colour(x, y, t) {
-      var dx = (x - cx) / rx, dy = (y - ey) / (y < ey ? ry * 0.94 : ry * 1.08), far = Math.sqrt(dx * dx + dy * dy);
-      var px = dx / 0.46, py = (dy - 0.1) / 0.43;
-      var pupil = Math.sqrt(px * px + py * py) + (dy > 0.28 ? Math.max(0, 0.5 - Math.abs(dx) * 3) * (dy - 0.28) * 1.4 : 0);
-      var out = blend(DEEP, TIP, ease(0.35, 1, t));
-      out = blend(GREEN, out, ease(1.12, 1.7, far));
-      out = blend(LIME, out, ease(1.0, 1.12, far));
-      out = blend(blend(BRONZE, GOLD, ease(0.62, 0.96, far)), out, ease(0.94, 1.02, far));
-      out = blend(blend(TEAL, AQUA, ease(0.2, 0.6, far)), out, ease(0.58, 0.66, far));
-      out = blend(blend(INDIGO, SHEEN, ease(0.5, -0.6, dy + dx * 0.4)), out, ease(0.94, 1.04, pupil));
-      return out;
-    }
-    function shaft(y) { var s = (foot - y) / (foot - top); return cx + w * 0.045 * Math.sin(Math.PI * s) * (1 - s) * 2; }
-    // The shaft, thinner and fainter as it climbs.
-    for (var q = 0; q < 60; q++) {
-      var ya = foot - (foot - top) * q / 60, yb = foot - (foot - top) * (q + 1) / 60;
-      d.strokeStyle = 'rgba(232,222,186,' + (0.62 - 0.4 * q / 60) + ')'; d.lineWidth = 1.7 - q / 60;
-      d.beginPath(); d.moveTo(shaft(ya), ya); d.lineTo(shaft(yb), yb); d.stroke();
-    }
-    var count = 760;
-    for (var i = 0; i < count; i++) {
-      var s = i / (count - 1), y0 = foot - s * (foot - top), inVane = y0 < vane;
-      var k = inVane ? 1 - (y0 - top) / (vane - top) : 0, low = inVane ? 1 : (foot - y0) / (foot - vane);
-      for (var side = -1; side <= 1; side += 2) {
-        var chance = r(), size = r(), lean = r(), curl = r();
-        if (inVane ? chance < 0.04 : chance > 0.05 + 0.5 * low * low * low) continue;
-        var stray = inVane && size > 0.96;
-        var len = inVane
-          ? w * (0.3 + 0.17 * Math.sin(Math.PI * Math.min(1, k * 1.05))) * (1 - 0.34 * Math.pow(k, 3)) * (0.84 + 0.22 * size) * (stray ? 1.2 : 1)
-          : w * (0.15 + 0.2 * low + 0.14 * size);
-        var ang = inVane ? 1.04 - 0.98 * Math.pow(k, 1.6) * (0.55 + 0.45 * lean) + (lean - 0.5) * 0.08 : 0.72 + (lean - 0.5) * 0.34;
-        var bend = inVane ? 0.34 + 0.26 * curl : -(0.2 + 0.5 * curl);
-        var x0 = shaft(y0), yy = y0, strength = inVane ? (stray ? 0.5 : 0.9) : 0.3 + 0.4 * low;
-        d.lineWidth = inVane ? 1.05 : 0.7;
-        for (var j = 1; j <= 20; j++) {
-          var t = j / 20, a = ang - bend * t * (inVane ? 1 : t);
-          var x = shaft(y0) + side * Math.sin(a) * len * t, y = y0 - Math.cos(a) * len * t;
-          var col = colour((x0 + x) / 2, (yy + y) / 2, t), fade = 1 - 0.94 * ease(0.6, 1, t);
-          d.strokeStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',' + (col[3] * strength * fade).toFixed(3) + ')';
-          d.beginPath(); d.moveTo(x0, yy); d.lineTo(x, y); d.stroke();
-          x0 = x; yy = y;
-        }
-      }
-    }
-    return { canvas: c, w: w, h: h };
-  }
-
   // ——— The train. One feather is drawn once, barb by barb, into a picture
   // of its own; the train is that picture placed thirty-odd times round a
   // point below the screen. It opens when the page does, leans a little
@@ -101,18 +32,36 @@
   // comes up. Nothing is drawn unless something changed.
   var hero = document.querySelector('.hero');
   if (hero && hero.querySelector('canvas').getContext) (function () {
-    var pin = hero.querySelector('.pin'), cv = hero.querySelector('canvas'), g = cv.getContext('2d');
+    var pin = hero.querySelector('.pin'), cv = hero.querySelector('canvas');
     var shot = hero.querySelector('.window');
     var words = hero.querySelector('.copy');
-    var W = 0, H = 0, dpr = 1, sprite = null, feathers = [], pinned = true;
+    var W = 0, H = 0, dpr = 1, sprite = null, feathers = [], pinned = true, ready = false;
     var began = 0, lean = 0, leaning = 0, p = 0, running = false;
+    // Where the browser lets a canvas be drawn away from the page, the
+    // train is drawn by a worker, so the page answers at once even while
+    // it opens. Elsewhere it is drawn here, the same way.
+    var worker = null, g = null, busy = false, again = false, latest = null;
+    var script = document.querySelector('script[src*="/train.js"]');
+    if (script && window.Worker && cv.transferControlToOffscreen) {
+      try {
+        worker = new Worker(script.src);
+        var off = cv.transferControlToOffscreen();
+        worker.postMessage({ canvas: off }, [off]);
+        worker.onmessage = function (e) {
+          if (e.data.ready) arrived();
+          if (e.data.drawn) { busy = false; if (again) { again = false; send(); } }
+        };
+      } catch (err) { worker = null; }
+    }
+    if (!worker) g = cv.getContext('2d');
+    function arrived() { if (!ready) began = 0; ready = true; ask(); }
+    function send() { busy = true; worker.postMessage({ scene: latest }); }
 
     function size() {
       pinned = !still && window.getComputedStyle(pin).position === 'sticky';
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = cv.clientWidth; H = cv.clientHeight;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(cv.clientHeight * dpr);
-      sprite = feather(Math.max(420, Math.min(900, (pinned ? H : 560) * 0.92)), dpr);
+      var tall = Math.max(420, Math.min(900, (pinned ? H : 560) * 0.92));
       feathers = [];
       (W < 720 ? [[9, 1], [8, 0.8]] : [[13, 1], [12, 0.8], [9, 0.6]]).forEach(function (row, at) {
         for (var i = 0; i < row[0]; i++) {
@@ -121,13 +70,15 @@
         }
       });
       feathers.sort(function (a, b) { return b.row - a.row || Math.abs(b.u) - Math.abs(a.u); });
+      // The train opens from the moment its feather is ready.
+      var across = Math.round(W * dpr), down = Math.round(H * dpr);
+      if (worker) { worker.postMessage({ size: { w: across, h: down, tall: tall, dpr: dpr, feathers: feathers } }); return; }
+      cv.width = across; cv.height = down;
+      MoyurTrain.feather(tall, dpr, function (one) { sprite = one; arrived(); });
     }
     function draw(t) {
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, W, cv.clientHeight);
       var fold = Math.max(0, 1 - p / 0.7);
       fold = 1 - Math.pow(1 - fold, 2);
-      if (fold <= 0) return;
       // Pinned, the train stands behind the words. Where the page simply
       // flows (a phone, or motion turned down) it stands behind the window's
       // picture and shows above it, clear of the words.
@@ -140,39 +91,21 @@
         py = box.top - own.top + box.height * 0.6;
         R = Math.min(W * 0.7, box.height * 0.6 + 150);
       }
-      feathers.forEach(function (f) {
-        var k = Math.min(1, Math.max(0, (t - 0.2 - f.wait) / 1.9));
-        k = (1 - Math.pow(1 - k, 4)) * fold;
-        if (k <= 0) return;
-        var scale = f.len * R / sprite.h * (0.55 + 0.45 * k);
-        g.save();
-        g.translate(px, py);
-        g.rotate(f.a * k + lean * 0.05 * (1 - Math.abs(f.u) * 0.4));
-        g.scale(scale, scale);
-        g.globalAlpha = k * [1, 0.2, 0.1][f.row];
-        g.drawImage(sprite.canvas, -sprite.w / 2, -sprite.h, sprite.w, sprite.h);
-        g.restore();
-      });
-      // The page's own dark over the middle, so the words can be read.
-      if (!pinned) return;
-      var shade = g.createRadialGradient(px, py, R * 0.2, px, py, R * 0.86);
-      shade.addColorStop(0, 'rgba(5,13,11,.96)'); shade.addColorStop(0.66, 'rgba(5,13,11,.74)');
-      shade.addColorStop(0.8, 'rgba(5,13,11,0)'); shade.addColorStop(1, 'rgba(5,13,11,0)');
-      g.globalAlpha = 1; g.fillStyle = shade; g.fillRect(0, 0, W, cv.clientHeight);
-      // …and a second, soft and wide, right behind them.
-      var wx = W / 2, wy = words.offsetTop + words.offsetHeight * 0.46, wr = Math.min(W * 0.46, 560);
-      g.save(); g.translate(wx, wy); g.scale(1, 0.5);
-      var hush = g.createRadialGradient(0, 0, 0, 0, 0, wr);
-      hush.addColorStop(0, 'rgba(5,13,11,.86)'); hush.addColorStop(0.55, 'rgba(5,13,11,.7)'); hush.addColorStop(1, 'rgba(5,13,11,0)');
-      g.fillStyle = hush; g.fillRect(-wr, -wr, wr * 2, wr * 2); g.restore();
+      var scene = {
+        W: W, H: H, dpr: dpr, t: t, lean: lean, fold: fold, pinned: pinned, px: px, py: py, R: R,
+        wx: W / 2, wy: words.offsetTop + words.offsetHeight * 0.46, wr: Math.min(W * 0.46, 560)
+      };
+      if (!worker) { MoyurTrain.paint(g, sprite, feathers, scene); return; }
+      latest = scene;
+      if (busy) again = true; else send();
     }
     function frame(now) {
       running = false;
-      if (!began) began = now;
+      if (!began || !ready) began = now;
       var t = still ? 60 : (now - began) / 1000;
       lean += (leaning - lean) * 0.06;
       draw(t);
-      if (t < 3.6 || Math.abs(leaning - lean) > 0.002) ask();
+      if (ready && (t < 3.6 || Math.abs(leaning - lean) > 0.002)) ask();
     }
     function ask() { if (!running) { running = true; window.requestAnimationFrame(frame); } }
     function scrolled() {
@@ -433,12 +366,13 @@
       var dpr = Math.min(2, window.devicePixelRatio || 1);
       var tall = W >= 1100 ? 250 : W >= 720 ? 200 : 150;
       if (tall !== fh) {
-        fh = tall;
-        var one = feather(fh, dpr);
-        fw = one.w;
-        cv.width = one.canvas.width; cv.height = one.canvas.height;
-        cv.style.width = one.w + 'px'; cv.style.height = one.h + 'px';
-        cv.getContext('2d').drawImage(one.canvas, 0, 0);
+        fh = tall; fw = fh * 0.5;
+        MoyurTrain.feather(fh, dpr, function (one) {
+          if (one.h !== fh) return;
+          cv.width = one.canvas.width; cv.height = one.canvas.height;
+          cv.style.width = one.w + 'px'; cv.style.height = one.h + 'px';
+          cv.getContext('2d').drawImage(one.canvas, 0, 0);
+        });
       }
       // Where it rests: in the margin beside the words where there is one,
       // and half off the edge where there isn't.
@@ -485,13 +419,23 @@
     }
     function ask() { if (!running) { running = true; window.requestAnimationFrame(frame); } }
     var settle = 0;
-    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('scroll', function () { if (begun) ask(); }, { passive: true });
     window.addEventListener('resize', function () {
       window.clearTimeout(settle);
-      settle = window.setTimeout(function () { size(); cur = null; ask(); }, 150);
+      settle = window.setTimeout(function () { if (begun) { size(); cur = null; ask(); } }, 150);
     });
-    window.addEventListener('load', function () { measure(); ask(); });
-    size(); ask();
+    window.addEventListener('load', function () { if (fh) { measure(); ask(); } });
+    // It is drawn when the page first moves: on the first screen it would
+    // be hidden behind the train anyway.
+    var begun = false;
+    function begin() {
+      if (begun) return;
+      begun = true;
+      window.removeEventListener('scroll', begin);
+      size(); ask();
+    }
+    window.addEventListener('scroll', begin, { passive: true });
+    if (window.scrollY > 0) begin();
   });
   document.querySelectorAll('canvas[data-train]').forEach(function (cv) {
     if (!cv.getContext) return;
@@ -500,7 +444,11 @@
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      sprite = feather(Math.max(360, Math.min(640, H * 1.5)), dpr);
+      MoyurTrain.feather(Math.max(360, Math.min(640, H * 1.5)), dpr, function (one) {
+        var first = !sprite;
+        sprite = one;
+        if (first) { if (still) draw(60); else window.requestAnimationFrame(frame); } else draw(60);
+      });
       list = [];
       (W < 720 ? [[7, 1], [6, 0.8]] : [[11, 1], [10, 0.8]]).forEach(function (row, back) {
         for (var i = 0; i < row[0]; i++) {
@@ -513,6 +461,7 @@
     function draw(t) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
+      if (!sprite) return;
       var R = Math.min(H * 1.5, W * 0.72), px = W / 2, py = H + R * 0.36;
       list.forEach(function (f) {
         var k = Math.min(1, Math.max(0, (t - f.wait) / 1.8));
@@ -532,10 +481,7 @@
       draw(t);
       if (t < 3.2) window.requestAnimationFrame(frame);
     }
-    once(cv, function () {
-      opened = true; size();
-      if (still) draw(60); else window.requestAnimationFrame(frame);
-    }, 0.25);
+    once(cv, function () { opened = true; size(); }, 0.25);
     var settled = 0;
     window.addEventListener('resize', function () {
       window.clearTimeout(settled);

@@ -195,6 +195,7 @@ def page(path, title, description, body, home=False, data=""):
 <meta name="theme-color" content="#050d0b">
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/train.js" defer></script>
 <script src="/assets/site.js" defer></script>{data}
 </head>
 <body{' class="home"' if home else ''}>
@@ -216,9 +217,9 @@ def page(path, title, description, body, home=False, data=""):
       <p class="small">A calm, open source browser for the Mac. <span class="bn">ময়ূর</span>, Moyur, is the peacock in Bengali.</p>
       <p class="small">© 2026 Moyur · MIT licence</p>
     </div>
-    <div><h5>Moyur</h5><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#features">Features</a></li><li><a href="/#questions">Questions</a></li></ul></div>
-    <div><h5>For agents</h5><ul><li><a href="/agents">Connect an agent</a></li><li><a href="/agents#safety">What waits for you</a></li><li><a href="/agents#tools">The tools</a></li></ul></div>
-    <div><h5>About</h5><ul><li><a href="{SOURCE}">Source on GitHub</a></li><li><a href="/feedback">Feedback</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/credits">Credits and licences</a></li></ul></div>
+    <div><h2 class="foot">Moyur</h2><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#features">Features</a></li><li><a href="/#questions">Questions</a></li></ul></div>
+    <div><h2 class="foot">For agents</h2><ul><li><a href="/agents">Connect an agent</a></li><li><a href="/agents#safety">What waits for you</a></li><li><a href="/agents#tools">The tools</a></li></ul></div>
+    <div><h2 class="foot">About</h2><ul><li><a href="{SOURCE}">Source on GitHub</a></li><li><a href="/feedback">Feedback</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/credits">Credits and licences</a></li></ul></div>
   </div>
 </footer>
 </body>
@@ -252,9 +253,9 @@ CARDS = [
 # it (across and down as shares of the picture, the side its label sits on,
 # and the label).
 STORY = [
-    ("lay-side-wiki", "Your tabs, in a column you can read",
+    ("lay-side-saswatasg", "Your tabs, in a column you can read",
      "Every tab keeps its name, however many are open. New tab sits fixed at the top and your tools are a row each at the foot, so nothing shows twice.",
-     "Wikipedia’s article on the Indian peafowl in Moyur, with its tabs in a column down the left.",
+     "A portfolio site in Moyur, with its tabs in a column down the left.",
      [(15.6, 17.4, "r", "Tabs, by name"), (15.6, 83.6, "r", "Your tools")]),
     ("lay-icons-github", "Narrow it to icons when the page needs room",
      "The column folds to a strip of icons. Each tab’s title shows in a tooltip, and nothing grows under the pointer.",
@@ -389,10 +390,10 @@ def releases(found):
         parts = []
         for key, title in (("new", "New"), ("better", "Better"), ("fixed", "Fixed")):
             if n[key]:
-                parts.append(f"<h4>{title}</h4><ul>" + "".join(f"<li>{e(x)}</li>" for x in n[key]) + "</ul>")
+                parts.append(f"<h3>{title}</h3><ul>" + "".join(f"<li>{e(x)}</li>" for x in n[key]) + "</ul>")
         entries.append(f"""<article class="release" id="v{e(n["version"])}">
   <div class="when">
-    <a class="v" href="#v{e(n["version"])}">{e(n["version"])}</a>
+    <h2 class="v"><a href="#v{e(n["version"])}">{e(n["version"])}</a></h2>
     {f'<div class="stage-name">{e(name)}</div>' if name else ""}
     {'<div><span class="current">Current</span></div>' if i == 0 else ""}
   </div>
@@ -425,7 +426,7 @@ def stamped(html):
         if not file.is_file():
             return found.group(0)
         return f'"{found.group(1)}?v={hashlib.sha256(file.read_bytes()).hexdigest()[:8]}"'
-    return re.sub(r'"(/assets/(?:site\.css|site\.js|img/[\w.-]+\.webp))"', stamp, html)
+    return re.sub(r'"(/assets/(?:site\.css|site\.js|train\.js|img/[\w.-]+\.webp))"', stamp, html)
 
 
 def fill(text, values):
@@ -464,6 +465,7 @@ def main():
     (OUT / "assets" / "img").mkdir(parents=True, exist_ok=True)
     shutil.copy(SRC / "site.css", OUT / "assets" / "site.css")
     shutil.copy(SRC / "site.js", OUT / "assets" / "site.js")
+    shutil.copy(SRC / "train.js", OUT / "assets" / "train.js")
     for img in (SRC / "img").glob("*"):
         if img.suffix in (".webp", ".png", ".jpg", ".svg"):
             shutil.copy(img, OUT / "assets" / "img" / img.name)
@@ -511,7 +513,7 @@ def main():
     # For search engines: where the pages are, and that all of them may be read.
     listed = ["/", "/agents", "/releases", "/privacy", "/credits", "/feedback"]
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-                                     + "".join(f"  <url><loc>{ADDRESS}{'' if path == '/' else path}</loc></url>\n" for path in listed)
+                                     + "".join(f"  <url><loc>{ADDRESS}{path}</loc></url>\n" for path in listed)
                                      + "</urlset>\n")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {ADDRESS}/sitemap.xml\n")
     # The site's one function: the feedback form's, run by Vercel.

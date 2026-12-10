@@ -13,15 +13,16 @@ taken. The pages are real ones, fetched as the pictures are taken:
   hero.png          Mor pankh, light: the tab column and Wikipedia's
                     article on the Indian peafowl (lay-side-wiki again)
   night.png         the same window in the dark, for the site's first screen
-  theme-ID.png      that window in every theme, each in the look it is
-                    drawn for
+  theme-ID.png      every theme, each in the look it is drawn for, worn
+                    over Meldstead (no page is pictured twice on the site)
   shield-NAME-on.png, shield-NAME-off.png
                     a news site as Moyur shows it, and with blocking paused
                     for that site and its banner left to you. Several are
                     tried; the site uses the one that shows it best.
   ask.png           an agent (./moyur-mcp, as Claude Code runs it) about to
                     press a button that could pay, on Wikimedia's donation
-                    page: Moyur's question, waiting. The answer is Don't.
+                    page: Moyur's question, waiting, over MDN's home page.
+                    The answer is Don't.
   today.png         a new tab: Today, with the sites just visited
 
 It writes facts.json beside them: what each shield page fetched both ways.
@@ -149,6 +150,10 @@ def themes():
 
 
 DONATE = "https://donate.wikimedia.org/"
+# No page is pictured twice on the site: the themes are worn over
+# Meldstead, and the agent's question comes up over a page of its own.
+THEMED = "meldstead"
+ASK_FRONT = "https://developer.mozilla.org/en-US/"
 
 
 def loaded(id, within=25):
@@ -196,6 +201,59 @@ def layouts(t, tabs, which, only=None):
             time.sleep(1.2)
 
 
+def worn(t, tabs):
+    """Every theme, worn over the same page."""
+    sv.sp("focus", id=tabs[THEMED])
+    time.sleep(1.5)
+    sv.ev(tabs[THEMED], "window.scrollTo(0, 0)")
+    found = themes()
+    t.ok("the themes are read from the source", len(found) >= 15, found)
+    for theme, look in found:
+        ui(theme=theme, look=look)
+        path, out = picture(f"theme-{theme}")
+        t.ok(f"the same window in {theme}", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
+    ui(theme="moyur", look="light")
+    path, out = picture("theme-moyur")
+    t.ok("the same window in moyur", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
+
+
+def asked(t, facts):
+    """An agent, let in, opens Wikimedia's donation page in a tab of its own
+    and presses the button that would give: Moyur asks first, over the page
+    you are reading, and the picture is of the question. The answer is Don't."""
+    front = sv.sp("open", url=ASK_FRONT)["resultID"]
+    loaded(front, 30)
+    time.sleep(2.0)
+    agent = Agent()
+    try:
+        n = agent.send("tools/call", {"name": "open_tab", "arguments": {"url": DONATE}})
+        t.ok("the agent is asked about", until(lambda: agents().get("state") == "asking"), agents())
+        agents("allow")
+        agent.answer(n)
+        sv.sp("focus", id=front)
+        time.sleep(4.0)
+        read, _ = agent.tool("read_page", page="p1")
+        nodes = read.get("nodes", []) if isinstance(read, dict) else []
+        names = [x.get("name", "") for x in nodes if x.get("role") in ("button", "link")]
+        facts["donate_controls"] = names[:60]
+        give = next((x for x in nodes if x.get("role") == "button" and "donate" in x.get("name", "").lower()), None)
+        t.ok("the agent sees a button that would give", give, str(names)[:400])
+        pressing = threading.Thread(target=lambda: agent.tool("click", element=give["element"]), daemon=True)
+        pressing.start()
+        waiting = until(lambda: agents("asked").get("pending"))
+        t.ok("the press waits for the person", waiting, waiting)
+        facts["asked"] = waiting
+        sv.sp("focus", id=front)
+        time.sleep(1.0)
+        path, out = picture("ask")
+        t.ok("the question, pictured", "saved" in out, out)
+        agents("ask-no")
+        pressing.join(20)
+    finally:
+        agent.close()
+        (FOLDER / "facts.json").write_text(json.dumps(facts, indent=1, default=str))
+
+
 def main():
     t = sv.T()
     FOLDER.mkdir(parents=True, exist_ok=True)
@@ -231,17 +289,22 @@ def main():
             layouts(t, tabs, LAYOUTS[:1], only=["wiki"])
             shutil.copy(FOLDER / "lay-side-wiki.png", FOLDER / "hero.png")
             raise Enough()
+        # SITE_PICTURES_ONLY=worn retakes the themes and the agent's question;
+        # =ask, the question alone.
+        if os.environ.get("SITE_PICTURES_ONLY") in ("worn", "ask"):
+            ui(**LAYOUTS[0][1])
+            if os.environ.get("SITE_PICTURES_ONLY") == "worn":
+                worn(t, tabs)
+            asked(t, facts)
+            raise Enough()
         layouts(t, tabs, LAYOUTS)
         ui(**LAYOUTS[0][1])
         sv.sp("focus", id=tabs["wiki"])
         time.sleep(1.5)
         shutil.copy(FOLDER / "lay-side-wiki.png", FOLDER / "hero.png")
-        found = themes()
-        t.ok("the themes are read from the source", len(found) >= 15, found)
-        for theme, look in found:
-            ui(theme=theme, look=look)
-            path, out = picture(f"theme-{theme}")
-            t.ok(f"the same window in {theme}", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
+        worn(t, tabs)
+        sv.sp("focus", id=tabs["wiki"])
+        time.sleep(1.5)
         ui(theme="moyur", look="dark")
         path, out = picture("night")
         t.ok("night, dark, the same page", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
@@ -282,38 +345,7 @@ def main():
                 t.ok(f"{name} pictured", False, repr(error))
         (FOLDER / "facts.json").write_text(json.dumps(facts, indent=1))
 
-        # An agent, let in, opens Wikimedia's donation page in a tab of its
-        # own and presses the button that would give: Moyur asks first, and
-        # the picture is of the question. The answer is Don't.
-        sv.sp("focus", id=tabs["wiki"])
-        agent = Agent()
-        try:
-            n = agent.send("tools/call", {"name": "open_tab", "arguments": {"url": DONATE}})
-            t.ok("the agent is asked about", until(lambda: agents().get("state") == "asking"), agents())
-            agents("allow")
-            agent.answer(n)
-            sv.sp("focus", id=tabs["wiki"])
-            time.sleep(4.0)
-            read, _ = agent.tool("read_page", page="p1")
-            nodes = read.get("nodes", []) if isinstance(read, dict) else []
-            names = [x.get("name", "") for x in nodes if x.get("role") in ("button", "link")]
-            facts["donate_controls"] = names[:60]
-            (FOLDER / "facts.json").write_text(json.dumps(facts, indent=1))
-            give = next((x for x in nodes if x.get("role") == "button" and "donate" in x.get("name", "").lower()), None)
-            t.ok("the agent sees a button that would give", give, str(names)[:400])
-            pressing = threading.Thread(target=lambda: agent.tool("click", element=give["element"]), daemon=True)
-            pressing.start()
-            asked = until(lambda: agents("asked").get("pending"))
-            t.ok("the press waits for the person", asked, asked)
-            facts["asked"] = asked
-            time.sleep(1.0)
-            path, out = picture("ask")
-            t.ok("the question, pictured", "saved" in out, out)
-            agents("ask-no")
-            pressing.join(20)
-        finally:
-            agent.close()
-            (FOLDER / "facts.json").write_text(json.dumps(facts, indent=1, default=str))
+        asked(t, facts)
 
         # Today, with the sites just visited.
         ui(look="light")
