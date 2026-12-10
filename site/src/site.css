@@ -519,3 +519,32 @@ section.last + footer, footer { border-top: 0; }
   .rise { opacity: 1; transform: none; }
   .chart i { transform: none; }
 }
+
+/* ——— pay what you want ——— */
+/* The form and its thank-you share one cell, so the page keeps its length
+   whichever is showing. */
+.paid { display: grid; }
+.paid > * { grid-area: 1 / 1; }
+.paid .thanks { visibility: hidden; align-self: start; }
+.paid.done .pay { visibility: hidden; }
+.paid.done .thanks { visibility: visible; }
+.thanks:focus { outline: 0; }
+.thanks h2 { margin-bottom: 8px; }
+.thanks p + p { margin-top: 16px; }
+.pay { display: grid; gap: 24px; }
+.pay fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.pay legend { font-size: 15px; line-height: 22px; font-weight: 500; margin-bottom: 12px; padding: 0; }
+.pay .amounts label { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair-strong); color: var(--soft); font-size: 16px; cursor: pointer; }
+.pay .amounts input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.pay .amounts label:has(input[type=radio]:checked) { color: var(--text); box-shadow: inset 0 0 0 2px var(--accent); }
+.pay .amounts label:has(input[type=radio]:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pay .amounts .own { padding-right: 8px; }
+.pay .dollar { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); }
+.pay .dollar input { width: 72px; font: 16px/24px var(--sans); color: var(--text); background: transparent; border: 0; border-radius: 8px; padding: 6px 8px; box-shadow: inset 0 0 0 1px var(--hair); }
+.pay .dollar input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.pay [aria-invalid=true] { box-shadow: inset 0 0 0 1px var(--bad); }
+.pay .send { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.pay .status { font-size: 15px; line-height: 22px; color: var(--soft); min-height: 44px; display: flex; align-items: center; }
+.pay .status.bad { color: var(--bad); }
+.pay .fine { font-size: 14px; line-height: 20px; color: var(--muted); }
+.chip-in { margin-top: 24px; }

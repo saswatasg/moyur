@@ -1,0 +1,29 @@
+<div class="page-head"><div class="narrow">
+  <p class="kicker">Pay what you want</p>
+  <h1>Moyur is free. You can still pay for it.</h1>
+  <p class="lead">Everything in Moyur stays free, with no account and nothing held back. If it saves you time, paying for it keeps the notarised builds and the updates coming. Pick any amount from ${{pay_least}}.</p>
+</div></div>
+
+<div class="narrow" style="padding:40px 0 96px">
+<div class="paid">
+<form class="pay" data-pay novalidate>
+  <fieldset class="amounts">
+    <legend>How much?</legend>
+{{pay_choices}}
+    <label class="own"><input type="radio" name="pick" value="own"> <span>Other</span>
+      <span class="dollar">$<input name="own" type="number" inputmode="numeric" min="{{pay_least}}" max="{{pay_most}}" step="1" placeholder="{{pay_suggested}}" aria-label="Your own amount, in US dollars"></span></label>
+  </fieldset>
+  <div class="send">
+    <button class="button" type="submit">{{card_icon}}Continue to payment</button>
+    <p class="status" role="status" aria-live="polite"></p>
+  </div>
+  <p class="fine">Paddle takes the payment as the seller: it sends the receipt and handles any tax. Paddle’s checkout loads only once you press the button. Rather not pay? <a href="/#download">The download is free</a>.</p>
+</form>
+<div class="thanks" tabindex="-1" aria-hidden="true">
+  <p class="kicker">Paid</p>
+  <h2>Thank you</h2>
+  <p class="lead">That keeps Moyur going. Paddle has sent the receipt to your email.</p>
+  <p><a href="/">Back to Moyur’s home</a></p>
+</div>
+</div>
+</div>

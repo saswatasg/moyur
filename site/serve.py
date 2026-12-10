@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Serves site/public on this Mac as Vercel will: /releases is releases.html,
 and a page that isn't there is 404.html. POST /api/feedback runs the real
-function through try_feedback.js, which sends nothing anywhere.
+function through try_feedback.js, which sends nothing anywhere;
+POST /api/checkout answers as the site does before Paddle is set up.
 
     python3 site/serve.py [port]      # default 8642
 """
@@ -34,6 +35,16 @@ class Pages(http.server.SimpleHTTPRequestHandler):
         return super().send_head()
 
     def do_POST(self):
+        if self.path.split("?", 1)[0] == "/api/checkout":
+            # Paddle isn't reached from this Mac: answer as the site does
+            # before its Paddle settings are in.
+            data = b'{"ok": false, "error": "off"}'
+            self.send_response(503)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path.split("?", 1)[0] != "/api/feedback":
             self.send_error(404)
             return

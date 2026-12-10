@@ -581,4 +581,77 @@
       });
     });
   }
+  // Pay what you want. The page asks the site's own function for a checkout
+  // at the chosen price; only then is Paddle's script fetched, and its
+  // checkout opens over the page. When Paddle says it's paid, the thank-you
+  // takes the form's place.
+  var pay = document.querySelector('form[data-pay]');
+  if (pay) (function () {
+    var box = pay.parentNode, status = pay.querySelector('.status'), go = pay.querySelector('button');
+    var own = pay.querySelector('input[name=own]'), ownPick = pay.querySelector('input[value=own]');
+    var least = Number(own.min), most = Number(own.max), loaded = null;
+    function say(words, bad) { status.textContent = words; status.classList.toggle('bad', !!bad); }
+    own.addEventListener('focus', function () { ownPick.checked = true; });
+    own.addEventListener('input', function () { ownPick.checked = true; own.removeAttribute('aria-invalid'); });
+    function chosen() {
+      var pick = pay.querySelector('input[name=pick]:checked');
+      if (!pick) return NaN;
+      return pick.value === 'own' ? Number(own.value) : Number(pick.value);
+    }
+    function paddle() {
+      if (loaded) return loaded;
+      loaded = new Promise(function (done, fail) {
+        var s = document.createElement('script');
+        s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+        s.onload = function () { window.Paddle ? done(window.Paddle) : fail(); };
+        s.onerror = function () { loaded = null; fail(); };
+        document.head.appendChild(s);
+      });
+      return loaded;
+    }
+    var started = false;
+    pay.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var amount = chosen();
+      if (!Number.isInteger(amount) || amount < least || amount > most) {
+        if (ownPick.checked) own.setAttribute('aria-invalid', 'true');
+        say('Pick an amount, or enter whole dollars from ' + least + ' to ' + most + '.', true);
+        return;
+      }
+      go.disabled = true; say('Opening Paddle’s checkout…');
+      fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ amount: amount }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); })
+        .then(function (a) {
+          if (!a.ok) throw new Error(a.error || 'paddle');
+          return paddle().then(function (P) {
+            if (!started) {
+              started = true;
+              if (a.sandbox) P.Environment.set('sandbox');
+              P.Initialize({
+                token: a.token,
+                checkout: { settings: { displayMode: 'overlay', theme: 'dark' } },
+                eventCallback: function (e) {
+                  if (e && e.name === 'checkout.completed') {
+                    box.classList.add('done');
+                    box.querySelector('.thanks').removeAttribute('aria-hidden');
+                    pay.setAttribute('aria-hidden', 'true');
+                    box.querySelector('.thanks').focus({ preventScroll: true });
+                  }
+                  if (e && e.name === 'checkout.closed') say('');
+                }
+              });
+            }
+            P.Checkout.open({ transactionId: a.transaction });
+            say('');
+          });
+        })
+        .catch(function (err) {
+          var why = err && err.message;
+          say(why === 'off' ? 'Paying isn’t open yet. Moyur is free to download meanwhile.'
+            : why === 'busy' ? 'Too many tries just now. Wait a minute and try again.'
+            : 'Paddle’s checkout didn’t open. Try again in a minute.', true);
+        })
+        .then(function () { go.disabled = false; });
+    });
+  })();
 })();

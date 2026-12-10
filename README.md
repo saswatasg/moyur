@@ -85,6 +85,8 @@ Moyur fetches nothing about you. What it does fetch, and why, is on [moyur.saswa
 
 MIT, see [LICENSE](LICENSE). [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the work Moyur ships with, each under its own licence.
 
+The code is MIT; the name Moyur and the feather mark aren't. A fork is welcome to the code, under a name and icon of its own: see [TRADEMARKS.md](TRADEMARKS.md).
+
 The interface and the site were checked against [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. The mark began from concepts made with [logo-design-skill](https://github.com/kaankiziltug/logo-design-skill).
 
 © 2026 Moyur contributors
