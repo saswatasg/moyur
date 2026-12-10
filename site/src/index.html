@@ -28,6 +28,67 @@
   </div>
 </section>
 
+<section class="film" id="tour" aria-labelledby="tour-title">
+  <canvas class="plume" data-plume="-64" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="head rise">
+      <p class="kicker">The short tour</p>
+      <h2 id="tour-title">See Moyur before you download it</h2>
+      <p class="lead">Six scenes, under a minute. Every frame is Moyur’s own window on a real site.</p>
+    </div>
+    <div class="player rise" data-film data-state="idle">
+      <div class="screen">
+        <div class="stack">
+{{tour_frames}}
+        </div>
+        <div class="caption" aria-live="polite"><b data-title>{{tour_title}}</b><span data-line>{{tour_line}}</span></div>
+      </div>
+      <div class="deck">
+        <button class="play" type="button" data-play aria-label="Play the tour"><span class="i-play">{{play_icon}}</span><span class="i-pause">{{pause_icon}}</span><span class="i-again">{{again_icon}}</span></button>
+        <ol class="chapters" aria-label="Scenes">
+{{tour_chapters}}
+        </ol>
+        <button class="button small quiet voice" type="button" data-voice aria-pressed="false" hidden>{{voice_icon}}<span>Read aloud</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="paper" id="layouts" aria-labelledby="layouts-title">
+  <div class="wrap">
+    <div class="head rise">
+      <p class="kicker">Calm by design</p>
+      <h2 id="layouts-title">Tabs where you want them, or out of the way</h2>
+      <p class="lead">Choose a layout, then a tab. Each picture is the real page in Moyur’s own window.</p>
+    </div>
+    <div class="layouts rise" data-picker data-tour="icons top page side">
+      <div class="bar">
+        <div class="seg" role="group" aria-label="Where the tabs go" data-group>
+{{layout_hows}}
+        </div>
+        <p class="says"><span aria-live="polite" data-said>{{layout_says}}</span> <button class="button small quiet" type="button" data-when="page" data-go="top" hidden>Show the tabs</button></p>
+      </div>
+      <div class="sites">
+        <div class="tabs" role="group" aria-label="Tab" data-group>
+{{layout_sites}}
+        </div>
+        <figure class="shot">
+          <div class="stack">
+            <img class="on" src="/assets/img/lay-side-wiki.webp" width="1600" height="1000" loading="lazy" alt="{{layout_alt}}">
+            <img alt="" width="1600" height="1000">
+          </div>
+        </figure>
+      </div>
+      <script type="application/json">{{layout_pictures}}</script>
+    </div>
+    <div class="facts three">
+      <div class="rise"><h3>Everything has a button</h3><p>Swipes and the window’s edge are off unless you turn them on. Back, Hide Tabs and the space buttons are always there to press.</p></div>
+      <div class="rise"><h3>Nothing shows twice</h3><p>New tab sits fixed at the top, and your tools are a row each at the foot, folding into icons when your tabs need the room.</p></div>
+      <div class="rise"><h3>Settings in plain pages</h3><p>Seven short pages with nothing tucked behind More options, and a search that finds any of it.</p></div>
+    </div>
+  </div>
+</section>
+
 <section class="belt" id="features" aria-labelledby="belt-title">
   <div class="wrap">
     <div class="head rise">
@@ -46,32 +107,8 @@
   </div>
 </section>
 
-<section class="paper" id="column" aria-labelledby="column-title">
-  <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">Calm by design</p>
-      <h2 id="column-title">Your tabs in a quiet column, and the page gets the rest</h2>
-      <p class="lead">These are real sites in Moyur’s window. Press a tab to bring it forward.</p>
-    </div>
-    <div class="sites rise" data-switch data-tour>
-      <div class="tabs" role="group" aria-label="Tab">
-{{site_tabs}}
-      </div>
-      <figure class="shot">
-        <div class="stack">
-{{site_pictures}}
-        </div>
-      </figure>
-    </div>
-    <div class="facts three">
-      <div class="rise"><h3>Everything has a button</h3><p>Swipes and the window’s edge are off unless you turn them on. Back, Hide Tabs and the space buttons are always there to press.</p></div>
-      <div class="rise"><h3>Nothing shows twice</h3><p>New tab sits fixed at the top, and your tools are a row each at the foot, folding into icons when your tabs need the room.</p></div>
-      <div class="rise"><h3>Settings in plain pages</h3><p>Seven short pages with nothing tucked behind More options, and a search that finds any of it.</p></div>
-    </div>
-  </div>
-</section>
-
 <section id="shield" aria-labelledby="shield-title">
+  <canvas class="plume" data-plume="58" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">Private by default</p>
@@ -84,17 +121,17 @@
           <button type="button" data-show="sent" aria-pressed="true">As the site sends it</button>
           <button type="button" data-show="moyur" aria-pressed="false">In Moyur</button>
         </div>
-        <p class="tally"><span><b>2</b>adverts gone from this view</span><span><b>155</b>fewer requests, at least</span><span><b>0</b>clicks from you</span></p>
+        <p class="tally"><span><b>2</b>adverts gone from this view</span><span><b>154</b>fewer requests, at least</span><span><b>0</b>clicks from you</span></p>
       </div>
       <figure class="shot">
         <div class="wipe">
-          <img src="/assets/img/shield-off.webp" width="2000" height="1250" loading="lazy" alt="Hindustan Times’ home page with blocking paused: a hotel advert fills the top of the page and another sits beside the stories.">
-          <div class="over"><img src="/assets/img/shield-on.webp" width="2000" height="1250" loading="lazy" alt="The same page in Moyur: both adverts are gone and the stories start at the top. The paper’s own banner and its Google sign-in prompt are still there."><i class="edge"></i></div>
+          <img src="/assets/img/shield-off.webp" width="2000" height="1250" loading="lazy" alt="Hindustan Times’ home page with blocking paused: a hotel advert fills the top of the page, another sits beside the stories, and a Google sign-in prompt covers the corner.">
+          <div class="over"><img src="/assets/img/shield-on.webp" width="2000" height="1250" loading="lazy" alt="The same page in Moyur: both adverts are gone and the stories start at the top. The paper’s own banner is still there."><i class="edge"></i></div>
         </div>
       </figure>
     </div>
     <dl class="spared rise" aria-label="Requests each home page made">
-      <div><dt>hindustantimes.com</dt><dd><b>95</b>requests in Moyur, where the page as sent made 250 or more</dd></div>
+      <div><dt>hindustantimes.com</dt><dd><b>96</b>requests in Moyur, where the page as sent made 250 or more</dd></div>
       <div><dt>theguardian.com</dt><dd><b>103</b>requests in Moyur against 164, with its cookie banner answered</dd></div>
       <div><dt>weather.com</dt><dd><b>95</b>requests in Moyur against 276</dd></div>
     </dl>
@@ -109,6 +146,7 @@
 </section>
 
 <section class="deep" id="agents" aria-labelledby="agents-title">
+  <canvas class="plume" data-plume="-72" aria-hidden="true"></canvas>
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">For coding agents</p>
@@ -155,21 +193,25 @@
 
 <section class="tinted" id="themes" aria-labelledby="themes-title">
   <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">Yours</p>
-      <h2 id="themes-title">{{theme_count}} themes, and your own</h2>
-      <p class="lead">Mor pankh, after the feather in Moyur’s mark, then moods of the Navarasa, Indian crafts and the seasons. Pick one and the window on the right wears it.</p>
-    </div>
-    <div class="themes rise" data-switch data-tour="holi karuna ajrakh chai moyur">
-      <div class="chips" role="group" aria-label="Theme">
+    <div class="looks" data-picker>
+      <div class="text rise">
+        <p class="kicker">Yours</p>
+        <h2 id="themes-title">{{theme_count}} themes, or four colours of your own</h2>
+        <p class="lead">Press one to see the window wear it.</p>
+        <div class="swatches" role="group" aria-label="Theme" data-group>
 {{theme_chips}}
-        <p>Make your own in Settings › Look: four colours for each look, with how readable they are as you pick.</p>
-      </div>
-      <figure class="shot">
-        <div class="stack">
-{{theme_pictures}}
         </div>
+      </div>
+      <figure class="rise">
+        <div class="shot">
+          <div class="stack">
+            <img class="on" src="/assets/img/sample-moyur.webp" width="1040" height="650" loading="lazy" alt="Moyur’s window in the Mor pankh theme.">
+            <img alt="" width="1040" height="650">
+          </div>
+        </div>
+        <figcaption aria-live="polite" data-said>Mor pankh: feather teal, a gold eye</figcaption>
       </figure>
+      <script type="application/json">{{theme_samples}}</script>
     </div>
     <div class="tongues rise" lang="mul" aria-label="Some of Moyur's 33 languages">
       <span lang="hi">हिन्दी<small>Hindi</small></span>
@@ -197,7 +239,7 @@
       <p class="lead">Moyur is MIT licensed. The whole browser is on GitHub: read it, build it yourself, change it, or check that it does what this page says.</p>
       <div class="actions">
         <a class="button" href="https://github.com/saswatasg/moyur">{{github_icon}} View on GitHub</a>
-        <a class="button quiet" href="/credits">Credits and licences</a>
+        <a class="button quiet" href="/credits">{{licence_icon}} Credits and licences</a>
       </div>
     </div>
     <div class="rise">
@@ -241,7 +283,7 @@ open build/Moyur.app</code></pre>
   </div>
 </section>
 
-<section id="download" aria-labelledby="download-title">
+<section class="last" id="download" aria-labelledby="download-title">
   <div class="wrap">
     <div class="head rise">
       <p class="kicker">Download</p>
@@ -254,4 +296,5 @@ open build/Moyur.app</code></pre>
     <p class="needs">Needs macOS 14 Sonoma or later. Not sure which Mac you have? Apple menu › About This Mac: “Chip” means Apple Silicon, “Processor” means Intel.</p>
     <p class="needs">A mobile version is coming soon.</p>
   </div>
+  <canvas class="train" data-train aria-hidden="true"></canvas>
 </section>

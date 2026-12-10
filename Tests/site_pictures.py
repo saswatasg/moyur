@@ -7,11 +7,14 @@ site/src/img). A test world of its own, so nothing of anybody's own
 browsing is in the pictures and nothing shows on a screen while they're
 taken. The pages are real ones, fetched as the pictures are taken:
 
+  lay-HOW-NAME.png  each tab in front once, in each way Moyur lays out its
+                    tabs: side (a column), icons (a column of icons only),
+                    top (across the top) and page (the column folded away)
   hero.png          Mor pankh, light: the tab column and Wikipedia's
-                    article on the Indian peafowl
+                    article on the Indian peafowl (lay-side-wiki again)
   night.png         the same window in the dark, for the site's first screen
-  theme-ID.png      that window in some of the other themes
-  site-NAME.png     the other tabs, each in front once
+  theme-ID.png      that window in every theme, each in the look it is
+                    drawn for
   shield-NAME-on.png, shield-NAME-off.png
                     a news site as Moyur shows it, and with blocking paused
                     for that site and its banner left to you. Several are
@@ -25,6 +28,8 @@ It writes facts.json beside them: what each shield page fetched both ways.
 """
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -120,15 +125,29 @@ def picture(name, page=True, settle=2.5):
 
 WIKI = "https://en.wikipedia.org/wiki/Indian_peafowl"
 # The tabs the column shows, first to last; the last is the one in front.
-TABS = [("saswatasg", "https://saswatasg.com/"), ("growthbench", "https://thegrowthbench.com/"),
-        ("dhanplan", "https://www.dhanplan.in/"), ("apple", "https://www.apple.com/in/mac/"),
+TABS = [("saswatasg", "https://saswatasg.com/"), ("lintel", "https://lintel.saswatasg.com/"),
+        ("meldstead", "https://meldstead.com/"), ("apple", "https://www.apple.com/in/mac/"),
         ("github", "https://github.com/saswatasg/moyur"), ("wiki", WIKI)]
+# The ways Moyur lays out its tabs, and what the bench is told for each.
+# "page" is the row across the top folded away with ⌘S: only its chevron shows.
+LAYOUTS = [("side", {"sidebar": True, "iconcolumn": False}),
+           ("icons", {"sidebar": True, "iconcolumn": True}),
+           ("top", {"sidebar": False, "iconcolumn": False}),
+           ("page", {"sidebar": False, "iconcolumn": False})]
+# A site's own question about analytics, answered no before its picture.
+DECLINE = "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Decline')?.click()"
 # News sites tried for the two shield pictures.
-NEWS = [("toi", "https://timesofindia.indiatimes.com/"), ("guardian", "https://www.theguardian.com/international"),
-        ("ht", "https://www.hindustantimes.com/"), ("weather", "https://weather.com/en-IN/")]
-# The other themes pictured, each in the look it is drawn for.
-THEMES = [("shringara", "light"), ("hasya", "light"), ("karuna", "light"), ("chai", "light"),
-          ("holi", "light"), ("neem", "light"), ("ajrakh", "dark"), ("kolam", "dark")]
+NEWS = [("ht", "https://www.hindustantimes.com/")]
+
+
+def themes():
+    """Every theme but Mor pankh, with the look it is drawn for: light where
+    it has one."""
+    source = (ROOT / "Sources/Moyur/MoyurTheme.swift").read_text()
+    found = re.findall(r'MoyurTheme\("([a-z0-9-]+)", "[^"]+", group: "[^"]+", note: "[^"]+",\s*light: (nil|Tones)', source)
+    return [(id, "dark" if light == "nil" else "light") for id, light in found if id != "moyur"]
+
+
 DONATE = "https://donate.wikimedia.org/"
 
 
@@ -144,6 +163,37 @@ def fetched(id):
 
 def host(url):
     return url.split("/")[2]
+
+
+class Enough(Exception):
+    """Raised to stop early, when only some of the pictures were asked for."""
+
+
+def layouts(t, tabs, which, only=None):
+    """Each tab in front once, in each of these ways of laying out the tabs."""
+    for how, told in which:
+        ui(**told)
+        if how == "page":
+            sv.cmd({"do": "foldtime"})  # ⌘S
+            time.sleep(1.2)
+        for name, _ in TABS:
+            if only and name not in only:
+                continue
+            sv.sp("focus", id=tabs[name])
+            time.sleep(2.0)
+            if how == "page" and name == "lintel":
+                # Its first screen is drawn for the size it loaded at.
+                sv.ev(tabs[name], "location.reload()")
+                time.sleep(1.0)
+                loaded(tabs[name])
+                time.sleep(3.0)
+            sv.ev(tabs[name], "window.scrollTo(0, 0)")
+            time.sleep(0.4)
+            path, out = picture(f"lay-{how}-{name}")
+            t.ok(f"{name} in front, tabs {how}", "saved" in out, out)
+        if how == "page":
+            sv.cmd({"do": "foldtime"})
+            time.sleep(1.2)
 
 
 def main():
@@ -163,22 +213,32 @@ def main():
             loaded(tabs[name])
         for id in blank:
             sv.sp("close", id=id)
-        for text in ["Reply to the Growth Bench enquiry", "Renew the domain", "Call Ma"]:
+        for text in ["Book the train to Darjeeling", "Renew the domain", "Call Ma"]:
             sv.cmd({"do": "desk", "todo": text})
         sv.cmd({"do": "desk", "note": "Bhupali: Sa Re Ga Pa Dha. Listen for the long Ga.", "closeNote": True})
         time.sleep(0.8)
 
-        for name, _ in TABS[:-1]:
+        sv.ev(tabs["meldstead"], DECLINE)
+        # Each tab in front once before any picture: a page that has never
+        # been shown has not fetched all it draws with (Wikipedia's small
+        # icons come out as grey squares).
+        for name, _ in TABS:
             sv.sp("focus", id=tabs[name])
-            time.sleep(2.0)
-            path, out = picture(f"site-{name}")
-            t.ok(f"{name}, in front", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
-
+            time.sleep(1.5)
+        time.sleep(2.0)
+        # SITE_PICTURES_ONLY=hero retakes the first picture alone.
+        if os.environ.get("SITE_PICTURES_ONLY") == "hero":
+            layouts(t, tabs, LAYOUTS[:1], only=["wiki"])
+            shutil.copy(FOLDER / "lay-side-wiki.png", FOLDER / "hero.png")
+            raise Enough()
+        layouts(t, tabs, LAYOUTS)
+        ui(**LAYOUTS[0][1])
         sv.sp("focus", id=tabs["wiki"])
         time.sleep(1.5)
-        path, out = picture("hero")
-        t.ok("the hero, light, with its article", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
-        for theme, look in THEMES:
+        shutil.copy(FOLDER / "lay-side-wiki.png", FOLDER / "hero.png")
+        found = themes()
+        t.ok("the themes are read from the source", len(found) >= 15, found)
+        for theme, look in found:
             ui(theme=theme, look=look)
             path, out = picture(f"theme-{theme}")
             t.ok(f"the same window in {theme}", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
@@ -261,6 +321,8 @@ def main():
         time.sleep(2.5)
         path, out = picture("today", page=False)
         t.ok("Today, on a new tab", "saved" in out, out)
+    except Enough:
+        pass
     finally:
         sv.finish()
     t.done()

@@ -24,6 +24,75 @@
   window.addEventListener('scroll', ground, { passive: true });
   ground();
 
+  function rand(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  // One feather, drawn barb by barb: a thin bowed shaft, loose wisps low
+  // on it, and near the tip a vane that closes round the eye. Every barb
+  // fades out at its end, so the feather has no outline to look cut.
+  function feather(h, dpr) {
+    var w = h * 0.5, c = document.createElement('canvas');
+    c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+    var d = c.getContext('2d'); d.scale(dpr, dpr); d.lineCap = 'round';
+    var cx = w / 2, ey = h * 0.21, rx = w * 0.145, ry = rx * 1.32, r = rand(11);
+    var top = ey - ry * 0.35, foot = h - 6, vane = ey + ry * 3;
+    function ease(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+    function blend(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; }
+    var INDIGO = [27, 24, 116, 0.96], SHEEN = [58, 64, 176, 0.96], TEAL = [18, 150, 186, 0.94], AQUA = [34, 204, 216, 0.94],
+        BRONZE = [178, 108, 40, 0.92], GOLD = [218, 164, 66, 0.9], LIME = [180, 196, 88, 0.84],
+        GREEN = [44, 152, 98, 0.62], DEEP = [24, 108, 84, 0.42], TIP = [128, 142, 78, 0.2];
+    function colour(x, y, t) {
+      var dx = (x - cx) / rx, dy = (y - ey) / (y < ey ? ry * 0.94 : ry * 1.08), far = Math.sqrt(dx * dx + dy * dy);
+      var px = dx / 0.46, py = (dy - 0.1) / 0.43;
+      var pupil = Math.sqrt(px * px + py * py) + (dy > 0.28 ? Math.max(0, 0.5 - Math.abs(dx) * 3) * (dy - 0.28) * 1.4 : 0);
+      var out = blend(DEEP, TIP, ease(0.35, 1, t));
+      out = blend(GREEN, out, ease(1.12, 1.7, far));
+      out = blend(LIME, out, ease(1.0, 1.12, far));
+      out = blend(blend(BRONZE, GOLD, ease(0.62, 0.96, far)), out, ease(0.94, 1.02, far));
+      out = blend(blend(TEAL, AQUA, ease(0.2, 0.6, far)), out, ease(0.58, 0.66, far));
+      out = blend(blend(INDIGO, SHEEN, ease(0.5, -0.6, dy + dx * 0.4)), out, ease(0.94, 1.04, pupil));
+      return out;
+    }
+    function shaft(y) { var s = (foot - y) / (foot - top); return cx + w * 0.045 * Math.sin(Math.PI * s) * (1 - s) * 2; }
+    // The shaft, thinner and fainter as it climbs.
+    for (var q = 0; q < 60; q++) {
+      var ya = foot - (foot - top) * q / 60, yb = foot - (foot - top) * (q + 1) / 60;
+      d.strokeStyle = 'rgba(232,222,186,' + (0.62 - 0.4 * q / 60) + ')'; d.lineWidth = 1.7 - q / 60;
+      d.beginPath(); d.moveTo(shaft(ya), ya); d.lineTo(shaft(yb), yb); d.stroke();
+    }
+    var count = 760;
+    for (var i = 0; i < count; i++) {
+      var s = i / (count - 1), y0 = foot - s * (foot - top), inVane = y0 < vane;
+      var k = inVane ? 1 - (y0 - top) / (vane - top) : 0, low = inVane ? 1 : (foot - y0) / (foot - vane);
+      for (var side = -1; side <= 1; side += 2) {
+        var chance = r(), size = r(), lean = r(), curl = r();
+        if (inVane ? chance < 0.04 : chance > 0.05 + 0.5 * low * low * low) continue;
+        var stray = inVane && size > 0.96;
+        var len = inVane
+          ? w * (0.3 + 0.17 * Math.sin(Math.PI * Math.min(1, k * 1.05))) * (1 - 0.34 * Math.pow(k, 3)) * (0.84 + 0.22 * size) * (stray ? 1.2 : 1)
+          : w * (0.15 + 0.2 * low + 0.14 * size);
+        var ang = inVane ? 1.04 - 0.98 * Math.pow(k, 1.6) * (0.55 + 0.45 * lean) + (lean - 0.5) * 0.08 : 0.72 + (lean - 0.5) * 0.34;
+        var bend = inVane ? 0.34 + 0.26 * curl : -(0.2 + 0.5 * curl);
+        var x0 = shaft(y0), yy = y0, strength = inVane ? (stray ? 0.5 : 0.9) : 0.3 + 0.4 * low;
+        d.lineWidth = inVane ? 1.05 : 0.7;
+        for (var j = 1; j <= 20; j++) {
+          var t = j / 20, a = ang - bend * t * (inVane ? 1 : t);
+          var x = shaft(y0) + side * Math.sin(a) * len * t, y = y0 - Math.cos(a) * len * t;
+          var col = colour((x0 + x) / 2, (yy + y) / 2, t), fade = 1 - 0.94 * ease(0.6, 1, t);
+          d.strokeStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',' + (col[3] * strength * fade).toFixed(3) + ')';
+          d.beginPath(); d.moveTo(x0, yy); d.lineTo(x, y); d.stroke();
+          x0 = x; yy = y;
+        }
+      }
+    }
+    return { canvas: c, w: w, h: h };
+  }
+
   // ——— The train. One feather is drawn once, barb by barb, into a picture
   // of its own; the train is that picture placed thirty-odd times round a
   // point below the screen. It opens when the page does, leans a little
@@ -37,80 +106,12 @@
     var W = 0, H = 0, dpr = 1, sprite = null, feathers = [], pinned = true;
     var began = 0, lean = 0, leaning = 0, p = 0, running = false;
 
-    function rand(seed) {
-      return function () {
-        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-        var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-        return ((t ^ t >>> 14) >>> 0) / 4294967296;
-      };
-    }
-    // One feather, drawn barb by barb: a thin bowed shaft, loose wisps low
-    // on it, and near the tip a vane that closes round the eye. Every barb
-    // fades out at its end, so the feather has no outline to look cut.
-    function feather(h) {
-      var w = h * 0.5, c = document.createElement('canvas');
-      c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
-      var d = c.getContext('2d'); d.scale(dpr, dpr); d.lineCap = 'round';
-      var cx = w / 2, ey = h * 0.21, rx = w * 0.145, ry = rx * 1.32, r = rand(11);
-      var top = ey - ry * 0.35, foot = h - 6, vane = ey + ry * 3;
-      function ease(a, b, x) { var t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
-      function blend(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]; }
-      var INDIGO = [27, 24, 116, 0.96], SHEEN = [58, 64, 176, 0.96], TEAL = [18, 150, 186, 0.94], AQUA = [34, 204, 216, 0.94],
-          BRONZE = [178, 108, 40, 0.92], GOLD = [218, 164, 66, 0.9], LIME = [180, 196, 88, 0.84],
-          GREEN = [44, 152, 98, 0.62], DEEP = [24, 108, 84, 0.42], TIP = [128, 142, 78, 0.2];
-      function colour(x, y, t) {
-        var dx = (x - cx) / rx, dy = (y - ey) / (y < ey ? ry * 0.94 : ry * 1.08), far = Math.sqrt(dx * dx + dy * dy);
-        var px = dx / 0.46, py = (dy - 0.1) / 0.43;
-        var pupil = Math.sqrt(px * px + py * py) + (dy > 0.28 ? Math.max(0, 0.5 - Math.abs(dx) * 3) * (dy - 0.28) * 1.4 : 0);
-        var out = blend(DEEP, TIP, ease(0.35, 1, t));
-        out = blend(GREEN, out, ease(1.12, 1.7, far));
-        out = blend(LIME, out, ease(1.0, 1.12, far));
-        out = blend(blend(BRONZE, GOLD, ease(0.62, 0.96, far)), out, ease(0.94, 1.02, far));
-        out = blend(blend(TEAL, AQUA, ease(0.2, 0.6, far)), out, ease(0.58, 0.66, far));
-        out = blend(blend(INDIGO, SHEEN, ease(0.5, -0.6, dy + dx * 0.4)), out, ease(0.94, 1.04, pupil));
-        return out;
-      }
-      function shaft(y) { var s = (foot - y) / (foot - top); return cx + w * 0.045 * Math.sin(Math.PI * s) * (1 - s) * 2; }
-      // The shaft, thinner and fainter as it climbs.
-      for (var q = 0; q < 60; q++) {
-        var ya = foot - (foot - top) * q / 60, yb = foot - (foot - top) * (q + 1) / 60;
-        d.strokeStyle = 'rgba(232,222,186,' + (0.62 - 0.4 * q / 60) + ')'; d.lineWidth = 1.7 - q / 60;
-        d.beginPath(); d.moveTo(shaft(ya), ya); d.lineTo(shaft(yb), yb); d.stroke();
-      }
-      var count = 760;
-      for (var i = 0; i < count; i++) {
-        var s = i / (count - 1), y0 = foot - s * (foot - top), inVane = y0 < vane;
-        var k = inVane ? 1 - (y0 - top) / (vane - top) : 0, low = inVane ? 1 : (foot - y0) / (foot - vane);
-        for (var side = -1; side <= 1; side += 2) {
-          var chance = r(), size = r(), lean = r(), curl = r();
-          if (inVane ? chance < 0.04 : chance > 0.05 + 0.5 * low * low * low) continue;
-          var stray = inVane && size > 0.96;
-          var len = inVane
-            ? w * (0.3 + 0.17 * Math.sin(Math.PI * Math.min(1, k * 1.05))) * (1 - 0.34 * Math.pow(k, 3)) * (0.84 + 0.22 * size) * (stray ? 1.2 : 1)
-            : w * (0.15 + 0.2 * low + 0.14 * size);
-          var ang = inVane ? 1.04 - 0.98 * Math.pow(k, 1.6) * (0.55 + 0.45 * lean) + (lean - 0.5) * 0.08 : 0.72 + (lean - 0.5) * 0.34;
-          var bend = inVane ? 0.34 + 0.26 * curl : -(0.2 + 0.5 * curl);
-          var x0 = shaft(y0), yy = y0, strength = inVane ? (stray ? 0.5 : 0.9) : 0.3 + 0.4 * low;
-          d.lineWidth = inVane ? 1.05 : 0.7;
-          for (var j = 1; j <= 20; j++) {
-            var t = j / 20, a = ang - bend * t * (inVane ? 1 : t);
-            var x = shaft(y0) + side * Math.sin(a) * len * t, y = y0 - Math.cos(a) * len * t;
-            var col = colour((x0 + x) / 2, (yy + y) / 2, t), fade = 1 - 0.94 * ease(0.6, 1, t);
-            d.strokeStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',' + (col[3] * strength * fade).toFixed(3) + ')';
-            d.beginPath(); d.moveTo(x0, yy); d.lineTo(x, y); d.stroke();
-            x0 = x; yy = y;
-          }
-        }
-      }
-      return { canvas: c, w: w, h: h };
-    }
     function size() {
       pinned = !still && window.getComputedStyle(pin).position === 'sticky';
       dpr = Math.min(2, window.devicePixelRatio || 1);
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = Math.round(W * dpr); cv.height = Math.round(cv.clientHeight * dpr);
-      sprite = feather(Math.max(420, Math.min(900, (pinned ? H : 560) * 0.92)));
+      sprite = feather(Math.max(420, Math.min(900, (pinned ? H : 560) * 0.92)), dpr);
       feathers = [];
       (W < 720 ? [[9, 1], [8, 0.8]] : [[13, 1], [12, 0.8], [9, 0.6]]).forEach(function (row, at) {
         for (var i = 0; i < row[0]; i++) {
@@ -264,42 +265,171 @@
 
   // ——— The window in each theme. It runs through a few by itself the first
   // time it's seen, and stops for good at a press.
-  // A row of buttons and the pictures they choose between: themes, tabs.
-  // Seen for the first time, it runs through a few by itself, unless pressed.
-  document.querySelectorAll('[data-switch]').forEach(function (box) {
-    var picks = box.querySelectorAll('button[data-pick]'), pictures = box.querySelectorAll('.stack img'), pressed = false;
-    var room = box.closest('section');
-    function show(id) {
-      picks.forEach(function (c) {
-        var now = c.getAttribute('data-pick') === id;
-        c.setAttribute('aria-pressed', String(now));
-        if (now && c.getAttribute('data-tint')) room.style.setProperty('--tint', c.getAttribute('data-tint'));
-      });
-      // The new picture comes up over the old one, which leaves once it's covered.
-      pictures.forEach(function (i) {
-        var now = i.getAttribute('data-pick') === id;
-        if (i.classList.contains('on') && !now) {
-          i.classList.add('was');
-          window.setTimeout(function () { i.classList.remove('was'); }, 520);
-        }
-        if (now) i.classList.remove('was');
-        i.classList.toggle('on', now);
-      });
+  // ——— A picker: one or two rows of buttons, and the picture their
+  // choices add up to. The pictures' addresses come in a block of JSON
+  // beside it, keyed by the chosen values joined with a dash, and each is
+  // fetched when it is first asked for. Seen for the first time, a picker
+  // runs through a few choices by itself, unless something was pressed.
+  document.querySelectorAll('[data-picker]').forEach(function (box) {
+    var groups = Array.prototype.map.call(box.querySelectorAll('[data-group]'), function (g) { return g.querySelectorAll('button[data-value]'); });
+    var data = box.querySelector('script[type="application/json"]'), pictures = {};
+    try { pictures = JSON.parse(data.textContent); } catch (e) { return; }
+    var layers = box.querySelectorAll('.stack img'), front = 0, turn = 0, pressed = false;
+    var says = box.querySelector('[data-said]'), extras = box.querySelectorAll('[data-when]'), room = box.closest('section');
+    function chosen(g) {
+      for (var i = 0; i < g.length; i++) if (g[i].getAttribute('aria-pressed') === 'true') return g[i];
+      return g[0];
     }
-    picks.forEach(function (c) {
-      c.addEventListener('click', function () { pressed = true; show(c.getAttribute('data-pick')); });
+    function show() {
+      var picked = groups.map(chosen);
+      var url = pictures[picked.map(function (b) { return b.getAttribute('data-value'); }).join('-')];
+      var alt = picked.slice().reverse().map(function (b) { return b.getAttribute('data-alt') || ''; }).filter(Boolean).join(', ') + '.';
+      picked.forEach(function (b) {
+        if (b.getAttribute('data-says') && says) says.textContent = b.getAttribute('data-says');
+        if (b.getAttribute('data-tint') && room) room.style.setProperty('--tint', b.getAttribute('data-tint'));
+      });
+      extras.forEach(function (x) { x.hidden = x.getAttribute('data-when') !== picked[0].getAttribute('data-value'); });
+      if (!url) return;
+      var mine = ++turn, old = layers[front], next = layers[1 - front];
+      function swap() {
+        if (mine !== turn) return;
+        next.alt = alt; old.alt = '';
+        old.classList.add('was'); old.classList.remove('on'); next.classList.remove('was'); next.classList.add('on');
+        window.setTimeout(function () { old.classList.remove('was'); }, 520);
+        front = 1 - front;
+      }
+      if (old.getAttribute('src') === url) { old.alt = alt; return; }
+      if (next.getAttribute('src') === url && next.complete) { swap(); return; }
+      next.onload = swap;
+      next.src = url;
+    }
+    function pick(g, value) {
+      g.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === value)); });
+      show();
+    }
+    groups.forEach(function (g) {
+      g.forEach(function (b) {
+        b.addEventListener('click', function () { pressed = true; pick(g, b.getAttribute('data-value')); });
+      });
+    });
+    extras.forEach(function (x) {
+      x.addEventListener('click', function () { pressed = true; pick(groups[0], x.getAttribute('data-go')); });
     });
     var tour = (box.getAttribute('data-tour') || '').split(' ').filter(Boolean);
-    if (!tour.length) {
-      tour = Array.prototype.map.call(picks, function (c) { return c.getAttribute('data-pick'); });
-      tour = tour.slice(1).concat(tour[0]);
-    }
-    once(box.querySelector('.stack'), function () {
+    if (tour.length) once(box.querySelector('.stack'), function () {
       if (still) return;
-      tour.forEach(function (id, n) {
-        window.setTimeout(function () { if (!pressed) show(id); }, 1200 + n * 1500);
+      tour.forEach(function (value, n) {
+        window.setTimeout(function () { if (!pressed) pick(groups[0], value); }, 1400 + n * 2200);
       });
     }, 0.6);
+  });
+
+  // ——— The short tour: the site's own pictures shown one after another
+  // like a film, with a caption under them. It plays when it comes into
+  // view and stops at the end; it can be paused, a scene chosen, and the
+  // captions read aloud in the visitor's own system voice.
+  document.querySelectorAll('[data-film]').forEach(function (box) {
+    var frames = box.querySelectorAll('.stack img'), chapters = box.querySelectorAll('.chapters button');
+    var play = box.querySelector('[data-play]'), voice = box.querySelector('[data-voice]');
+    var title = box.querySelector('[data-title]'), line = box.querySelector('[data-line]');
+    var LENGTH = 6000, scenes = [], scene = 0, at = 0, last = 0, state = 'idle', shown = frames[0];
+    var wants = !still, held = false, speaking = false, spokeAt = 0;
+    var can = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+    frames.forEach(function (f) { var n = +f.getAttribute('data-scene'); (scenes[n] = scenes[n] || []).push(f); });
+    function set(next) {
+      state = next;
+      box.setAttribute('data-state', next);
+      play.setAttribute('aria-label', next === 'playing' ? 'Pause the tour' : next === 'ended' ? 'Play the tour again' : 'Play the tour');
+    }
+    function paint() {
+      var list = scenes[scene], now = list[Math.max(0, Math.min(list.length - 1, Math.floor(at / LENGTH * list.length)))];
+      if (now !== shown) {
+        var old = shown;
+        old.classList.add('was'); old.classList.remove('on'); now.classList.remove('was'); now.classList.add('on');
+        window.setTimeout(function () { old.classList.remove('was'); }, 520);
+        shown = now;
+      }
+      chapters.forEach(function (c, i) {
+        c.style.setProperty('--t', i < scene ? 1 : i === scene ? Math.min(1, at / LENGTH).toFixed(3) : 0);
+      });
+    }
+    function caption() {
+      chapters.forEach(function (c, i) { if (i === scene) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current'); });
+      title.textContent = chapters[scene].getAttribute('data-title');
+      line.textContent = chapters[scene].getAttribute('data-line');
+    }
+    function aloud() { return can && voice.getAttribute('aria-pressed') === 'true'; }
+    function say() {
+      if (!can) return;
+      window.speechSynthesis.cancel();
+      speaking = false;
+      if (!aloud()) return;
+      var words = new window.SpeechSynthesisUtterance(title.textContent + '. ' + line.textContent);
+      words.lang = 'en';
+      words.onend = words.onerror = function () { speaking = false; };
+      speaking = true; spokeAt = Date.now();
+      window.speechSynthesis.speak(words);
+    }
+    function go(n) { scene = n; at = 0; caption(); paint(); if (state === 'playing') say(); }
+    function tick(now) {
+      if (state !== 'playing') return;
+      at = Math.min(LENGTH, at + Math.max(0, Math.min(100, now - last))); last = now;
+      // Read aloud, a scene waits at its end for its sentence.
+      if (speaking && Date.now() - spokeAt > 20000) speaking = false;
+      if (at >= LENGTH && !speaking) {
+        if (scene < chapters.length - 1) go(scene + 1);
+        else { paint(); set('ended'); return; }
+      }
+      paint();
+      window.requestAnimationFrame(tick);
+    }
+    function start() {
+      if (state === 'playing') return;
+      if (state === 'ended') { scene = 0; at = 0; caption(); }
+      var resumed = state === 'paused' && can && window.speechSynthesis.paused;
+      set('playing');
+      held = false;
+      if (resumed) window.speechSynthesis.resume(); else if (at === 0) say();
+      last = window.performance.now();
+      window.requestAnimationFrame(tick);
+    }
+    function pause() {
+      if (state !== 'playing') return;
+      set('paused');
+      if (can) window.speechSynthesis.pause();
+    }
+    play.addEventListener('click', function () {
+      if (state === 'playing') { wants = false; pause(); } else { wants = true; start(); }
+    });
+    chapters.forEach(function (c, i) {
+      c.addEventListener('click', function () {
+        wants = true;
+        if (state === 'ended') set('paused');
+        go(i);
+        if (state !== 'playing') { at = 0; start(); }
+      });
+    });
+    if (can) {
+      voice.hidden = false;
+      voice.addEventListener('click', function () {
+        var on = voice.getAttribute('aria-pressed') !== 'true';
+        voice.setAttribute('aria-pressed', String(on));
+        if (on && state === 'playing') say();
+        if (!on) { window.speechSynthesis.cancel(); speaking = false; }
+      });
+      window.addEventListener('pagehide', function () { window.speechSynthesis.cancel(); });
+    }
+    // In view it plays; out of view, or with the tab in the background, it waits.
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && wants && (state === 'idle' || held)) start();
+        else if (!e.isIntersecting && state === 'playing') { pause(); held = true; }
+      });
+    }, { threshold: 0.5 }).observe(box.querySelector('.screen'));
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && state === 'playing') { pause(); held = true; }
+    });
+    caption(); paint();
   });
 
   // Numbers count up to themselves the first time they're seen.
@@ -337,6 +467,91 @@
       var held = rails.classList.toggle('held');
       hold.setAttribute('aria-pressed', String(held));
       hold.textContent = held ? 'Play' : 'Pause';
+    });
+  });
+
+  // ——— The feather again, down the page. One is laid beside a heading
+  // here and there, drawn once when it comes near and moving a little as
+  // the page is scrolled; and at the foot of the page the train opens once
+  // more, over the way out.
+  var plumes = [];
+  document.querySelectorAll('canvas[data-plume]').forEach(function (cv) {
+    if (!cv.getContext) return;
+    cv.style.setProperty('--turn', (parseFloat(cv.getAttribute('data-plume')) || 0) + 'deg');
+    plumes.push(cv);
+    once(cv, function () {
+      var h = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (!h) return;
+      var one = feather(h, dpr);
+      cv.width = one.canvas.width; cv.height = one.canvas.height;
+      cv.getContext('2d').drawImage(one.canvas, 0, 0);
+      cv.classList.add('seen');
+    });
+  });
+  if (plumes.length && !still) {
+    var drifting = false;
+    var drift = function () {
+      drifting = false;
+      plumes.forEach(function (cv) {
+        var box = cv.parentNode.getBoundingClientRect();
+        if (box.bottom < 0 || box.top > window.innerHeight) return;
+        var k = (window.innerHeight - box.top) / (window.innerHeight + box.height) - 0.5;
+        cv.style.setProperty('--drift', (k * -120).toFixed(1) + 'px');
+        cv.style.setProperty('--sway', (k * 9).toFixed(2) + 'deg');
+      });
+    };
+    window.addEventListener('scroll', function () {
+      if (!drifting) { drifting = true; window.requestAnimationFrame(drift); }
+    }, { passive: true });
+    drift();
+  }
+  document.querySelectorAll('canvas[data-train]').forEach(function (cv) {
+    if (!cv.getContext) return;
+    var g = cv.getContext('2d'), W = 0, H = 0, dpr = 1, sprite = null, list = [], began = 0, opened = false;
+    function size() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = cv.clientWidth; H = cv.clientHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      sprite = feather(Math.max(360, Math.min(640, H * 1.5)), dpr);
+      list = [];
+      (W < 720 ? [[7, 1], [6, 0.8]] : [[11, 1], [10, 0.8]]).forEach(function (row, back) {
+        for (var i = 0; i < row[0]; i++) {
+          var u = i / (row[0] - 1) * 2 - 1;
+          list.push({ a: u * (1.22 - back * 0.1), len: row[1] * (1 - 0.05 * u * u), back: back, wait: Math.abs(u) * 0.45 + back * 0.15 });
+        }
+      });
+      list.sort(function (a, b) { return b.back - a.back || Math.abs(b.a) - Math.abs(a.a); });
+    }
+    function draw(t) {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+      var R = Math.min(H * 1.5, W * 0.72), px = W / 2, py = H + R * 0.36;
+      list.forEach(function (f) {
+        var k = Math.min(1, Math.max(0, (t - f.wait) / 1.8));
+        k = 1 - Math.pow(1 - k, 4);
+        if (k <= 0) return;
+        var scale = f.len * R / sprite.h * (0.6 + 0.4 * k);
+        g.save();
+        g.translate(px, py); g.rotate(f.a * k); g.scale(scale, scale);
+        g.globalAlpha = k * (f.back ? 0.22 : 1);
+        g.drawImage(sprite.canvas, -sprite.w / 2, -sprite.h, sprite.w, sprite.h);
+        g.restore();
+      });
+    }
+    function frame(now) {
+      if (!began) began = now;
+      var t = (now - began) / 1000;
+      draw(t);
+      if (t < 3.2) window.requestAnimationFrame(frame);
+    }
+    once(cv, function () {
+      opened = true; size();
+      if (still) draw(60); else window.requestAnimationFrame(frame);
+    }, 0.25);
+    var settled = 0;
+    window.addEventListener('resize', function () {
+      window.clearTimeout(settled);
+      settled = window.setTimeout(function () { if (opened) { size(); draw(60); } }, 150);
     });
   });
 

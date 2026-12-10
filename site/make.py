@@ -39,12 +39,9 @@ STAGES = {
     "1.0.2": ("Feedback", "Send Feedback became a form on this site, passed on by its one small function; the first update to reach 1.0.1 by itself."),
 }
 
-PAGES = [("/agents", "Agents", False), ("/releases", "Releases", True), ("https://github.com/saswatasg/moyur", "Source", False)]
+PAGES = [("/#tour", "Tour", False), ("/agents", "Agents", False), ("/releases", "Releases", True), ("https://github.com/saswatasg/moyur", "Source", False)]
 SOURCE = "https://github.com/saswatasg/moyur"
 
-# The window as the home page shows it in some of its themes: the pictures
-# Tests/site_pictures.py takes (img/theme-ID.webp), in the order of the chips.
-PICTURED = ["moyur", "night", "shringara", "hasya", "karuna", "chai", "holi", "neem", "ajrakh", "kolam"]
 
 # What people ask before they download, answered here and in the page's data
 # for search engines.
@@ -150,15 +147,18 @@ def svg(path, classes):
 LOCKUP = svg(BRAND / "moyur-lockup.svg", {"#0b7a6e": "lk-mark", "#b8862c": "lk-eye", "#0e2a27": "lk-word"})
 
 # One set of line icons: 18px, a 1.5 stroke, the colour of the words beside them.
-def icon(paths):
-    return ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" '
-            f'stroke-linejoin="round" aria-hidden="true">{paths}</svg>')
+ICONS = json.loads((SITE / "icons.json").read_text())["icons"]
 
 
-DOWNLOAD_ICON = icon('<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/>')
-CHECK_ICON = icon('<path d="m5 12.5 4.5 4.5L19 7.5"/>')
-GITHUB_ICON = icon('<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>'
-                   '<path d="M9 18c-4.51 2-5-2-7-2"/>')
+def icon(name):
+    """One of Lucide's icons (site/icons.json), drawn in the text's colour."""
+    return ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" '
+            f'stroke-linejoin="round" aria-hidden="true">{ICONS[name]}</svg>')
+
+
+DOWNLOAD_ICON = icon("download")
+CHECK_ICON = icon("check")
+GITHUB_ICON = icon("github")
 
 
 def e(text):
@@ -226,83 +226,125 @@ def page(path, title, description, body, home=False, data=""):
 """
 
 
-def theme_demo(found):
-    """The chips and the pictures of the window they show, first one on."""
-    by = {t["id"]: t for t in found}
-    night = dict(by["moyur"], id="night", name="Mor pankh, dark", window="#0c1f1c")
-    chips, pictures = [], []
-    for n, id in enumerate(PICTURED):
-        t = night if id == "night" else by[id]
-        note = "" if id in ("moyur", "night") else f'<small>{e(t["note"])}</small>'
-        chips.append(f'        <button type="button" data-pick="{id}" data-tint="{t["accent"]}" aria-pressed="{"true" if n == 0 else "false"}">'
-                     f'<i style="background:{t["accent"]}"></i>{e(t["name"])}{note}</button>')
-        pictures.append(f'          <img{" class=on" if n == 0 else ""} data-pick="{id}" src="/assets/img/theme-{id}.webp" width="1600" height="1000" '
-                        f'loading="lazy" alt="{"Moyur’s window in the " + e(t["name"]) + " theme." if n == 0 else ""}">')
-    return "\n".join(chips), "\n".join(pictures)
-
-
 # The small tools, as cards that pass by: an icon, a name and one line.
 CARDS = [
-    ("Today", "Each new tab: your sites, half-read pages, today’s to-dos.",
-     '<circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18"/>'),
-    ("Todo", "Kept in Apple Reminders, so it’s on your iPhone too.",
-     '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>'),
-    ("Notes", "Beside the page you’re reading, synced with iCloud.",
-     '<path d="M6.5 3.5h8l4 4v12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Z"/><path d="M14.5 3.5v4h4M8.5 12h7M8.5 15.5h5"/>'),
-    ("Downloads", "Several connections, and they resume after a dropped line.",
-     '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/>'),
-    ("Focus timer", "A session that keeps the sites you choose quiet.",
-     '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),
-    ("Reading Mode", "The article alone, in type you choose.",
-     '<path d="M12 6.5c-2-1.6-4.6-2-8-2v13c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2v-13c-3.4 0-6 .4-8 2ZM12 6.5v13"/>'),
-    ("Read Aloud", "Any page, in the Mac’s own voices.",
-     '<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4H4ZM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
-    ("Your own VPN", "Bring a WireGuard file. If it drops, nothing goes out.",
-     '<path d="M12 3.5 5 6v5.5c0 4.200 2.800 7.6 7 9 4.200-1.4 7-4.800 7-9V6l-7-2.5Z"/><path d="m9 12 2.200 2.200L15 10.5"/>'),
-    ("Touch ID lock", "Lock Moyur’s windows when you step away.",
-     '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/>'),
-    ("Lean to loaded", "One dial, from Just the Page to Everything.",
-     '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'),
-    ("Split view", "Two pages side by side in one tab.",
-     '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M12 5v14"/>'),
-    ("Spaces", "Work, home and the rest, each with its own tabs.",
-     '<path d="m12 4 8 4-8 4-8-4 8-4ZM4 12l8 4 8-4M4 16l8 4 8-4"/>'),
-    ("Keyboard shortcuts", "Press ⌘/ to see every one, and change any.",
-     '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M7 10.5h.01M10.5 10.5h.01M14 10.5h.01M17.5 10.5h.01M8 14h8"/>'),
-    ("Sync and Handoff", "Tabs, pins and notes through your own iCloud.",
-     '<path d="M7 18.5a4 4 0 0 1-.6-7.96 5.5 5.5 0 0 1 10.700-1.200A4.5 4.5 0 0 1 17 18.5H7Z"/>'),
-    ("Bring things over", "Passwords, bookmarks, tabs and extensions, item by item.",
-     '<path d="M4 12h11m0 0-4-4m4 4-4 4M15 4.5h3.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H15"/>'),
-    ("33 languages", "Twelve of them Indian, each named in its own script.",
-     '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.300 3.800 5.200 3.800 8.5s-1.300 6.200-3.800 8.5c-2.5-2.300-3.800-5.200-3.800-8.5s1.300-6.200 3.800-8.5Z"/>'),
+    ("Today", "Each new tab: your sites, half-read pages, today’s to-dos.", "sunrise"),
+    ("Todo", "Kept in Apple Reminders, so it’s on your iPhone too.", "list-todo"),
+    ("Notes", "Beside the page you’re reading, synced with iCloud.", "sticky-note"),
+    ("Downloads", "Several connections, and they resume after a dropped line.", "download"),
+    ("Focus timer", "A session that keeps the sites you choose quiet.", "timer"),
+    ("Reading Mode", "The article alone, in type you choose.", "book-open-text"),
+    ("Read Aloud", "Any page, in the Mac’s own voices.", "volume-2"),
+    ("Your own VPN", "Bring a WireGuard file. If it drops, nothing goes out.", "shield-check"),
+    ("Touch ID lock", "Lock Moyur’s windows when you step away.", "fingerprint"),
+    ("Lean to loaded", "One dial, from Just the Page to Everything.", "sliders-horizontal"),
+    ("Split view", "Two pages side by side in one tab.", "columns"),
+    ("Spaces", "Work, home and the rest, each with its own tabs.", "layers"),
+    ("Keyboard shortcuts", "Press ⌘/ to see every one, and change any.", "keyboard"),
+    ("Sync and Handoff", "Tabs, pins and notes through your own iCloud.", "refresh-cw"),
+    ("Bring things over", "Passwords, bookmarks, tabs and extensions, item by item.", "import"),
+    ("33 languages", "Twelve of them Indian, each named in its own script.", "languages"),
 ]
 
-# The tabs pictured in the column demo: the id of the picture, what the
-# button says, and what the picture shows.
-SITES = [
-    ("hero", "Wikipedia", "en.wikipedia.org", "Wikipedia’s article on the Indian peafowl, open in Moyur with six tabs in the column."),
-    ("site-apple", "Apple", "apple.com", "Apple’s Mac page in Moyur."),
-    ("site-github", "GitHub", "github.com", "Moyur’s own repository on GitHub, open in Moyur."),
-    ("site-saswatasg", "A portfolio", "saswatasg.com", "A portfolio site open in Moyur."),
-    ("site-growthbench", "The Growth Bench", "thegrowthbench.com", "The Growth Bench’s home page in Moyur."),
-    ("site-dhanplan", "DhanPlan", "dhanplan.in", "DhanPlan’s retirement calculator in Moyur."),
-    ("today", "New tab", "Today", "A new tab in Moyur: Today, with the sites visited most and today’s to-dos."),
+# The ways Moyur lays out its tabs: the id in the pictures' names, the
+# button, its icon, what is said beside it, and how the picture's alt ends.
+# "page" is the row across the top folded away with ⌘S.
+LAYOUTS = [
+    ("side", "Column", "panel-left",
+     "Tabs run down the side, left or right, with your tools at the foot.",
+     "with its tabs in a column down the left"),
+    ("icons", "Icons only", "panel-left-inactive",
+     "A narrow column of icons. Each tab’s title shows in a tooltip, and nothing grows under the pointer.",
+     "with its tabs as a narrow column of icons"),
+    ("top", "Across the top", "panel-top",
+     "The familiar row of tabs. ⇧⌘S switches between this and the column.",
+     "with its tabs in a row across the top"),
+    ("page", "Just the page", "rectangle-horizontal",
+     "⌘S folds the tabs away and the page takes the whole window. One small chevron stays at the top to bring them back.",
+     "with its tabs folded away and only a small chevron at the top"),
 ]
+
+# The tabs pictured: the id in the pictures' names, the button, the host
+# under it, and how the picture's alt begins.
+SITES = [
+    ("wiki", "Wikipedia", "en.wikipedia.org", "Wikipedia’s article on the Indian peafowl in Moyur"),
+    ("apple", "Apple", "apple.com", "Apple’s Mac page in Moyur"),
+    ("github", "GitHub", "github.com", "Moyur’s own repository on GitHub, open in Moyur"),
+    ("lintel", "Lintel", "lintel.saswatasg.com", "Lintel’s home page in Moyur"),
+    ("meldstead", "Meldstead", "meldstead.com", "Meldstead’s home page in Moyur"),
+    ("saswatasg", "A portfolio", "saswatasg.com", "A portfolio site in Moyur"),
+]
+
+# The short tour: each scene's name on its button, the caption's two lines
+# (they are also what Read aloud says), and the pictures it shows in turn.
+TOUR = [
+    ("The window", "A quiet window",
+     "Your tabs sit in a column with your tools at the foot, and the page gets the rest.",
+     [("night", "")]),
+    ("Layouts", "Tabs where you want them",
+     "A column of icons, a row across the top, or folded away so there is only the page.",
+     [("lay-icons-apple", ""), ("lay-top-apple", ""), ("lay-page-lintel", "")]),
+    ("Ads", "Ads and trackers, gone",
+     "A real front page as the site sends it, then as Moyur shows it.",
+     [("shield-off", ""), ("shield-on", "")]),
+    ("Agents", "Agents ask before they press",
+     "Coding agents browse in tabs of their own. A press that could pay, send or delete waits for your yes.",
+     [("ask", "zoom")]),
+    ("Themes", "Yours to colour",
+     "Twenty themes, from Mor pankh to Holi and Ajrakh, or four colours of your own.",
+     [("theme-holi", ""), ("theme-ajrakh", ""), ("theme-chai", "")]),
+    ("Today", "Today, on every new tab",
+     "Your sites, your to-dos and what you were reading. Moyur is free, and its source is open.",
+     [("today", "")]),
+]
+
+
+def asset(name):
+    """The address of a picture, with a few letters of its hash (see stamped)."""
+    file = SRC / "img" / f"{name}.webp"
+    return f"/assets/img/{name}.webp?v={hashlib.sha256(file.read_bytes()).hexdigest()[:8]}"
 
 
 def cards(found):
-    return "\n".join(f'        <li class="card">{icon(paths)}<h3>{e(name)}</h3><p>{e(line)}</p></li>' for name, line, paths in found)
+    return "\n".join(f'        <li class="card">{icon(mark)}<h3>{e(name)}</h3><p>{e(line)}</p></li>' for name, line, mark in found)
 
 
-def site_demo():
-    """The tab buttons and the pictures of the window they show."""
-    tabs, pictures = [], []
-    for n, (id, name, host, alt) in enumerate(SITES):
-        tabs.append(f'        <button type="button" data-pick="{id}" aria-pressed="{"true" if n == 0 else "false"}">'
-                    f'{e(name)}<small>{e(host)}</small></button>')
-        pictures.append(f'          <img{" class=on" if n == 0 else ""} data-pick="{id}" src="/assets/img/{id}.webp" width="1600" height="1000" '
-                        f'loading="lazy" alt="{e(alt) if n == 0 else ""}">')
-    return "\n".join(tabs), "\n".join(pictures)
+def layout_demo():
+    """The layout buttons, the tab buttons, and which picture each pair shows."""
+    hows = "\n".join(
+        f'          <button type="button" data-value="{id}" data-says="{e(says)}" data-alt="{e(alt)}" '
+        f'aria-pressed="{"true" if n == 0 else "false"}">{icon(mark)}{e(name)}</button>'
+        for n, (id, name, mark, says, alt) in enumerate(LAYOUTS))
+    sites = "\n".join(
+        f'          <button type="button" data-value="{id}" data-alt="{e(alt)}" aria-pressed="{"true" if n == 0 else "false"}">'
+        f'{e(name)}<small>{e(host)}</small></button>'
+        for n, (id, name, host, alt) in enumerate(SITES))
+    pictures = {f"{how[0]}-{site[0]}": asset(f"lay-{how[0]}-{site[0]}") for how in LAYOUTS for site in SITES}
+    return hows, sites, json.dumps(pictures, separators=(",", ":"))
+
+
+def tour():
+    """The tour's pictures, one stack for all scenes, and its chapter buttons."""
+    frames, chapters = [], []
+    for n, (short, title, line, pictures) in enumerate(TOUR):
+        for k, (name, how) in enumerate(pictures):
+            first = n == 0 and k == 0
+            frames.append(f'          <img{" class=on" if first else ""} data-scene="{n}"{f" data-how={how}" if how else ""} '
+                          f'src="/assets/img/{name}.webp" width="1600" height="1000" {"" if first else "loading=lazy "}alt="">')
+        chapters.append(f'          <li><button type="button" data-scene="{n}" data-title="{e(title)}" data-line="{e(line)}"'
+                        f'{" aria-current=true" if n == 0 else ""}><i></i>{e(short)}</button></li>')
+    return "\n".join(frames), "\n".join(chapters), e(TOUR[0][1]), e(TOUR[0][2])
+
+
+def theme_demo(found):
+    """A chip for every theme, and the small sample of the window each shows."""
+    chips = "\n".join(
+        f'        <button type="button" data-value="{t["id"]}" data-tint="{t["accent"]}" data-says="{e(t["name"])}: {e(t["note"][0].lower() + t["note"][1:])}" '
+        f'data-alt="Moyur’s window in the {e(t["name"])} theme" aria-pressed="{"true" if n == 0 else "false"}">'
+        f'<i style="background:{t["accent"]}"></i>{e(t["name"])}</button>'
+        for n, t in enumerate(found))
+    pictures = {t["id"]: asset(f'sample-{t["id"]}') for t in found}
+    return chips, json.dumps(pictures, separators=(",", ":"))
 
 
 def faq():
@@ -433,15 +475,21 @@ def main():
     assert found and found[0]["version"] == (ROOT / "VERSION").read_text().strip(), "WhatsNew's first notes aren't this VERSION's"
     builds = [download("", "Apple Silicon"), download("intel", "Intel")]
     current = found[0]
-    chips, pictures = theme_demo(themes())
+    chips, samples = theme_demo(themes())
+    hows, sites, layouts = layout_demo()
+    frames, chapters, first_title, first_line = tour()
     swift_lines, unit_tests = counted()
     title = "The browser that keeps its calm"
     values = {
         "version": current["version"], "date": current["date"],
         "hero_title": " ".join(f'<span style="--i:{n}">{e(w)}</span>' for n, w in enumerate(title.split())),
-        "theme_chips": chips, "theme_pictures": pictures, "theme_count": str(len(themes())),
+        "theme_chips": chips, "theme_samples": samples, "theme_count": str(len(themes())),
         "cards_a": cards(CARDS[:8]), "cards_b": cards(CARDS[8:]),
-        "site_tabs": site_demo()[0], "site_pictures": site_demo()[1],
+        "layout_hows": hows, "layout_sites": sites, "layout_pictures": layouts,
+        "layout_says": e(LAYOUTS[0][3]), "layout_alt": f"{e(SITES[0][3])}, {e(LAYOUTS[0][4])}.",
+        "tour_frames": frames, "tour_chapters": chapters, "tour_title": first_title, "tour_line": first_line,
+        "play_icon": icon("play"), "pause_icon": icon("pause"), "again_icon": icon("rotate-ccw"),
+        "voice_icon": icon("volume-2"), "licence_icon": icon("scroll-text"), "right_icon": icon("chevron-right"),
         "stages": stages(found), "downloads": downloads(builds), "faq": faq(),
         "download_icon": DOWNLOAD_ICON, "github_icon": GITHUB_ICON, "check_icon": CHECK_ICON,
         "arm_dmg": "/Moyur.dmg", "intel_dmg": "/intel/Moyur.dmg",
