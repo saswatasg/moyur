@@ -438,25 +438,25 @@ def fill(text, values):
     return re.sub(r"\{\{(\w+)\}\}", one, text)
 
 
-# Pay what you want (site/pay.json). Until "on" is true the page is built
-# but nothing links to it and search engines are asked to leave it, so it
-# can be tried against Paddle's sandbox first.
-PAY = json.loads((SITE / "pay.json").read_text())
+# Pay what you like. Moyur is free; this only offers a way to give, through
+# GitHub Sponsors, which takes the payment, once or monthly, at any amount.
+# Off until the Sponsors profile is live, so the site never links to a
+# page that isn't there.
+SUPPORT_ON = False
+SUPPORT_URL = "https://github.com/sponsors/saswatasg"
 
 
-def pay_values():
-    choices = "\n".join(
-        f'    <label><input type="radio" name="pick" value="{n}"{" checked" if n == PAY["suggested"] else ""}> <span>${n}</span></label>'
-        for n in PAY["choices"])
-    nudge = ('<p class="needs chip-in">Moyur is free. If it helps you, '
-             f'<a href="/pay">pay what you want for it</a>, from ${PAY["least"]}.</p>') if PAY["on"] else ""
-    return {"pay_choices": choices, "pay_least": str(PAY["least"]), "pay_most": str(PAY["most"]),
-            "pay_suggested": str(PAY["suggested"]), "card_icon": icon("credit-card"), "pay_nudge": nudge,
-            "pay_privacy": PRIVACY_PAY if PAY["on"] else ""}
-
-
-PRIVACY_PAY = """<h2 id="paying">If you pay for Moyur</h2>
-<p>Paying is optional and happens on <a href="/pay">moyur.saswatasg.com/pay</a>. Paddle takes the payment as the seller, so your card details, email and address go to Paddle, under <a href="https://www.paddle.com/legal/privacy">Paddle’s privacy notice</a>, and never to this site. Paddle’s checkout loads on that page only after you press Continue to payment. This site keeps no record of who paid.</p>"""
+def support_values():
+    if not SUPPORT_ON:
+        return {"pay_nudge": "", "pay_privacy": ""}
+    nudge = ('<div class="chip-in rise">\n      <p>Moyur is free and stays free, with nothing held back. '
+             'If it’s useful to you, pay what you like, once or every month.</p>\n'
+             f'      <a class="button quiet" href="{SUPPORT_URL}">{icon("heart")}Pay what you like</a>\n    </div>')
+    privacy = ('<h2 id="paying">If you pay what you like</h2>\n'
+               '<p>Paying is optional and happens on GitHub Sponsors, not on this site. What you enter there goes to GitHub, '
+               'under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>. '
+               'This site keeps no record of who paid.</p>')
+    return {"pay_nudge": nudge, "pay_privacy": privacy}
 
 
 def main():
@@ -481,7 +481,7 @@ def main():
         "arm_mb": (builds[0]["size"].split()[0] if builds and builds[0]["size"] else "15"),
         "swift_lines": swift_lines, "unit_tests": unit_tests,
         "release_count": str(len(found)),
-        **pay_values(),
+        **support_values(),
     }
 
     (OUT / "assets" / "img").mkdir(parents=True, exist_ok=True)
@@ -514,9 +514,6 @@ def main():
         ("feedback.html", "/feedback", "Feedback",
          "Tell the person who makes Moyur what broke, which site doesn’t work, or what would help.",
          (SRC / "feedback.html").read_text(), False),
-        ("pay.html", "/pay", "Pay what you want",
-         "Moyur is free. If it helps you, pay what you want for it, from $" + str(PAY["least"]) + ".",
-         fill((SRC / "pay.html").read_text(), values), False),
         ("feedback/sent.html", "/feedback/sent", "Sent",
          "Your feedback is on its way.",
          '<div class="page-head"><div class="narrow"><p class="kicker">Sent</p><h1>Thank you</h1>'
@@ -534,22 +531,16 @@ def main():
     ]
     (OUT / "feedback").mkdir(exist_ok=True)
     for name, path, title, description, body, home in pages:
-        extra = search_data(current, builds) if home else ""
-        if path == "/pay" and not PAY["on"]:
-            extra += '\n<meta name="robots" content="noindex">'
-        (OUT / name).write_text(stamped(page(path, title, description, body, home, extra)))
+        (OUT / name).write_text(stamped(page(path, title, description, body, home, search_data(current, builds) if home else "")))
     # For search engines: where the pages are, and that all of them may be read.
-    listed = ["/", "/agents", "/releases", "/privacy", "/credits", "/feedback"] + (["/pay"] if PAY["on"] else [])
+    listed = ["/", "/agents", "/releases", "/privacy", "/credits", "/feedback"]
     (OUT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                      + "".join(f"  <url><loc>{ADDRESS}{path}</loc></url>\n" for path in listed)
                                      + "</urlset>\n")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {ADDRESS}/sitemap.xml\n")
-    # The site's two functions, run by Vercel: the feedback form's, and the
-    # one that asks Paddle for a checkout.
+    # The site's one function: the feedback form's, run by Vercel.
     (OUT / "api").mkdir(exist_ok=True)
     shutil.copy(SITE / "api" / "feedback.js", OUT / "api" / "feedback.js")
-    shutil.copy(SITE / "api" / "checkout.js", OUT / "api" / "checkout.js")
-    shutil.copy(SITE / "pay.json", OUT / "api" / "_pay.json")
     shutil.copy(SITE / "vercel.json", OUT / "vercel.json")
     # Never sent to Vercel: what its CLI leaves when it links the folder
     # (.env.local holds an access token) and this script's own leftovers.

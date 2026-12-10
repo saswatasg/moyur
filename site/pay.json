@@ -1,8 +1,0 @@
-{
-  "on": false,
-  "currency": "USD",
-  "suggested": 5,
-  "choices": [3, 5, 10, 20],
-  "least": 2,
-  "most": 500
-}
