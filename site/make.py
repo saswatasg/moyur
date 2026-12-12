@@ -161,6 +161,7 @@ def icon(name):
 
 
 DOWNLOAD_ICON = icon("download")
+SHARE_ICON = icon("share")
 CHECK_ICON = icon("check")
 GITHUB_ICON = icon("github")
 
@@ -267,20 +268,45 @@ SCENES = {
         ("In tabs of its own", "Own tabs", "w-agent", "An agent works in its own group of tabs, with sign-ins of its own"),
         ("It asks before it presses", "Asks first", "w-agent-ask", "Anything that could pay, send, post or delete waits for your yes"),
     ],
-    "dial": [
-        ("Just the page", "Page", "d-page", "No tabs and no tools: the page has the window"),
-        ("Calm", "Calm", "d-calm", "Bookmarks, history, the focus timer, themes and shortcuts beside the tabs"),
-        ("Balanced", "Balanced", "d-balanced", "Reading Mode and Read Aloud join them"),
-        ("Power", "Power", "d-power", "Todo, Notes and Settings too: every tool beside the tabs"),
-        ("Everything", "Everything", "d-everything", "And your bookmarks in a bar across the top"),
-    ],
+    "dial": [("Just the page", "Page", None, "No tabs and no tools: the page has the whole window"),
+             ("Calm", "Calm", None, "Bookmarks, history, the focus timer, themes and shortcuts beside your tabs"),
+             ("Balanced", "Balanced", None, "Reading Mode and Read Aloud join them"),
+             ("Power", "Power", None, "Todo, Notes and Settings too: every tool beside the tabs"),
+             ("Everything", "Everything", None, "And your bookmarks in a bar across the top")],
 }
 CURRENT = ' aria-current="step"'
 # The pictures' widths: the large one and the small one (name-s).
-WIDE = {"w-agent-ask": 1340, "d-page": 1800, "d-calm": 1800, "d-balanced": 1800, "d-power": 1800, "d-everything": 1800}
-# The dial's last step is the window's whole left side, top to bottom: it
-# is shown from the tools up to the bookmarks bar.
-TALL = {"d-everything"}
+WIDE = {"w-agent-ask": 1340}
+# The dial's window is drawn on the page, not pictured. The tools beside
+# the tabs, top to bottom as Moyur lists them, each with its icon and the
+# stop of the dial it arrives at (1 Calm, 2 Balanced, 3 Power).
+DIAL_TOOLS = [("Bookmarks", "bookmark", 1), ("History", "history", 1), ("Todo", "list-todo", 3), ("Notes", "sticky-note", 3),
+              ("Focus Timer", "timer", 1), ("Theme", "palette", 1), ("Reading Mode", "book-open-text", 2),
+              ("Read Aloud", "volume-2", 2), ("Keyboard Shortcuts", "keyboard", 1), ("Settings", "settings", 3)]
+# Its tabs and its bookmarks: made-up names, each with a dot of colour.
+DIAL_TABS = [("Morning paper", "#d4a84b"), ("Train times", "#5b8def"), ("Dal, slow-cooked", "#e0795a"),
+             ("Trip to the hills", "#3cc2a8"), ("Field notes", "#b58ad9")]
+DIAL_MARKS = [("News", "#d4a84b"), ("Mail", "#5b8def"), ("Maps", "#3cc2a8"), ("Recipes", "#e0795a"), ("Reading list", "#b58ad9")]
+
+
+def dial_window():
+    """Moyur's window, drawn: the column of tabs with the tools at its foot,
+    the bookmarks bar, and a page. As it stands it shows everything; the
+    page's script turns it back and brings each part in with the scroll."""
+    here = ' class="here"'
+    tabs = "".join(f'<li{here if n == len(DIAL_TABS) - 1 else ""}><i style="--dot:{dot}"></i>{e(name)}</li>'
+                   for n, (name, dot) in enumerate(DIAL_TABS))
+    tools = "".join(f'<li data-from="{start}">{icon(mark)}{e(name)}</li>' for name, mark, start in DIAL_TOOLS)
+    marks = "".join(f'<span><i style="--dot:{dot}"></i>{e(name)}</span>' for name, dot in DIAL_MARKS)
+    lines = "".join(f'<u style="--len:{n}%"></u>' for n in (100, 94, 62))
+    more = "".join(f'<u style="--len:{n}%"></u>' for n in (97, 100, 88, 45))
+    return ('<figure class="frame drawn" role="img" aria-label="Moyur’s window with all ten tools beside the tabs '
+            'and the bookmarks bar across the top."><div class="win" data-dial aria-hidden="true">'
+            f'<div class="win-col"><div class="win-lights"><i></i><i></i><i></i></div><ul class="win-tabs">{tabs}</ul>'
+            f'<ul class="win-tools">{tools}</ul></div>'
+            f'<div class="win-stage"><div class="win-bar">{marks}</div><div class="win-page"><div class="win-doc">'
+            f'<small>Field notes</small><b>The morning the rain reached the hills</b>{lines}<s></s>{more}'
+            '</div></div></div></div></figure>')
 # The themes with art, in the order they pass.
 THEMED = ["moyur", "warli", "kolam", "ajrakh", "shanta", "karuna", "hasya", "neem",
           "adbhuta", "chai", "holi", "midnight", "monsoon", "neon", "shringara", "veera"]
@@ -293,11 +319,9 @@ def asset(name):
 
 
 def picture(name, alt, big, small, sizes):
-    """A picture in two widths; the browser takes the one the screen needs.
-    Most are 16 by 10; the tall ones are square."""
-    tall = big if name in TALL else big * 5 // 8
+    """A picture in two widths; the browser takes the one the screen needs."""
     return (f'<img src="{asset(name)}" srcset="{asset(name + "-s")} {small}w, {asset(name)} {big}w" sizes="{sizes}" '
-            f'width="{big}" height="{tall}" loading="lazy" decoding="async" alt="{e(alt)}">')
+            f'width="{big}" height="{big * 5 // 8}" loading="lazy" decoding="async" alt="{e(alt)}">')
 
 
 def languages():
@@ -313,11 +337,16 @@ def scenes(found):
     for key, steps in SCENES.items():
         items = []
         for n, (name, _, shot, line) in enumerate(steps):
-            img = picture(shot, f"{name}. {line}.", WIDE.get(shot, 2000), 1100, window)
-            if key == "quiet" and n:
-                img = f'<span class="mask">{img}</span>'
-            items.append(f'          <li class="step{" on" if n == 0 else ""}"><h3>{e(name)}</h3>'
-                         f'<figure class="frame">{img}</figure><p>{e(line)}</p></li>')
+            if shot is None:
+                # The dial: one drawn window, kept in the last step, where
+                # it shows what it is drawn as; the others hold its place.
+                shown = dial_window() if n == len(steps) - 1 else '<div class="frame ghost" aria-hidden="true"></div>'
+            else:
+                img = picture(shot, f"{name}. {line}.", WIDE.get(shot, 2000), 1100, window)
+                if key == "quiet" and n:
+                    img = f'<span class="mask">{img}</span>'
+                shown = f'<figure class="frame">{img}</figure>'
+            items.append(f'          <li class="step"><h3>{e(name)}</h3>{shown}<p>{e(line)}</p></li>')
         out[f"steps_{key}"] = "\n".join(items)
         out[f"rail_{key}"] = "\n".join(
             f'          <button type="button" data-go="{n}"{CURRENT if n == 0 else ""}>{e(short)}</button>'
@@ -483,7 +512,7 @@ def main():
         **scenes(all_themes),
         "licence_icon": icon("scroll-text"), "right_icon": icon("arrow-right"), "down_icon": icon("chevron-down"),
         "downloads": downloads(builds), "faq": faq(),
-        "download_icon": DOWNLOAD_ICON, "github_icon": GITHUB_ICON, "check_icon": CHECK_ICON,
+        "download_icon": DOWNLOAD_ICON, "share_icon": SHARE_ICON, "github_icon": GITHUB_ICON, "check_icon": CHECK_ICON,
         "arm_dmg": "/Moyur.dmg", "intel_dmg": "/intel/Moyur.dmg",
         "arm_mb": (builds[0]["size"].split()[0] if builds and builds[0]["size"] else "15"),
         "swift_lines": swift_lines, "unit_tests": unit_tests,

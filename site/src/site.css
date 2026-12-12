@@ -161,8 +161,8 @@ kbd { display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 6
 .moves .show { position: absolute; inset: 64px 0 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; opacity: 0; will-change: transform, opacity; }
 .moves .steps { --w: min(1120px, 100vw - 48px, (100svh - 300px) * 1.6); width: var(--w); gap: 0; margin: 0; }
 .moves .step { grid-area: 1 / 1; }
-.moves .step > * { opacity: 0; transition: opacity .4s var(--ease); }
-.moves .step.on > * { opacity: 1; }
+.moves .step > * { opacity: 0; will-change: transform, opacity; }
+.moves .step:first-child > * { opacity: 1; }
 .moves .step p { min-height: 52px; }
 
 /* The rail: the steps by name, and the feather's eye at the one shown. */
@@ -171,31 +171,64 @@ kbd { display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 6
 .rail button { height: 44px; font-size: 14px; line-height: 20px; color: var(--muted); text-align: center; transition: color .2s var(--ease); }
 .rail button:hover, .rail button[aria-current] { color: var(--text); }
 .rail .mark { position: absolute; left: 0; top: 0; width: calc(100% / var(--steps)); height: 12px; pointer-events: none;
-  transform: translateX(calc(var(--at, 0) * 100%)); transition: transform .5s var(--ease); }
+  transform: translateX(calc(var(--at, 0) * 100%)); }
+.moves .rail::after { content: ""; position: absolute; inset: 5px 0 auto; height: 1px; background: var(--teal); opacity: .7; transform-origin: 0 50%;
+  transform: scaleX(calc((var(--at, 0) + .5) / var(--steps))); }
 .rail .mark::after { content: ""; position: absolute; left: 50%; top: 0; width: 10px; height: 12px; margin-left: -5px; border-radius: 50%;
   background: radial-gradient(ellipse 50% 50% at 50% 56%, #2a2a9c 0 30%, #1aa7c4 33% 54%, #b9772e 57% 78%, #3c9a66 81%); box-shadow: 0 0 0 4px var(--page); }
 
-/* Blocking: Moyur's picture is drawn across the site's own. */
+/* Blocking: Moyur's picture is drawn across the site's own, as far as the
+   page has been scrolled. */
 .moves .scene[data-kind=wipe] .step > .frame { opacity: 1; }
 .moves .scene[data-kind=wipe] .step + .step > .frame { background: none; box-shadow: none; }
-.moves .mask { overflow: hidden; transform: translate3d(-100.5%, 0, 0); transition: transform .9s var(--ease); }
-.moves .mask img { transform: translate3d(100.5%, 0, 0); transition: transform .9s var(--ease); }
-.moves .step.on .mask, .moves .step.on .mask img { transform: none; }
-.moves .mask::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 2px; background: var(--teal); transition: opacity .1s; }
-.moves .step.on .mask::after { opacity: 0; transition: opacity .3s var(--ease) .7s; }
+.moves .mask { overflow: hidden; transform: translate3d(-100.5%, 0, 0); will-change: transform; }
+.moves .mask img { transform: translate3d(100.5%, 0, 0); will-change: transform; }
+.moves .mask::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 2px; background: var(--teal); opacity: var(--edge, 0); }
 
-/* Agents: the window comes close to the question it is asking. */
-.moves .scene[data-kind=zoom] .step:first-child img { transform-origin: 50% 100%; transition: transform 1s var(--ease); }
-.moves .scene[data-kind=zoom][data-at="1"] .step:first-child > .frame { opacity: 1; }
-.moves .scene[data-kind=zoom][data-at="1"] .step:first-child img { transform: scale(2.15); }
-.moves .scene[data-kind=zoom] .step + .step > .frame { transition: opacity .3s var(--ease); }
-.moves .scene[data-kind=zoom] .step + .step.on > .frame { transition: opacity .45s var(--ease) .6s; }
+/* Agents: the window comes close to the question it is asking, and the
+   question's own picture takes over once it is near. */
+.moves .scene[data-kind=zoom] .step:first-child > .frame { opacity: 1; }
+.moves .scene[data-kind=zoom] .step:first-child img { transform-origin: 50% 100%; will-change: transform; }
 
-/* The dial: a close look at the tools beside the tabs. Its last step is
-   the window's whole left side, which rises to show the bookmarks bar. */
-.scene[data-kind=pan] .step:last-child img { inset: 0 0 auto; height: auto; aspect-ratio: 1; }
-.moves .scene[data-kind=pan] .step:last-child img { inset: auto 0 0; transition: transform 1.2s var(--ease); }
-.moves .scene[data-kind=pan] .step.on:last-child img { transform: translate3d(0, 37.5%, 0); transition: transform 1.4s var(--ease) .5s; }
+/* The dial. Moyur's window is drawn here rather than pictured, in the
+   page's own colours, so that each tool can take its place as the dial is
+   turned: the column of tabs, the tools at its foot, the bookmarks bar.
+   Its sizes are shares of its own width (cqw), so it is the same drawing
+   at any size; on a narrow screen it is cut off at the right, and the
+   column, which is the point of it, keeps its size. Standing still it
+   shows everything. */
+.frame.ghost { display: none; }
+.moves .frame.ghost { display: block; visibility: hidden; }
+.moves .scene[data-kind=dial] .step:last-child > .frame { opacity: 1; }
+.frame.drawn { background: #091512; }
+.win { --c: 1; --b: 1; --col: 23cqw; --row: 2.75cqw; --type: 1.14cqw; position: absolute; inset: 0 auto 0 0; height: 100%; aspect-ratio: 16 / 10; container-type: inline-size; overflow: hidden; color: var(--soft); text-align: left; }
+.win ul { list-style: none; margin: 0; padding: 0; }
+.win-col { position: absolute; inset: 0 auto 0 0; width: var(--col); padding: 1.5cqw 1cqw 1.1cqw; display: flex; flex-direction: column;
+  opacity: var(--c); transform: translate3d(calc((var(--c) - 1) * 60%), 0, 0); will-change: transform, opacity; }
+.win-lights { display: flex; gap: .65cqw; padding: 0 .5cqw 1.7cqw; }
+.win-lights i { width: .95cqw; height: .95cqw; border-radius: 50%; background: rgba(233, 243, 239, .16); }
+.win-tabs li, .win-tools li { display: flex; align-items: center; gap: .8cqw; height: var(--row); padding: 0 .7cqw; font-size: var(--type); line-height: 1; white-space: nowrap; border-radius: .7cqw; }
+.win-tabs i { flex: none; width: 1.25cqw; height: 1.25cqw; border-radius: .32cqw; background: var(--dot, var(--muted)); }
+.win-tabs .here { background: rgba(233, 243, 239, .08); color: var(--text); }
+.win .win-tools { position: relative; margin-top: auto; height: calc(var(--row) * 10); }
+.win-tools li { position: absolute; inset: auto 0 0; will-change: transform, opacity; }
+.win-tools li::before { content: ""; position: absolute; inset: .2cqw 0; z-index: -1; border-radius: .7cqw; background: rgba(60, 194, 168, .13); opacity: var(--new, 0); }
+.win-tools svg { flex: none; width: calc(var(--type) * 1.15); height: calc(var(--type) * 1.15); color: var(--teal); }
+.win-stage { position: absolute; inset: .8cqw; overflow: hidden; border-radius: 1.1cqw; }
+.win-bar { position: absolute; inset: 0 0 auto var(--col); height: 3.3cqw; display: flex; align-items: center; gap: 2.1cqw; padding: 0 1cqw .5cqw; font-size: calc(var(--type) * .95); line-height: 1; white-space: nowrap;
+  opacity: var(--b); transform: translate3d(0, calc((var(--b) - 1) * 100%), 0); will-change: transform, opacity; }
+.win-bar span { display: flex; align-items: center; gap: .6cqw; }
+.win-bar i { width: 1.1cqw; height: 1.1cqw; border-radius: .3cqw; background: var(--dot, var(--muted)); }
+.win-page { position: absolute; inset: 0; border-radius: 1.1cqw; background: #10211d; box-shadow: inset 0 0 0 1px var(--hair);
+  transform: translate3d(calc(var(--c) * (var(--col) - .8cqw)), calc(var(--b) * 3.3cqw), 0); will-change: transform; }
+.win-doc { position: absolute; inset: 7.5cqw 0 0; width: 44cqw; margin: 0 auto; transform: translate3d(calc(var(--c) * (var(--col) - .8cqw) / -2), 0, 0); will-change: transform; }
+.win-doc small { display: block; font-size: 1.05cqw; line-height: 1; color: var(--teal); letter-spacing: .02em; }
+.win-doc b { display: block; margin: 1.3cqw 0 2.2cqw; font: 400 3.5cqw/1.12 var(--serif); letter-spacing: -.02em; color: var(--text); text-wrap: balance; }
+.win-doc u { display: block; height: .75cqw; margin-top: 1.25cqw; border-radius: .4cqw; background: rgba(233, 243, 239, .1); width: var(--len, 100%); }
+.win-doc s { display: block; aspect-ratio: 16 / 6.4; margin: 2.6cqw 0 2.2cqw; border-radius: .9cqw;
+  background: radial-gradient(ellipse 46% 78% at 22% 118%, #0c2420 0 99%, transparent 100%), radial-gradient(ellipse 58% 70% at 74% 124%, #11322b 0 99%, transparent 100%),
+    radial-gradient(ellipse 80% 60% at 46% 130%, #17443a 0 99%, transparent 100%),
+    radial-gradient(circle at 70% 40%, #e3bd6a 0 4.2%, rgba(212, 168, 75, .28) 4.8% 13%, transparent 34%), linear-gradient(#0c2526, #1b5246); }
 
 /* Themes: the new tabs pass in a row as the page is scrolled. */
 .moves .scene[data-kind=strip] .show { align-items: stretch; }
@@ -293,6 +326,27 @@ pre { position: relative; background: var(--deep); border-radius: 12px; padding:
 .prose pre code { background: none; padding: 0; }
 pre .copy { position: absolute; top: 8px; right: 8px; height: 28px; padding: 0 12px; border-radius: 6px; font: 500 12px/28px var(--sans); color: var(--soft); background: var(--raised); }
 pre .copy:hover { color: var(--text); }
+
+/* The download, kept in reach. Once the first screen's button has gone, a
+   pill rises at the foot of the window; it steps aside while a scene is
+   held (its rail lives there) and once the downloads themselves are on
+   screen. On a phone or a tablet, where a Mac's disk image is no use, it
+   and every download button send the link on instead. */
+.pill { position: fixed; z-index: 30; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); display: flex; padding: 6px;
+  border-radius: 16px; background: rgba(9, 21, 18, .82); box-shadow: inset 0 0 0 1px var(--hair-strong), 0 24px 48px -16px rgba(0, 0, 0, .7);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+  opacity: 0; visibility: hidden; transform: translate3d(-50%, 24px, 0) scale(.96);
+  transition: opacity .35s var(--ease), transform .5s var(--ease), visibility 0s linear .5s; }
+.pill.shown { opacity: 1; visibility: visible; transform: translate3d(-50%, 0, 0); transition: opacity .35s var(--ease), transform .5s var(--ease), visibility 0s; }
+.pill > div { display: flex; align-items: center; gap: 16px; padding-right: 14px; white-space: nowrap; }
+.pill .button { height: 40px; padding: 0 16px; font-size: 15px; border-radius: 11px; }
+.pill-meta { font-size: 14px; line-height: 20px; color: var(--muted); }
+.pill-meta a { color: var(--soft); text-decoration: underline; text-decoration-color: var(--hair-strong); }
+.pill .away, html.far .pill .on-mac { display: none; }
+html.far .pill .away { display: flex; flex-direction: row-reverse; }
+html.far .pill > div { padding-right: 0; padding-left: 0; gap: 12px; }
+html.far .pill .pill-meta { padding-right: 10px; }
+html.far .pill .button { height: 44px; }
 table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 22px; }
 th { text-align: left; font-weight: 500; color: var(--muted); font-size: 14px; padding: 8px 16px 8px 0; border-bottom: 1px solid var(--hair-strong); }
 td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
@@ -338,6 +392,8 @@ td:first-child { white-space: nowrap; }
 /* ——— the feather again, down the page. One falls beside it the whole
    way, between each section's ground and what is written on it ——— */
 .fall { position: fixed; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+/* On a phone there is no margin for it to fall in, and it would cross the words. */
+@media (max-width: 720px) { .fall { display: none; } }
 section > .wrap, section > .narrow, footer { position: relative; z-index: 1; }
 .train { width: 100%; height: clamp(240px, 30vw, 400px); margin-top: 48px; pointer-events: none;
   -webkit-mask-image: linear-gradient(#000 62%, transparent 98%); mask-image: linear-gradient(#000 62%, transparent 98%); }
@@ -367,6 +423,20 @@ section.last + footer, footer { border-top: 0; }
   .moves .scene .track { padding: 0; }
   .moves .steps { --w: min(100vw - 32px, (100svh - 320px) * 1.6); }
   .rail button { font-size: 13px; }
+  /* Room for a finger: the Copy button above the code, not on it, and
+     links at least 24 pixels tall. */
+  pre[data-copy] { padding-top: 48px; }
+  footer li { margin-bottom: 0; }
+  footer li a { display: inline-block; padding: 6px 0; }
+  .hero .meta a, .fine a, .links a, .pill-meta a { display: inline-block; padding: 6px 0; margin: -6px 0; }
+  .pill { left: 12px; right: 12px; transform: translate3d(0, 24px, 0) scale(.96); }
+  .pill.shown { transform: translate3d(0, 0, 0); }
+  .pill > div { flex: 1; justify-content: space-between; }
+  html.far .pill .away .pill-meta { display: none; }
+  html.far .pill .button { flex: 1; }
+  .scene[data-kind=dial] .frame { aspect-ratio: 5 / 6; }
+  .moves .scene[data-kind=dial] .frame { aspect-ratio: auto; height: min(calc(var(--w) * 1.2), calc(100svh - 350px)); }
+  .win { --col: 31cqw; --row: 3.5cqw; --type: 1.6cqw; }
   .stat { padding: 12vh 24px 16vh; }
   .lead { font-size: 17px; line-height: 26px; }
   .builds, .tools { grid-template-columns: minmax(0, 1fr); }

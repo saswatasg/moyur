@@ -118,7 +118,7 @@
   </div>
 </section>
 
-<section class="scene" id="dial" data-scene data-kind="pan" style="--steps:{{count_dial}}" aria-labelledby="dial-title">
+<section class="scene" id="dial" data-scene data-kind="dial" style="--steps:{{count_dial}}" aria-labelledby="dial-title">
   <div class="track">
     <div class="pin">
       <header class="title">
@@ -221,3 +221,14 @@ open build/Moyur.app</code></pre>
   <canvas class="train" data-train aria-hidden="true"></canvas>
 </section>
 <canvas class="fall" data-fall aria-hidden="true"></canvas>
+<aside class="pill" data-pill aria-label="Download Moyur" hidden>
+  <div class="on-mac">
+    <a class="button" href="{{arm_dmg}}" download>{{download_icon}} Download for Mac</a>
+    <span class="pill-meta">Free · {{arm_mb}} MB · <a href="{{intel_dmg}}" download>Intel</a></span>
+  </div>
+  <div class="away">
+    <span class="pill-meta">Moyur is for the Mac</span>
+    <button class="button" type="button" data-send>{{share_icon}} Send the link to my Mac</button>
+  </div>
+  <template data-share-icon>{{share_icon}}</template>
+</aside>

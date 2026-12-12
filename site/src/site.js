@@ -1,7 +1,10 @@
 // moyur.saswatasg.com. The peacock's train on the first screen is laid
 // out here and drawn by train.js; one more falls beside the page as it is
-// scrolled; each scene holds Moyur's window still and changes it with the
-// scroll; numbers count up and rows of words cross as they come into view;
+// scrolled; a wheel or a trackpad sends the page gliding rather than
+// stepping; each scene holds Moyur's window still and changes it by as much
+// as the page has been scrolled, never at a threshold; the dial's window is
+// drawn, and its tools take their places one by one; numbers count up and
+// rows of words cross as they come into view;
 // code can be copied; the feedback form sends in
 // place. No cookies, no analytics, and nothing sent anywhere but a message
 // you send.
@@ -147,13 +150,89 @@
   function unit(t) { return Math.min(1, Math.max(0, t)); }
   function smooth(t) { t = unit(t); return t * t * (3 - 2 * t); }
 
+  // ——— The glide. A wheel or a trackpad moves the page toward where it
+  // was sent and lets it coast there, so nothing arrives in notches. Touch,
+  // the keyboard and the scroll bar are left as the browser has them, and
+  // so is anything inside the page that scrolls by itself.
+  var glide = moves && (function () {
+    var to = window.scrollY, at = to, set = to, speed = 0, going = false, before = 0;
+    function end() { return Math.max(0, root.scrollHeight - window.innerHeight); }
+    function frame(now) {
+      // Moved by something else (a key, the scroll bar, a link): let it.
+      if (Math.abs(window.scrollY - set) > 2) { going = false; speed = 0; return; }
+      var dt = before ? Math.min(0.05, (now - before) / 1000) : 1 / 60;
+      before = now;
+      // A spring with no bounce in it: the page gathers speed and sheds
+      // it, so a new push never jolts what the last one left moving.
+      var far = at - to, fade = Math.exp(-12 * dt), pull = (speed + 12 * far) * dt;
+      at = to + (far + pull) * fade;
+      speed = (speed - 12 * pull) * fade;
+      if (Math.abs(to - at) < 0.3 && Math.abs(speed) < 4) { at = to; speed = 0; going = false; }
+      window.scrollTo(0, at);
+      set = window.scrollY;
+      if (going) window.requestAnimationFrame(frame);
+    }
+    function go(y) {
+      if (!going) { at = set = window.scrollY; speed = 0; before = 0; }
+      to = Math.min(end(), Math.max(0, y));
+      if (!going) { going = true; window.requestAnimationFrame(frame); }
+    }
+    function scrolls(el, dy) {
+      for (; el && el.nodeType === 1 && el !== document.body && el !== root; el = el.parentElement) {
+        if (el.scrollHeight <= el.clientHeight + 1) continue;
+        var flow = window.getComputedStyle(el).overflowY;
+        if (flow !== 'auto' && flow !== 'scroll') continue;
+        if (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+      }
+      return false;
+    }
+    window.addEventListener('wheel', function (e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      var dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
+      if (!dy || scrolls(e.target, dy)) return;
+      e.preventDefault();
+      go((going ? to : window.scrollY) + dy);
+    }, { passive: false });
+    // A link to a place on this page glides there too.
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href*="#"]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (a.pathname !== window.location.pathname || a.host !== window.location.host || a.hash.length < 2) return;
+      var goal = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+      if (!goal) return;
+      e.preventDefault();
+      window.history.pushState(null, '', a.hash);
+      go(goal.getBoundingClientRect().top + window.scrollY - (goal.hasAttribute('data-scene') ? 0 : 80));
+    });
+    return go;
+  })();
+
   if (moves) document.querySelectorAll('[data-scene]').forEach(function (scene) {
     var track = scene.querySelector('.track'), pin = scene.querySelector('.pin');
     var title = scene.querySelector('.title'), show = scene.querySelector('.show');
-    var steps = scene.querySelectorAll('.step'), n = steps.length;
+    var kind = scene.getAttribute('data-kind') || 'fade';
+    var steps = Array.prototype.slice.call(scene.querySelectorAll('.step')), n = steps.length;
     var names = scene.querySelectorAll('.rail button');
     var strip = scene.querySelector('.strip');
-    var at = 0, primed = false, top = 0, span = 1, tall = 1, intro = 0.5, travel = 0;
+    var words = steps.map(function (el) { return [el.querySelector('h3'), el.querySelector('p')]; });
+    var frames = steps.map(function (el) { return el.querySelector('.frame'); });
+    var mask = scene.querySelector('.mask'), masked = mask && mask.querySelector('img');
+    var close = kind === 'zoom' && frames[0] && frames[0].querySelector('img');
+    // The dial's window is drawn, not pictured: its tools, by the stop
+    // each one arrives at and its turn among those that arrive with it.
+    var win = scene.querySelector('[data-dial]');
+    var tools = win ? Array.prototype.slice.call(win.querySelectorAll('[data-from]')) : [], turns = [];
+    (function () {
+      var seen = {};
+      tools.forEach(function (el) {
+        var from = +el.getAttribute('data-from');
+        turns.push({ from: from, turn: seen[from] = (seen[from] || 0), of: 1 });
+        seen[from]++;
+      });
+      turns.forEach(function (t) { t.of = seen[t.from]; });
+    })();
+    var near = -1, was = -1, primed = false, top = 0, span = 1, tall = 1, intro = 0.5, travel = 0;
     function measure() {
       tall = pin.offsetHeight;
       top = track.getBoundingClientRect().top + window.scrollY;
@@ -163,13 +242,57 @@
       intro = 0.8 * tall / span;
       if (strip) travel = Math.max(0, strip.scrollWidth - show.clientWidth);
     }
-    function step(i) {
-      if (i === at) return;
-      at = i;
-      scene.setAttribute('data-at', i);
-      scene.style.setProperty('--at', i);
-      steps.forEach(function (el, k) { el.classList.toggle('on', k === i); });
-      names.forEach(function (el, k) { if (k === i) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
+    // Where the scene stands among its steps: a whole number while a step
+    // is held, and on its way to the next over the last of its stretch.
+    function stand(q) {
+      var x = q * n, i = Math.min(n - 1, Math.floor(x)), r = x - i, turn = 0.42;
+      if (i >= n - 1) return n - 1;
+      return i + smooth((r - (1 - turn)) / turn);
+    }
+    function draw(s) {
+      if (Math.abs(s - was) < 0.0004) return;
+      was = s;
+      scene.style.setProperty('--at', s.toFixed(4));
+      var by = Math.round(s);
+      if (by !== near) {
+        near = by;
+        scene.setAttribute('data-at', by);
+        names.forEach(function (el, k) { if (k === by) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
+      }
+      for (var k = 0; k < n; k++) {
+        // A step's words leave before the next step's arrive.
+        var w = smooth(1 - Math.abs(s - k) * 2).toFixed(3), lift = 'translate3d(0,' + ((k - s) * 22).toFixed(2) + 'px,0)';
+        for (var j = 0; j < 2; j++) if (words[k][j]) { words[k][j].style.opacity = w; words[k][j].style.transform = lift; }
+        // Its picture slides in from the right as the one before leaves by
+        // the left: the two are never one on top of the other.
+        if (kind === 'fade' && frames[k]) {
+          frames[k].style.opacity = unit(2 - 2 * Math.abs(s - k)).toFixed(3);
+          frames[k].style.transform = 'translate3d(' + ((k - s) * 106).toFixed(3) + '%,0,0)';
+        }
+      }
+      if (kind === 'wipe' && mask) {
+        var over = ((1 - unit(s)) * 100.5).toFixed(3);
+        mask.style.transform = 'translate3d(-' + over + '%,0,0)';
+        masked.style.transform = 'translate3d(' + over + '%,0,0)';
+        mask.style.setProperty('--edge', Math.min(1, s * 30, (1 - s) * 30).toFixed(3));
+      }
+      if (close) {
+        close.style.transform = 'scale(' + (1 + 1.15 * smooth(s / 0.72)).toFixed(4) + ')';
+        if (frames[1]) frames[1].style.opacity = smooth((s - 0.6) / 0.4).toFixed(3);
+      }
+      if (win) {
+        win.style.setProperty('--c', smooth(s).toFixed(4));
+        win.style.setProperty('--b', smooth(s - 3).toFixed(4));
+        // Each tool takes its place from below, and those above it make room.
+        for (var t = tools.length - 1, under = 0; t >= 0; t--) {
+          var it = turns[t], v = smooth((unit(s - it.from + 1) - it.turn * 0.5 / it.of) / 0.5);
+          tools[t].style.opacity = v.toFixed(3);
+          // The ones that came at this stop are lit until the next.
+          tools[t].style.setProperty('--new', (v * unit(1 - (s - it.from))).toFixed(3));
+          tools[t].style.transform = 'translate3d(' + ((v - 1) * 14).toFixed(2) + '%,' + (-under * 100).toFixed(2) + '%,0)';
+          under += v;
+        }
+      }
     }
     function run(y) {
       // Its pictures are fetched before it is reached, so no step waits.
@@ -179,18 +302,20 @@
       }
       if (y < top - tall || y > top + span + tall) return;
       var p = unit((y - top) / span), a = unit(p / intro), q = unit((p - intro) / (1 - intro)), up = smooth(a);
-      title.style.opacity = (1 - unit(a * 2.6)).toFixed(3);
+      title.style.opacity = (1 - smooth(a * 2.6)).toFixed(3);
       title.style.transform = 'translate3d(0,' + (-a * 96).toFixed(1) + 'px,0)';
       title.style.visibility = a > 0.4 ? 'hidden' : 'visible';
-      show.style.opacity = unit((a - 0.3) / 0.4).toFixed(3);
+      show.style.opacity = smooth((a - 0.3) / 0.45).toFixed(3);
       show.style.transform = 'translate3d(0,' + ((1 - up) * 46).toFixed(2) + 'vh,0) scale(' + (0.9 + 0.1 * up).toFixed(4) + ')';
       show.style.visibility = a < 0.3 ? 'hidden' : 'visible';
       if (strip) strip.style.transform = 'translate3d(' + (-q * travel).toFixed(1) + 'px,0,0)';
-      else step(Math.min(n - 1, Math.floor(q * n)));
+      else draw(stand(q));
     }
     names.forEach(function (el, k) {
       el.addEventListener('click', function () {
-        window.scrollTo({ top: Math.round(top + (intro + (k + 0.5) / n * (1 - intro)) * span), behavior: 'smooth' });
+        // The middle of the stretch where that step is held.
+        var y = Math.round(top + (intro + (k + 0.29) / n * (1 - intro)) * span);
+        if (glide) glide(y); else window.scrollTo(0, y);
       });
     });
     parts.push({ measure: measure, run: run });
@@ -226,11 +351,24 @@
     parts.push({ measure: measure, run: run });
   });
 
+  // Everything above follows the scroll a moment behind it and comes to
+  // rest with it, so a jump in the scroll is never a jump on the page.
   if (parts.length) (function () {
-    var waiting = false, settled = 0;
-    function tick() { waiting = false; var y = window.scrollY; parts.forEach(function (part) { part.run(y); }); }
-    function ask() { if (!waiting) { waiting = true; window.requestAnimationFrame(tick); } }
-    function measure() { H = window.innerHeight; parts.forEach(function (part) { part.measure(); }); tick(); }
+    var live = false, settled = 0, eased = window.scrollY, before = 0;
+    function tick(now) {
+      var y = window.scrollY, dt = before ? Math.min(0.05, (now - before) / 1000) : 1 / 60;
+      before = now;
+      eased += (y - eased) * (1 - Math.exp(-dt / 0.07));
+      if (Math.abs(y - eased) < 0.25) { eased = y; live = false; before = 0; }
+      parts.forEach(function (part) { part.run(eased); });
+      if (live) window.requestAnimationFrame(tick);
+    }
+    function ask() { if (!live) { live = true; window.requestAnimationFrame(tick); } }
+    function measure() {
+      H = window.innerHeight;
+      eased = window.scrollY;
+      parts.forEach(function (part) { part.measure(); part.run(eased); });
+    }
     window.addEventListener('scroll', ask, { passive: true });
     window.addEventListener('resize', function () { window.clearTimeout(settled); settled = window.setTimeout(measure, 120); });
     window.addEventListener('load', measure);
@@ -377,6 +515,79 @@
       settled = window.setTimeout(function () { if (opened) { size(); draw(60); } }, 150);
     });
   });
+
+  // ——— The download, kept in reach. A phone or a tablet can't open a
+  // Mac's disk image, so there every download button sends the link on
+  // through the device's own share sheet (or copies it), for the Mac.
+  var far = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var pill = document.querySelector('[data-pill]');
+  if (far) root.classList.add('far');
+  function send(el) {
+    var url = window.location.origin + '/#download';
+    function said(words) {
+      var label = el.lastChild, was = label && label.nodeValue;
+      if (!label || label.nodeType !== 3) return;
+      label.nodeValue = ' ' + words;
+      setTimeout(function () { label.nodeValue = was; }, 2200);
+    }
+    if (navigator.share) {
+      navigator.share({ title: 'Moyur', text: 'Moyur, a calm browser for the Mac. Open this on your Mac to download it.', url: url }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () { said('Link copied: open it on your Mac'); }, function () { said(url); });
+    } else said(url);
+  }
+  if (far) {
+    var shareIcon = pill && pill.querySelector('template[data-share-icon]');
+    document.querySelectorAll('a[href$=".dmg"]').forEach(function (a) {
+      a.removeAttribute('download');
+      a.setAttribute('href', '/#download');
+      if (a.classList.contains('button') && shareIcon) {
+        a.textContent = '';
+        a.appendChild(shareIcon.content.cloneNode(true));
+        a.appendChild(document.createTextNode(' Send the link to my Mac'));
+      }
+      a.addEventListener('click', function (e) { e.preventDefault(); send(a); });
+    });
+  }
+  if (pill) (function () {
+    var button = pill.querySelector('[data-send]');
+    if (button) button.addEventListener('click', function () { send(button); });
+    pill.hidden = false;
+    var hero = document.querySelector('.hero'), goal = document.getElementById('download');
+    var tracks = moves ? Array.prototype.slice.call(document.querySelectorAll('[data-scene] .track')) : [];
+    var open = [], shown = false, waiting = false;
+    function measure() {
+      var H = window.innerHeight;
+      var after = hero ? hero.getBoundingClientRect().bottom + window.scrollY - H * 0.6 : H;
+      var before = goal ? goal.getBoundingClientRect().top + window.scrollY - H * 0.85 : Infinity;
+      // While a scene is held its rail is at the foot of the window: the
+      // pill keeps out of the way from just before until the rail has gone.
+      var held = tracks.map(function (t) {
+        var top = t.getBoundingClientRect().top + window.scrollY;
+        return [top - H * 0.25, top + t.offsetHeight - H + 160];
+      }).sort(function (x, y) { return x[0] - y[0]; });
+      // The stretches where it may show, less any too short to be worth
+      // rising for: it would only blink.
+      open = [];
+      var from = after;
+      held.concat([[before, Infinity]]).forEach(function (h) {
+        if (h[0] - from > H * 0.8) open.push([from, Math.min(h[0], before)]);
+        from = Math.max(from, h[1]);
+      });
+      check();
+    }
+    function check() {
+      waiting = false;
+      var y = window.scrollY, show = false;
+      for (var k = 0; k < open.length; k++) if (y > open[k][0] && y < open[k][1]) show = true;
+      if (show !== shown) { shown = show; pill.classList.toggle('shown', show); }
+    }
+    window.addEventListener('scroll', function () { if (!waiting) { waiting = true; window.requestAnimationFrame(check); } }, { passive: true });
+    window.addEventListener('resize', measure);
+    window.addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    measure();
+  })();
 
   document.querySelectorAll('pre[data-copy]').forEach(function (pre) {
     var button = document.createElement('button');
