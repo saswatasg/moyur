@@ -3,7 +3,7 @@
     <canvas aria-hidden="true"></canvas>
     <div class="copy">
       <h1 id="hero-title">{{hero_title}}</h1>
-      <p class="lede">Moyur keeps your tabs in a quiet column, blocks ads, answers cookie banners with “only necessary”, and lets coding agents browse beside you, asking before they press.</p>
+      <p class="lede">A free Mac browser that keeps your tabs in a column you can read, stops ads and cookie banners before they load, and lets your coding agents browse beside you, asking before they press.</p>
       <div class="actions">
         <a class="button" href="{{arm_dmg}}" download>{{download_icon}} Download for Mac</a>
         <a class="button quiet" href="https://github.com/saswatasg/moyur">{{github_icon}} Read the source</a>
@@ -11,242 +11,195 @@
       <p class="meta">Moyur {{version}} · free and open source · macOS 14 or later · Apple Silicon, or the <a href="{{intel_dmg}}" download>Intel build</a></p>
     </div>
     <figure class="window">
-      <div class="frame"><img src="/assets/img/night.webp" width="2000" height="1250" fetchpriority="high" alt="Moyur’s window at night: a column of six tabs on the left with its tools at the foot, and Wikipedia’s article on the Indian peafowl filling the rest."></div>
+      <div class="frame"><img src="/assets/img/night.webp" width="2000" height="1250" fetchpriority="high" alt="A new tab in Moyur at night, in the Mor pankh theme: peacock feathers behind a greeting, an address field, four sites and today’s to-dos, with the tabs in a column on the left."></div>
     </figure>
-    <p class="said">This is Moyur. Tabs in a column, the page given the rest.</p>
+    <p class="said">Every new tab opens on today: your sites, your to-dos, and what was blocked this week.</p>
   </div>
 </section>
 
-<section class="proof" aria-label="Moyur in numbers">
-  <div class="wrap">
-    <div class="numbers">
-      <div class="rise"><p class="n"><b data-count="88">88</b>%</p><p>fewer tokens when an agent opens a page, against Chrome. <a href="#measured">How it was measured</a></p></div>
-      <div class="rise"><p class="n"><b data-count="{{arm_mb}}">{{arm_mb}}</b> MB</p><p>to download, and it updates itself from then on</p></div>
-      <div class="rise"><p class="n"><b data-count="33">33</b></p><p>languages, twelve of them Indian, each in its own script</p></div>
-      <div class="rise"><p class="n"><b data-count="0">0</b></p><p>accounts, trackers or analytics inside the app</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="film" id="tour" aria-labelledby="tour-title">
-  <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">The window</p>
-      <h2 id="tour-title">One window, and it gets out of your way</h2>
-      <p class="lead">Keep scrolling and watch it change. Every picture is Moyur itself, on a real site.</p>
-    </div>
-    <div class="story" data-story>
-      <figure class="view">
-        <div class="shot">
-          <div class="stack">
-            {{story_first}}
-            <img width="1600" height="1000" alt="">
-          </div>
-          <div class="marks" aria-hidden="true">
-{{story_marks}}
-          </div>
-          <button class="fold" type="button" data-fold data-step="{{story_fold}}" aria-pressed="false" disabled>
-            <span class="lip">{{down_icon}}</span>
-            <span class="says"><span data-for="hidden" class="on">Tabs come back here</span><span data-for="shown">Hide the tabs again</span></span>
-          </button>
-        </div>
-        <p class="sr" aria-live="polite" data-live></p>
-      </figure>
-      <ol class="steps">
-{{story_steps}}
-      </ol>
-      <script type="application/json">{{story_data}}</script>
-    </div>
-  </div>
-</section>
-
-<section id="shield" aria-labelledby="shield-title">
-  <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">Private by default</p>
-      <h2 id="shield-title">Ads and trackers are stopped before they load</h2>
-      <p class="lead">Nothing to install and nothing to switch on. Moyur checks each thing a page asks for against its list, and what’s on the list is never fetched.</p>
-    </div>
-    <ol class="how rise" aria-label="How Moyur blocks an ad">
-      <li><b>A page asks for an advert</b><span>or a tracker, from another company’s server</span></li>
-      <li aria-hidden="true">{{right_icon}}</li>
-      <li><b>Moyur checks its list</b><span>its own, with EasyList and EasyPrivacy</span></li>
-      <li aria-hidden="true">{{right_icon}}</li>
-      <li class="done"><b>It’s never fetched</b><span>so the page is lighter, and nobody is told you came</span></li>
-    </ol>
-    <div class="guard">
-      <div class="tolls rise" id="blocked">
-        <h3>What three home pages asked for</h3>
-        <dl>
-          <div><dt>weather.com<b>66% fewer</b></dt><dd><span style="--w:100%"><i></i>276 as sent</span><span class="kept" style="--w:34.4%"><i></i>95 in Moyur</span></dd></div>
-          <div><dt>hindustantimes.com<b>over 61% fewer</b></dt><dd><span style="--w:90.6%"><i></i>250 or more as sent</span><span class="kept" style="--w:34.8%"><i></i>96 in Moyur</span></dd></div>
-          <div><dt>theguardian.com<b>37% fewer</b></dt><dd><span style="--w:59.4%"><i></i>164 as sent</span><span class="kept" style="--w:37.3%"><i></i>103 in Moyur</span></dd></div>
-        </dl>
-        <p class="fine">Requests each page made in about its first ten seconds, counted by the page itself in December 2026. Hindustan Times’ own count stops at 250.</p>
-      </div>
-      <ul class="kept-list">
-        <li class="rise">{{ban_icon}}<div><h3>Ads and trackers, blocked</h3><p>Compiled into WebKit’s own rules, so pages aren’t slowed. Pause it for a site, for this visit or always.</p></div></li>
-        <li class="rise">{{cookie_icon}}<div><h3>Cookie banners, answered</h3><p>Always “only necessary”. Moyur never says yes for you, and a banner with no way to say no is hidden.</p></div></li>
-        <li class="rise">{{vpn_icon}}<div><h3>A VPN of your own</h3><p>Bring a WireGuard file from Proton VPN, Mullvad, IVPN or your own server. If it drops, nothing goes out without it.</p></div></li>
-        <li class="rise">{{mac_icon}}<div><h3>Nothing leaves your Mac</h3><p>No account and nothing measured. History and passwords stay here, and sync goes only to your own iCloud.</p></div></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="deep" id="agents" aria-labelledby="agents-title">
-  <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">For coding agents</p>
-      <h2 id="agents-title">Agents browse beside you, and ask before they press</h2>
-      <p class="lead">Claude Code, Codex, Claude and Cursor work in tabs and sign-ins of their own while you read. A press that could pay, send, post or delete waits for you.</p>
-    </div>
-    <div class="session rise">
-      <div class="term" data-play>
-        <div class="bar"><i></i><i></i><i></i><span>Claude Code</span></div>
-<pre aria-label="An agent's session"><span class="l me">❯ Give ₹500 to Wikipedia from me</span><span class="l"> </span><span class="l"><i>moyur · open</i>  donate.wikimedia.org</span><span class="l">p1 · Make your donation now</span><span class="l">  radio "₹500" · selected</span><span class="l">  e14  button "Donate by credit/debit card"</span><span class="l"><i>moyur · act</i>  click e14</span><span class="l wait">⏸ click "Donate by credit/debit card" · waiting for the person</span><span class="either"><span class="l ok" data-if="yes">✓ click e14 · allowed, this once</span><span class="l no" data-if="no">✕ click e14 · the person said no</span></span></pre>
-        <div class="answer">
-          <p class="says" data-said><span data-for="first" class="on">Moyur asks in its own window, as in the picture. Answer it here to see what the agent hears.</span><span data-for="yes">Allowed, this once. The press goes through, and the next one that could pay asks again.</span><span data-for="no">Refused. Nothing was pressed, and the agent is told you said no.</span></p>
-          <p class="sr" role="status" aria-live="polite" data-live></p>
-          <div>
-            <button class="button small" type="button" data-answer="yes">Allow</button>
-            <button class="button small quiet" type="button" data-answer="no">Don’t</button>
-            <button class="button small again" type="button" data-again>Play again</button>
-          </div>
-        </div>
-      </div>
-      <figure class="shot zoom">
-        <img src="/assets/img/ask.webp" width="2000" height="1250" loading="lazy" alt="Moyur’s window while an agent works: Claude Code has a group of its own in the tab column with Wikimedia’s donation page in it, and across the foot of your own page a card reads: “Claude Code” wants to press “Donate by credit/debit card”. On donate.wikimedia.org. It could pay, so it waits for you. Its buttons are Don’t and Allow.">
-      </figure>
-    </div>
-    <div class="measure rise" id="measured">
-      <div class="text">
-        <h3>What one page costs an agent</h3>
-        <p>Tokens to show an agent a page it has just opened: the median of 25 test pages, among them a news article, a shop, forms, tables and a long encyclopedia article, counted with one tokenizer.</p>
-        <p class="fine">Chrome 158, read through Playwright 1.62’s accessibility snapshot, the format Playwright MCP hands a model, here without its refs. Moyur’s first look folds menus and long lists until the agent asks for them. Measured in December 2026.</p>
-      </div>
-      <dl class="chart">
-        <div style="--w:100%"><dt>Chrome, Playwright’s snapshot</dt><dd><i></i><b>1,471</b></dd></div>
-        <div style="--w:45.3%"><dt>Moyur, the whole page</dt><dd><i></i><b>667</b></dd></div>
-        <div class="best" style="--w:12.2%"><dt>Moyur, a first look</dt><dd><i></i><b>179</b></dd></div>
-      </dl>
-    </div>
-    <div class="facts">
-      <div class="rise"><h3>Never your passwords</h3><p>Passwords, cards and one-time codes are never typed by an agent or shown to one. It hands you the step and waits.</p></div>
-      <div class="rise"><h3>Tabs of their own</h3><p>Each agent gets a group in the column, in its own colour, with sign-ins kept apart from yours.</p></div>
-      <div class="rise"><h3>Every step kept</h3><p>Each session’s steps are kept for 7 days with secrets masked. Pause all and Disconnect all are one button.</p></div>
-      <div class="rise"><h3>Connected in a click</h3><p>Settings › Agents adds Moyur to your agent’s tools. <a href="/agents">How to connect an agent</a></p></div>
-    </div>
-  </div>
-</section>
-
-<section class="tinted" id="themes" aria-labelledby="themes-title">
-  <div class="wrap">
-    <div class="looks" data-picker>
-      <div class="text rise">
-        <p class="kicker">Yours</p>
-        <h2 id="themes-title">{{theme_count}} themes, or four colours of your own</h2>
-        <p class="lead">Press one to see the window wear it.</p>
-        <div class="swatches" role="group" aria-label="Theme" data-group>
-{{theme_chips}}
-        </div>
-      </div>
-      <figure class="rise">
-        <div class="shot">
-          <div class="stack">
-            <img class="on" src="/assets/img/sample-moyur.webp" width="1040" height="650" loading="lazy" alt="Moyur’s window in the Mor pankh theme.">
-            <img alt="" width="1040" height="650">
-          </div>
-        </div>
-        <figcaption class="says" data-said>
-{{theme_notes}}
-        </figcaption>
-        <p class="sr" aria-live="polite" data-live></p>
-      </figure>
-      <script type="application/json">{{theme_samples}}</script>
-    </div>
-    <div class="tongues rise" lang="mul" aria-label="Some of Moyur's 33 languages">
-      <span lang="hi">हिन्दी<small>Hindi</small></span>
-      <span lang="bn" class="bn">বাংলা<small>Bengali</small></span>
-      <span lang="mr">मराठी<small>Marathi</small></span>
-      <span lang="te">తెలుగు<small>Telugu</small></span>
-      <span lang="ta">தமிழ்<small>Tamil</small></span>
-      <span lang="gu">ગુજરાતી<small>Gujarati</small></span>
-      <span lang="ur" dir="rtl">اردو<small>Urdu</small></span>
-      <span lang="kn">ಕನ್ನಡ<small>Kannada</small></span>
-      <span lang="or">ଓଡ଼ିଆ<small>Odia</small></span>
-      <span lang="ml">മലയാളം<small>Malayalam</small></span>
-      <span lang="pa">ਪੰਜਾਬੀ<small>Punjabi</small></span>
-      <span lang="as" class="bn">অসমীয়া<small>Assamese</small></span>
-      <span class="more">and 21 more: Moyur speaks 33 languages, each named in its own script</span>
-    </div>
-  </div>
-</section>
-
-<section class="belt" id="features" aria-labelledby="belt-title">
-  <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">Every day</p>
-      <h2 id="belt-title">Small tools that stay out of the way</h2>
-    </div>
-    <button class="button small quiet hold" type="button" data-hold aria-pressed="false">Pause</button>
-  </div>
-  <div class="rails" data-rails>
-    <div class="rail"><ul class="track">
-{{cards_a}}
-    </ul></div>
-    <div class="rail back"><ul class="track">
-{{cards_b}}
-    </ul></div>
-  </div>
-</section>
-
-<section class="source" id="source" aria-labelledby="source-title">
-  <div class="wrap split">
-    <div class="text rise">
-      <p class="kicker">Open source</p>
-      <h2 id="source-title">Every line that runs on your Mac is yours to read</h2>
-      <p class="lead">Moyur is MIT licensed. The whole browser is on GitHub: read it, build it yourself, change it, or check that it does what this page says.</p>
-      <div class="actions">
-        <a class="button" href="https://github.com/saswatasg/moyur">{{github_icon}} View on GitHub</a>
-        <a class="button quiet" href="/credits">{{licence_icon}} Credits and licences</a>
+<section class="scene" id="tour" data-scene style="--steps:{{count_tabs}}" aria-labelledby="tabs-title">
+  <div class="track">
+    <div class="pin">
+      <header class="title">
+        <p class="label"><span>1</span>Tabs</p>
+        <h2 id="tabs-title">Tabs you can read, where you want them</h2>
+        <p class="lede">A column with every name, a strip of icons, or the row you know. <kbd>⇧⌘S</kbd> moves them, <kbd>⌘S</kbd> hides them.</p>
+      </header>
+      <div class="show">
+        <ol class="steps">
+{{steps_tabs}}
+        </ol>
+        <nav class="rail" aria-label="How the tabs sit">
+{{rail_tabs}}
+        </nav>
       </div>
     </div>
-    <div class="rise">
-      <div class="term">
-        <div class="bar"><i></i><i></i><i></i><span>Build it yourself</span></div>
-<pre data-copy><code>git clone https://github.com/saswatasg/moyur
+  </div>
+</section>
+
+<section class="scene" id="quiet" data-scene data-kind="wipe" style="--steps:{{count_quiet}}" aria-labelledby="quiet-title">
+  <div class="track">
+    <div class="pin">
+      <header class="title">
+        <p class="label"><span>2</span>A quieter web</p>
+        <h2 id="quiet-title">Ads and trackers never load</h2>
+        <p class="lede">Nothing to install and nothing to switch on. Cookie banners are answered “only necessary”, and the ones that offer no “no” are hidden.</p>
+      </header>
+      <div class="show">
+        <ol class="steps">
+{{steps_quiet}}
+        </ol>
+        <nav class="rail" aria-label="Blocking">
+{{rail_quiet}}
+        </nav>
+      </div>
+    </div>
+  </div>
+  <div class="stat" data-stat>
+    <p class="num"><b data-count="66" style="--d:2">66</b>%</p>
+    <p class="what">fewer requests on weather.com’s home page</p>
+    <dl class="bars">
+      <div style="--share:1"><dt>As the site sends it</dt><dd>276 requests</dd></div>
+      <div class="ours" style="--share:.344"><dt>In Moyur</dt><dd>95 requests</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="scene" id="agents" data-scene data-kind="zoom" style="--steps:{{count_agents}}" aria-labelledby="agents-title">
+  <div class="track">
+    <div class="pin">
+      <header class="title">
+        <p class="label"><span>3</span>Your agents</p>
+        <h2 id="agents-title">Your coding agents browse beside you</h2>
+        <p class="lede">Claude Code, Codex, Claude and Cursor work in Moyur while you read, and passwords never reach them.</p>
+      </header>
+      <div class="show">
+        <ol class="steps">
+{{steps_agents}}
+        </ol>
+        <nav class="rail" aria-label="What an agent does">
+{{rail_agents}}
+        </nav>
+      </div>
+    </div>
+  </div>
+  <div class="stat" data-stat>
+    <p class="num"><b data-count="88" style="--d:2">88</b>%</p>
+    <p class="what">fewer tokens than Chrome to show an agent a page</p>
+    <dl class="bars">
+      <div style="--share:1"><dt>Chrome, through Playwright</dt><dd>1,471 tokens</dd></div>
+      <div class="ours" style="--share:.122"><dt>Moyur</dt><dd>179 tokens</dd></div>
+    </dl>
+    <p class="fine">The median first look at 25 pages, counted with one tokenizer. <a href="/agents">How to connect an agent</a></p>
+  </div>
+</section>
+
+<section class="scene" id="themes" data-scene data-kind="strip" aria-labelledby="themes-title">
+  <div class="track">
+    <div class="pin">
+      <header class="title">
+        <p class="label"><span>4</span>Yours</p>
+        <h2 id="themes-title">New tabs drawn from Indian art</h2>
+        <p class="lede">Twenty themes, sixteen with art drawn for Moyur. Here they are, one after another.</p>
+      </header>
+      <div class="show">
+        <ol class="strip">
+{{strip}}
+        </ol>
+      </div>
+    </div>
+  </div>
+  <div class="stat" data-stat>
+    <p class="num"><b data-count="{{language_count}}" style="--d:2">{{language_count}}</b></p>
+    <p class="what">languages, twelve of them Indian, each in its own script</p>
+  </div>
+  <div class="drift" data-drift aria-label="The languages Moyur speaks">
+{{tongues}}
+  </div>
+</section>
+
+<section class="scene" id="dial" data-scene data-kind="pan" style="--steps:{{count_dial}}" aria-labelledby="dial-title">
+  <div class="track">
+    <div class="pin">
+      <header class="title">
+        <p class="label"><span>5</span>Lean to loaded</p>
+        <h2 id="dial-title">From just the page to everything, on one dial</h2>
+        <p class="lede">Start lean. Turn it up when you want more.</p>
+      </header>
+      <div class="show">
+        <ol class="steps">
+{{steps_dial}}
+        </ol>
+        <nav class="rail" aria-label="The dial">
+{{rail_dial}}
+        </nav>
+      </div>
+    </div>
+  </div>
+  <div class="stat" data-stat>
+    <p class="num"><b data-count="{{arm_mb}}" style="--d:2">{{arm_mb}}</b> MB</p>
+    <p class="what">to download, with every tool already inside</p>
+  </div>
+</section>
+
+<section class="plain" id="more" aria-labelledby="more-title">
+  <div class="wrap">
+    <header class="title rise">
+      <p class="label">And the rest</p>
+      <h2 id="more-title">Small tools, there when you want them</h2>
+    </header>
+    <ul class="tools rise">
+{{tools}}
+    </ul>
+  </div>
+</section>
+
+<section class="plain" id="switching" aria-labelledby="switching-title">
+  <div class="wrap">
+    <header class="title rise">
+      <p class="label">Switching</p>
+      <h2 id="switching-title">Bring your things from the browser you use now</h2>
+      <p class="lede">Passwords, bookmarks, history, open tabs and extensions. Arc’s and Zen’s spaces come across as spaces, and you can leave out any single item.</p>
+    </header>
+  </div>
+  <div class="drift names" data-drift aria-label="The browsers Moyur brings things from">
+    <p>{{browsers}}</p>
+  </div>
+</section>
+
+<section class="plain" id="source" aria-labelledby="source-title">
+  <div class="wrap">
+    <header class="title rise">
+      <p class="label">Trust</p>
+      <h2 id="source-title">Nothing to sign up for, and nothing measured</h2>
+      <p class="lede">History and passwords stay on your Mac, sync goes only to your own iCloud, and the whole browser is open source.</p>
+    </header>
+    <dl class="ledger rise">
+      <div><dt>Account</dt><dd>None</dd></div>
+      <div><dt>Analytics</dt><dd>None</dd></div>
+      <div><dt>Price</dt><dd>Free</dd></div>
+      <div><dt>Engine</dt><dd>WebKit, as in Safari</dd></div>
+      <div><dt>Signed</dt><dd>Notarised by Apple</dd></div>
+      <div><dt>Licence</dt><dd>MIT</dd></div>
+    </dl>
+    <div class="build-it rise">
+      <p class="label">Build it yourself</p>
+      <pre data-copy><code>git clone https://github.com/saswatasg/moyur
 cd moyur
 ./build.sh
 open build/Moyur.app</code></pre>
-      </div>
-      <p class="needs built">Needs Xcode 26, Go and Node.js. The steps are in the README.</p>
-      <dl class="ledger">
-        <div><dt>Licence</dt><dd>MIT</dd></div>
-        <div><dt>Lines of Swift</dt><dd>{{swift_lines}}</dd></div>
-        <div><dt>Unit tests</dt><dd>{{unit_tests}}</dd></div>
-        <div><dt>Trackers in the app</dt><dd>0</dd></div>
-      </dl>
+      <p class="fine">Needs Xcode 26, Go and Node.js. {{unit_tests}} unit tests come with it.</p>
+      <p class="links"><a href="https://github.com/saswatasg/moyur">The source on GitHub</a><a href="/credits">Credits and licences</a></p>
     </div>
   </div>
 </section>
 
-<section class="tight" aria-labelledby="stages-title">
+<section class="plain" id="questions" aria-labelledby="questions-title">
   <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">How it got here</p>
-      <h2 id="stages-title">{{release_count}} releases so far</h2>
-      <p class="lead">Each one is in the <a href="/releases">release notes</a>: what it brought, in Moyur’s own words, and how it was built.</p>
-    </div>
-    <nav class="stages rise" aria-label="Releases">
-{{stages}}
-    </nav>
-  </div>
-</section>
-
-<section class="tight" id="questions" aria-labelledby="faq-title">
-  <div class="narrow">
-    <h2 id="faq-title" class="rise">Questions</h2>
+    <header class="title rise">
+      <p class="label">Questions</p>
+      <h2 id="questions-title">Before you download</h2>
+    </header>
     <div class="faq rise">
 {{faq}}
     </div>
@@ -255,17 +208,15 @@ open build/Moyur.app</code></pre>
 
 <section class="last" id="download" aria-labelledby="download-title">
   <div class="wrap">
-    <div class="head rise">
-      <p class="kicker">Download</p>
-      <h2 id="download-title">Moyur {{version}}, free</h2>
-      <p class="lead">Open the disk image and drag Moyur to Applications. From then on it updates itself, and the new version is the one that opens next time.</p>
-    </div>
+    <header class="title rise">
+      <h2 id="download-title">Ready for a calmer web?</h2>
+      <p class="lede">Moyur {{version}} is free. Open the disk image and drag Moyur to Applications; from then on it updates itself.</p>
+    </header>
     <div class="builds rise">
 {{downloads}}
     </div>
     {{pay_nudge}}
-    <p class="needs">Needs macOS 14 Sonoma or later. Not sure which Mac you have? Apple menu › About This Mac: “Chip” means Apple Silicon, “Processor” means Intel.</p>
-    <p class="needs">A mobile version is coming soon.</p>
+    <p class="needs">Needs macOS 14 Sonoma or later. Not sure which Mac you have? Apple menu › About This Mac: “Chip” means Apple Silicon, “Processor” means Intel. A mobile version is coming soon.</p>
   </div>
   <canvas class="train" data-train aria-hidden="true"></canvas>
 </section>

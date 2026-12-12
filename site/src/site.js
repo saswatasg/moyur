@@ -1,7 +1,8 @@
 // moyur.saswatasg.com. The peacock's train on the first screen is laid
-// out here and drawn by train.js; one more falls beside the page as it is scrolled, and the
-// window's story follows the scroll; the agent's session plays once when it
-// comes into view and then waits for a press; code can be copied; the feedback form sends in
+// out here and drawn by train.js; one more falls beside the page as it is
+// scrolled; each scene holds Moyur's window still and changes it with the
+// scroll; numbers count up and rows of words cross as they come into view;
+// code can be copied; the feedback form sends in
 // place. No cookies, no analytics, and nothing sent anywhere but a message
 // you send.
 (function () {
@@ -134,220 +135,108 @@
     size(); scrolled(); ask();
   })();
 
-  // ——— An agent's session, a line at a time, up to the press that waits.
-  // Allow and Don't answer it as Moyur's own card would.
-  document.querySelectorAll('.session').forEach(function (box) {
-    var lines = box.querySelectorAll('pre .l'), zoom = box.querySelector('.zoom');
-    var notes = box.querySelectorAll('[data-said] [data-for]'), live = box.querySelector('[data-live]');
-    var answers = box.querySelectorAll('[data-answer]'), again = box.querySelector('[data-again]');
-    var waits = [0, 500, 700, 300, 200, 200, 700, 800], timers = [];
-    // What is said under the session, and the line each answer adds, lie
-    // in places kept for them: an answer never changes the page's length.
-    function say(which) {
-      notes.forEach(function (n) {
-        var on = n.getAttribute('data-for') === which;
-        n.classList.toggle('on', on);
-        if (on && which !== 'first') live.textContent = n.textContent;
-      });
+  // ——— The scenes. Each holds Moyur's window still while its track is
+  // scrolled: the headline lifts away, the window comes up, and each
+  // stretch of the track is a step (a layout, a stop on the dial), named on
+  // the rail under the window. The themes pass in a row the same way.
+  // Nothing here needs a press, though the rail's names take you to a step.
+  // Where motion is unwelcome the steps stand one under another instead.
+  var moves = !still && window.CSS && CSS.supports && CSS.supports('position', 'sticky') && CSS.supports('height', '1svh');
+  if (moves) root.classList.add('moves');
+  var parts = [], H = window.innerHeight;
+  function unit(t) { return Math.min(1, Math.max(0, t)); }
+  function smooth(t) { t = unit(t); return t * t * (3 - 2 * t); }
+
+  if (moves) document.querySelectorAll('[data-scene]').forEach(function (scene) {
+    var track = scene.querySelector('.track'), pin = scene.querySelector('.pin');
+    var title = scene.querySelector('.title'), show = scene.querySelector('.show');
+    var steps = scene.querySelectorAll('.step'), n = steps.length;
+    var names = scene.querySelectorAll('.rail button');
+    var strip = scene.querySelector('.strip');
+    var at = 0, primed = false, top = 0, span = 1, tall = 1, intro = 0.5, travel = 0;
+    function measure() {
+      tall = pin.offsetHeight;
+      top = track.getBoundingClientRect().top + window.scrollY;
+      span = Math.max(1, track.offsetHeight - tall);
+      // The share of the track the headline takes: 0.8 of a screen, as the
+      // stylesheet sizes it.
+      intro = 0.8 * tall / span;
+      if (strip) travel = Math.max(0, strip.scrollWidth - show.clientWidth);
     }
-    function play() {
-      timers.forEach(window.clearTimeout); timers = [];
-      zoom.classList.remove('in');
-      say('first');
-      answers.forEach(function (b) { b.disabled = true; });
-      again.classList.add('off'); again.disabled = true;
-      var at = 0, n = 0;
-      lines.forEach(function (line) {
-        line.classList.remove('on');
-        if (line.hasAttribute('data-if')) return;
-        at += still ? 0 : (waits[n] || 300); n++;
-        var last = line.classList.contains('wait');
-        timers.push(window.setTimeout(function () {
-          line.classList.add('on');
-          if (last) { zoom.classList.add('in'); answers.forEach(function (b) { b.disabled = false; }); }
-        }, at));
-      });
+    function step(i) {
+      if (i === at) return;
+      at = i;
+      scene.setAttribute('data-at', i);
+      scene.style.setProperty('--at', i);
+      steps.forEach(function (el, k) { el.classList.toggle('on', k === i); });
+      names.forEach(function (el, k) { if (k === i) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
     }
-    answers.forEach(function (b) {
-      b.addEventListener('click', function () {
-        var which = b.getAttribute('data-answer');
-        lines.forEach(function (line) {
-          if (line.getAttribute('data-if') === which) line.classList.add('on');
-        });
-        say(which);
-        answers.forEach(function (x) { x.disabled = true; });
-        again.classList.remove('off'); again.disabled = false;
-        zoom.classList.remove('in');
+    function run(y) {
+      // Its pictures are fetched before it is reached, so no step waits.
+      if (!primed && y > top - 3 * tall) {
+        primed = true;
+        scene.querySelectorAll('img[loading=lazy]').forEach(function (img) { img.loading = 'eager'; });
+      }
+      if (y < top - tall || y > top + span + tall) return;
+      var p = unit((y - top) / span), a = unit(p / intro), q = unit((p - intro) / (1 - intro)), up = smooth(a);
+      title.style.opacity = (1 - unit(a * 2.6)).toFixed(3);
+      title.style.transform = 'translate3d(0,' + (-a * 96).toFixed(1) + 'px,0)';
+      title.style.visibility = a > 0.4 ? 'hidden' : 'visible';
+      show.style.opacity = unit((a - 0.3) / 0.4).toFixed(3);
+      show.style.transform = 'translate3d(0,' + ((1 - up) * 46).toFixed(2) + 'vh,0) scale(' + (0.9 + 0.1 * up).toFixed(4) + ')';
+      show.style.visibility = a < 0.3 ? 'hidden' : 'visible';
+      if (strip) strip.style.transform = 'translate3d(' + (-q * travel).toFixed(1) + 'px,0,0)';
+      else step(Math.min(n - 1, Math.floor(q * n)));
+    }
+    names.forEach(function (el, k) {
+      el.addEventListener('click', function () {
+        window.scrollTo({ top: Math.round(top + (intro + (k + 0.5) / n * (1 - intro)) * span), behavior: 'smooth' });
       });
     });
-    again.addEventListener('click', play);
-    answers.forEach(function (b) { b.disabled = true; });
-    again.classList.add('off'); again.disabled = true;
-    once(box, play, 0.35);
+    parts.push({ measure: measure, run: run });
   });
 
-  // ——— The window in each theme. It runs through a few by itself the first
-  // time it's seen, and stops for good at a press.
-  // ——— A picker: one or two rows of buttons, and the picture their
-  // choices add up to. The pictures' addresses come in a block of JSON
-  // beside it, keyed by the chosen values joined with a dash, and each is
-  // fetched when it is first asked for. Seen for the first time, a picker
-  // runs through a few choices by itself, unless something was pressed.
-  document.querySelectorAll('[data-picker]').forEach(function (box) {
-    var groups = Array.prototype.map.call(box.querySelectorAll('[data-group]'), function (g) { return g.querySelectorAll('button[data-value]'); });
-    var data = box.querySelector('script[type="application/json"]'), pictures = {};
-    try { pictures = JSON.parse(data.textContent); } catch (e) { return; }
-    var layers = box.querySelectorAll('.stack img'), front = 0, turn = 0, pressed = false;
-    var notes = box.querySelectorAll('[data-said] [data-for]'), live = box.querySelector('[data-live]'), extras = box.querySelectorAll('[data-go]'), room = box.closest('section');
-    function chosen(g) {
-      for (var i = 0; i < g.length; i++) if (g[i].getAttribute('aria-pressed') === 'true') return g[i];
-      return g[0];
+  // A scene's number counts up as it comes into view, and its bars grow
+  // with it.
+  if (moves) document.querySelectorAll('[data-stat]').forEach(function (box) {
+    var figure = box.querySelector('[data-count]'), to = parseFloat(figure.getAttribute('data-count')), shown = to, top = 0;
+    function measure() { top = box.getBoundingClientRect().top + window.scrollY; }
+    function run(y) {
+      if (y + H < top - H || y > top + H) return;
+      var p = smooth((y + H * 0.9 - top) / (H * 0.55)), value = Math.round(to * p);
+      box.style.setProperty('--in', p.toFixed(3));
+      if (value !== shown) { shown = value; figure.textContent = value; }
     }
-    function show() {
-      var picked = groups.map(chosen);
-      var url = pictures[picked.map(function (b) { return b.getAttribute('data-value'); }).join('-')];
-      var alt = picked.slice().reverse().map(function (b) { return b.getAttribute('data-alt') || ''; }).filter(Boolean).join(', ') + '.';
-      picked.forEach(function (b) {
-        if (b.getAttribute('data-says') && live && live.textContent !== b.getAttribute('data-says')) live.textContent = b.getAttribute('data-says');
-        if (b.getAttribute('data-tint') && room) room.style.setProperty('--tint', b.getAttribute('data-tint'));
-      });
-      // Every note lies in the same place; only the chosen one shows.
-      notes.forEach(function (n) {
-        n.classList.toggle('on', picked.some(function (b) { return b.getAttribute('data-value') === n.getAttribute('data-for'); }));
-      });
-      if (!url) return;
-      var mine = ++turn, old = layers[front], next = layers[1 - front];
-      function swap() {
-        if (mine !== turn) return;
-        next.alt = alt; old.alt = '';
-        old.classList.add('was'); old.classList.remove('on'); next.classList.remove('was'); next.classList.add('on');
-        window.setTimeout(function () { old.classList.remove('was'); }, 520);
-        front = 1 - front;
-      }
-      if (old.getAttribute('src') === url) { old.alt = alt; return; }
-      if (next.getAttribute('src') === url && next.complete) { swap(); return; }
-      next.onload = swap;
-      next.src = url;
-    }
-    function pick(g, value) {
-      g.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-value') === value)); });
-      show();
-    }
-    groups.forEach(function (g) {
-      g.forEach(function (b) {
-        b.addEventListener('click', function () { pressed = true; pick(g, b.getAttribute('data-value')); });
-      });
-    });
-    extras.forEach(function (x) {
-      x.addEventListener('click', function () { pressed = true; pick(groups[0], x.getAttribute('data-go')); });
-    });
-    var tour = (box.getAttribute('data-tour') || '').split(' ').filter(Boolean);
-    if (tour.length) once(box.querySelector('.stack'), function () {
-      if (still) return;
-      tour.forEach(function (value, n) {
-        window.setTimeout(function () { if (!pressed) pick(groups[0], value); }, 1400 + n * 2200);
-      });
-    }, 0.6);
+    parts.push({ measure: measure, run: run });
   });
 
-  // ——— The window's story. The window stays put while the page is
-  // scrolled; the step at the reading line is the lit one, and the window
-  // shows its picture and what it points at. Nothing here is pressed but
-  // the chevron of the step whose tabs are hidden, which brings them back.
-  document.querySelectorAll('[data-story]').forEach(function (box) {
-    var data;
-    try { data = JSON.parse(box.querySelector('script[type="application/json"]').textContent); } catch (e) { return; }
-    var layers = box.querySelectorAll('.stack img'), front = 0, turn = 0;
-    var steps = box.querySelectorAll('.steps li'), marks = box.querySelectorAll('.mark');
-    var fold = box.querySelector('[data-fold]'), notes = fold.querySelectorAll('[data-for]'), live = box.querySelector('[data-live]');
-    var foldAt = parseInt(fold.getAttribute('data-step'), 10), at = -1, back = false;
-    var narrow = window.matchMedia('(max-width: 900px)');
-    // Two layers take turns, so one picture fades into the next.
-    function picture(p) {
-      var mine = ++turn, old = layers[front], next = layers[1 - front];
-      if (old.getAttribute('src').split('?')[0] === p.src.split('?')[0]) { old.alt = p.alt; return; }
-      function swap() {
-        if (mine !== turn) return;
-        next.alt = p.alt; old.alt = '';
-        old.classList.add('was'); old.classList.remove('on'); next.classList.remove('was'); next.classList.add('on');
-        window.setTimeout(function () { old.classList.remove('was'); }, 520);
-        front = 1 - front;
-      }
-      if (next.getAttribute('src') === p.src && next.complete) { swap(); return; }
-      next.onload = swap;
-      next.src = p.src;
+  // Rows of words cross the screen as they pass through it, one row each way.
+  if (moves) document.querySelectorAll('[data-drift]').forEach(function (box) {
+    var rows = box.querySelectorAll('p'), top = 0, tall = 1, travel = [];
+    function measure() {
+      var r = box.getBoundingClientRect();
+      top = r.top + window.scrollY; tall = r.height;
+      travel = Array.prototype.map.call(rows, function (row) { return Math.max(0, row.scrollWidth - box.clientWidth); });
     }
-    function paint() {
-      var folded = at === foldAt;
-      picture(folded && back ? data.fold : data.steps[at]);
-      steps.forEach(function (s, i) { s.classList.toggle('on', i === at); });
-      marks.forEach(function (m) { m.classList.toggle('on', parseInt(m.getAttribute('data-step'), 10) === at); });
-      fold.classList.toggle('on', folded); fold.disabled = !folded;
-      fold.setAttribute('aria-pressed', String(back));
-      notes.forEach(function (n) { n.classList.toggle('on', n.getAttribute('data-for') === (back ? 'shown' : 'hidden')); });
+    function run(y) {
+      if (y + H < top - H || y > top + tall + H) return;
+      var p = unit((y + H - top) / (H + tall));
+      rows.forEach(function (row, k) { row.style.transform = 'translate3d(' + (-(k % 2 ? 1 - p : p) * travel[k]).toFixed(1) + 'px,0,0)'; });
     }
-    fold.addEventListener('click', function () {
-      back = !back;
-      paint();
-      live.textContent = back ? 'The tabs are back, in a row across the top.' : 'The tabs are hidden, and the page has the whole window.';
-    });
-    var asked = false;
-    function read() {
-      asked = false;
-      var line = window.innerHeight * (narrow.matches ? 0.64 : 0.5), best = 0, least = Infinity;
-      steps.forEach(function (s, i) {
-        var r = s.getBoundingClientRect(), gap = line < r.top ? r.top - line : line > r.bottom ? line - r.bottom : 0;
-        if (gap < least) { least = gap; best = i; }
-      });
-      if (best !== at) { at = best; paint(); }
-    }
-    function ask() { if (!asked) { asked = true; window.requestAnimationFrame(read); } }
+    parts.push({ measure: measure, run: run });
+  });
+
+  if (parts.length) (function () {
+    var waiting = false, settled = 0;
+    function tick() { waiting = false; var y = window.scrollY; parts.forEach(function (part) { part.run(y); }); }
+    function ask() { if (!waiting) { waiting = true; window.requestAnimationFrame(tick); } }
+    function measure() { H = window.innerHeight; parts.forEach(function (part) { part.measure(); }); tick(); }
     window.addEventListener('scroll', ask, { passive: true });
-    window.addEventListener('resize', ask);
-    read();
-    // The pictures to come are fetched as the story nears.
-    once(box, function () {
-      data.steps.concat([data.fold]).forEach(function (p) { var i = new window.Image(); i.src = p.src; });
-    });
-  });
-
-  // Numbers count up to themselves the first time they're seen.
-  document.querySelectorAll('[data-count]').forEach(function (b) {
-    var to = parseFloat(b.getAttribute('data-count'));
-    if (still || !to) return;
-    b.textContent = '0';
-    once(b, function () {
-      var from = null;
-      function tick(now) {
-        if (from === null) from = now;
-        var t = Math.min(1, (now - from) / 1100), k = 1 - Math.pow(1 - t, 4);
-        b.textContent = String(Math.round(to * k));
-        if (t < 1) window.requestAnimationFrame(tick);
-      }
-      window.requestAnimationFrame(tick);
-    }, 0.6);
-  });
-
-  // The feature cards pass by in two rows. Each row's cards are laid out
-  // twice so the row can come round; Pause holds them, and so does the
-  // pointer or the keyboard being among them.
-  document.querySelectorAll('[data-rails]').forEach(function (rails) {
-    var hold = document.querySelector('[data-hold]');
-    if (still) { if (hold) hold.hidden = true; return; }
-    rails.querySelectorAll('.track').forEach(function (track) {
-      Array.prototype.slice.call(track.children).forEach(function (card) {
-        var twin = card.cloneNode(true);
-        twin.setAttribute('aria-hidden', 'true');
-        track.appendChild(twin);
-      });
-    });
-    rails.classList.add('run');
-    if (hold) hold.addEventListener('click', function () {
-      var held = rails.classList.toggle('held');
-      hold.setAttribute('aria-pressed', String(held));
-      hold.textContent = held ? 'Play' : 'Pause';
-    });
-  });
+    window.addEventListener('resize', function () { window.clearTimeout(settled); settled = window.setTimeout(measure, 120); });
+    window.addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    measure();
+  })();
 
   // ——— The feather again, down the page. When the first screen lifts,
   // one feather is left behind: it falls beside the page the whole way,
@@ -356,7 +245,7 @@
   // the train that opens there. It moves only when the page does.
   document.querySelectorAll('canvas[data-fall]').forEach(function (cv) {
     if (!cv.getContext || still) return;
-    var marks = ['#tour', '#shield', '#agents', '#themes', '#features', '#source', '#questions'].map(function (id) { return document.querySelector(id); }).filter(Boolean);
+    var marks = ['#tour', '#quiet', '#agents', '#themes', '#dial', '#more', '#switching', '#source', '#questions'].map(function (id) { return document.querySelector(id); }).filter(Boolean);
     var foot = document.querySelector('canvas[data-train]');
     var W = 0, H = 0, fh = 0, fw = 0, rest = 0, dim = 1, tops = [];
     var cur = null, running = false;

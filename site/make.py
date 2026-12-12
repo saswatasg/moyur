@@ -107,15 +107,19 @@ def themes():
         look = light or dark
         if not look.get("accent"):
             continue
+        # The look a theme's art is drawn in: the dark one, where there is one.
+        art = dark or light
         out.append({"id": m.group(1), "name": m.group(2), "group": m.group(3), "note": m.group(4),
                     "window": look.get("window"), "page": look.get("page"), "accent": look["accent"],
-                    "eye": look.get("highlight")})
+                    "eye": look.get("highlight"),
+                    "ground": art["page"], "ink": art["ink"], "glow": art["accent"], "dark": bool(dark)})
     # Plain is drawn in greys, with the accent colour chosen in System
     # Settings: shown here with the Mac's own blue, after Mor pankh, the default.
     m = re.search(r'MoyurTheme\("plain", "([^"]+)", group: "([^"]+)", note: "([^"]+)"', source)
     if m:
         out.insert(1, {"id": "plain", "name": m.group(1), "group": m.group(2), "note": m.group(3),
-                       "window": "#f3f3f3", "page": "#ffffff", "accent": "#007aff", "eye": None})
+                       "window": "#f3f3f3", "page": "#ffffff", "accent": "#007aff", "eye": None,
+                       "ground": "#1c1c1e", "ink": "#ededed", "glow": "#0a84ff", "dark": True})
     return out
 
 
@@ -227,56 +231,59 @@ def page(path, title, description, body, home=False, data=""):
 """
 
 
-# The small tools, as cards that pass by: an icon, a name and one line.
-CARDS = [
-    ("Today", "Each new tab: your sites, half-read pages, today’s to-dos.", "sunrise"),
-    ("Todo", "Kept in Apple Reminders, so it’s on your iPhone too.", "list-todo"),
-    ("Notes", "Beside the page you’re reading, synced with iCloud.", "sticky-note"),
-    ("Downloads", "Several connections, and they resume after a dropped line.", "download"),
-    ("Focus timer", "A session that keeps the sites you choose quiet.", "timer"),
-    ("Reading Mode", "The article alone, in type you choose.", "book-open-text"),
-    ("Read Aloud", "Any page, in the Mac’s own voices.", "volume-2"),
-    ("Your own VPN", "Bring a WireGuard file. If it drops, nothing goes out.", "shield-check"),
-    ("Touch ID lock", "Lock Moyur’s windows when you step away.", "fingerprint"),
-    ("Lean to loaded", "One dial, from Just the Page to Everything.", "sliders-horizontal"),
-    ("Split view", "Two pages side by side in one tab.", "columns"),
-    ("Spaces", "Work, home and the rest, each with its own tabs.", "layers"),
-    ("Keyboard shortcuts", "Press ⌘/ to see every one, and change any.", "keyboard"),
-    ("Sync and Handoff", "Tabs, pins and notes through your own iCloud.", "refresh-cw"),
-    ("Bring things over", "Passwords, bookmarks, tabs and extensions, item by item.", "import"),
-    ("33 languages", "Twelve of them Indian, each named in its own script.", "languages"),
-    ("Plain settings", "Seven short pages, and a search that finds any of it.", "settings"),
+# The small tools under the chapters: an icon, a name and one line.
+TOOLS = [
+    ("Today", "Each new tab: your sites, today’s to-dos and what was blocked this week", "sunrise"),
+    ("Spaces", "Work, home and the rest, each with its own tabs; ⌘1 to ⌘9", "layers"),
+    ("Split view", "Two pages side by side in one tab", "columns"),
+    ("Reading Mode", "The article alone, in type you choose", "book-open-text"),
+    ("Read Aloud", "Any page, in the Mac’s own voices", "volume-2"),
+    ("Focus timer", "The sites you choose wait until the session ends", "timer"),
+    ("Notes", "Beside the page, synced through your iCloud", "sticky-note"),
+    ("Todo", "Kept in Apple Reminders, so it’s on your iPhone too", "list-todo"),
+    ("Downloads", "Several connections, resumed after a dropped line", "download"),
+    ("Touch ID lock", "Lock Moyur’s windows when you step away", "fingerprint"),
+    ("Keyboard shortcuts", "⌘/ shows every one, and any can be changed", "keyboard"),
+    ("Sync and Handoff", "Tabs, pins and notes through your own iCloud", "refresh-cw"),
 ]
 
-# The window's story, told as the page is scrolled: the picture, the
-# headline, the line under it, the picture's alt, and what is pointed at in
-# it (across and down as shares of the picture, the side its label sits on,
-# and the label).
-STORY = [
-    ("lay-side-saswatasg", "Your tabs, in a column you can read",
-     "Every tab keeps its name, however many are open. New tab sits fixed at the top and your tools are a row each at the foot, so nothing shows twice.",
-     "A portfolio site in Moyur, with its tabs in a column down the left.",
-     [(15.6, 17.4, "r", "Tabs, by name"), (15.6, 83.6, "r", "Your tools")]),
-    ("lay-icons-github", "Narrow it to icons when the page needs room",
-     "The column folds to a strip of icons. Each tab’s title shows in a tooltip, and nothing grows under the pointer.",
-     "Moyur’s own repository on GitHub, open in Moyur with its tabs as a narrow column of icons.",
-     [(3.5, 30, "r", "Icons only")]),
-    ("lay-top-apple", "Or keep the row across the top",
-     "The familiar row of tabs, if that’s how you like them. ⇧⌘S moves them between the side and the top.",
-     "Apple’s Mac page in Moyur, with its tabs in a row across the top.",
-     [(31, 3, "b", "Tabs across the top")]),
-    ("lay-page-lintel", "Hide the tabs, keep the page",
-     "⌘S, or the Hide Tabs button, puts the tabs away and the page takes the whole window. A small chevron stays at the top edge. Press it, and they’re back.",
-     "Lintel’s home page filling Moyur’s whole window, its tabs hidden and a small chevron at the top edge.",
-     []),
-    ("today", "And every new tab starts with today",
-     "Your sites, today’s to-dos and what you were reading, with a count of what was blocked this week.",
-     "A new tab in Moyur: a greeting, an address box, seven sites, today’s three to-dos, and “63 ads and trackers blocked this week”.",
-     [(34.2, 67, "l", "Today’s to-dos")]),
-]
-# The step whose tabs are hidden, and the same page with them brought back.
-FOLDED = 3
-UNFOLDED = ("lay-top-lintel", "Lintel’s home page in Moyur with its tabs back, in a row across the top.")
+# The browsers Moyur brings things over from (Import.swift).
+BROWSERS = ["Safari", "Chrome", "Arc", "Dia", "Zen", "Firefox", "Brave", "Edge", "Vivaldi", "Opera", "Orion", "Comet", "Helium"]
+
+# The scenes after the first screen. Each holds Moyur's window still and
+# changes it as the page is scrolled: a step has a name, a shorter one for
+# the rail under the window, a picture (Tests/site_pictures.py) and a line.
+SCENES = {
+    "tabs": [
+        ("Column", "Column", "w-balanced", "Every tab keeps its name, however many are open"),
+        ("Icons", "Icons", "w-icons", "Fold the column to icons when the page needs room"),
+        ("Top", "Top", "w-top", "Or keep the familiar row across the top"),
+    ],
+    "quiet": [
+        ("As the site sends it", "As sent", "w-quiet-off", "Merriam-Webster’s word of the day arrives with two adverts"),
+        ("In Moyur", "In Moyur", "w-quiet-on", "The same page in Moyur: the adverts were never fetched"),
+    ],
+    "agents": [
+        ("In tabs of its own", "Own tabs", "w-agent", "An agent works in its own group of tabs, with sign-ins of its own"),
+        ("It asks before it presses", "Asks first", "w-agent-ask", "Anything that could pay, send, post or delete waits for your yes"),
+    ],
+    "dial": [
+        ("Just the page", "Page", "d-page", "No tabs and no tools: the page has the window"),
+        ("Calm", "Calm", "d-calm", "Bookmarks, history, the focus timer, themes and shortcuts beside the tabs"),
+        ("Balanced", "Balanced", "d-balanced", "Reading Mode and Read Aloud join them"),
+        ("Power", "Power", "d-power", "Todo, Notes and Settings too: every tool beside the tabs"),
+        ("Everything", "Everything", "d-everything", "And your bookmarks in a bar across the top"),
+    ],
+}
+CURRENT = ' aria-current="step"'
+# The pictures' widths: the large one and the small one (name-s).
+WIDE = {"w-agent-ask": 1340, "d-page": 1800, "d-calm": 1800, "d-balanced": 1800, "d-power": 1800, "d-everything": 1800}
+# The dial's last step is the window's whole left side, top to bottom: it
+# is shown from the tools up to the bookmarks bar.
+TALL = {"d-everything"}
+# The themes with art, in the order they pass.
+THEMED = ["moyur", "warli", "kolam", "ajrakh", "shanta", "karuna", "hasya", "neem",
+          "adbhuta", "chai", "holi", "midnight", "monsoon", "neon", "shringara", "veera"]
 
 
 def asset(name):
@@ -285,40 +292,53 @@ def asset(name):
     return f"/assets/img/{name}.webp?v={hashlib.sha256(file.read_bytes()).hexdigest()[:8]}"
 
 
-def cards(found):
-    return "\n".join(f'        <li class="card">{icon(mark)}<h3>{e(name)}</h3><p>{e(line)}</p></li>' for name, line, mark in found)
+def picture(name, alt, big, small, sizes):
+    """A picture in two widths; the browser takes the one the screen needs.
+    Most are 16 by 10; the tall ones are square."""
+    tall = big if name in TALL else big * 5 // 8
+    return (f'<img src="{asset(name)}" srcset="{asset(name + "-s")} {small}w, {asset(name)} {big}w" sizes="{sizes}" '
+            f'width="{big}" height="{tall}" loading="lazy" decoding="async" alt="{e(alt)}">')
 
 
-def story():
-    """The window's story: the steps' words, what is pointed at in each
-    picture, and each picture's address for the script."""
-    steps, marks, pictures = [], [], []
-    for n, (name, title, line, alt, points) in enumerate(STORY):
-        steps.append(f'        <li data-step="{n}"{" class=on" if n == 0 else ""}><p class="count">{n + 1:02d}</p>'
-                     f'<h3>{e(title)}</h3><p>{e(line)}</p></li>')
-        for x, y, side, label in points:
-            marks.append(f'          <span class="mark{" on" if n == 0 else ""}" data-step="{n}" data-side="{side}" '
-                         f'style="--x:{x}%;--y:{y}%"><i></i><b>{e(label)}</b></span>')
-        pictures.append({"src": asset(name), "alt": alt})
-    data = {"steps": pictures, "fold": {"src": asset(UNFOLDED[0]), "alt": UNFOLDED[1]}}
-    first = STORY[0]
-    return {"story_steps": "\n".join(steps), "story_marks": "\n".join(marks), "story_fold": str(FOLDED),
-            "story_first": f'<img class="on" src="/assets/img/{first[0]}.webp" width="1600" height="1000" alt="{e(first[3])}">',
-            "story_data": json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}
+def languages():
+    """The languages Moyur speaks, each as it writes its own name."""
+    source = (ROOT / "Sources" / "Moyur" / "MoyurText.swift").read_text()
+    return re.findall(r'Language\(id: "([^"]+)", native: "([^"]+)", english: "([^"]+)"', source)
 
 
-def theme_demo(found):
-    """A chip for every theme, and the small sample of the window each shows."""
-    chips = "\n".join(
-        f'        <button type="button" data-value="{t["id"]}" data-tint="{t["accent"]}" data-says="{e(t["name"])}: {e(t["note"][0].lower() + t["note"][1:])}" '
-        f'data-alt="Moyur’s window in the {e(t["name"])} theme" aria-pressed="{"true" if n == 0 else "false"}">'
-        f'<i style="background:{t["accent"]}"></i>{e(t["name"])}</button>'
-        for n, t in enumerate(found))
-    pictures = {t["id"]: asset(f'sample-{t["id"]}') for t in found}
-    notes = "\n".join(
-        f'          <span data-for="{t["id"]}"{" class=on" if n == 0 else ""}>{e(t["name"])}: {e(t["note"][0].lower() + t["note"][1:])}</span>'
-        for n, t in enumerate(found))
-    return chips, json.dumps(pictures, separators=(",", ":")), notes
+def scenes(found):
+    """The scenes' steps and rails, the themes' strip, and the lists."""
+    out = {}
+    window = "(min-width: 1200px) 1040px, calc(100vw - 48px)"
+    for key, steps in SCENES.items():
+        items = []
+        for n, (name, _, shot, line) in enumerate(steps):
+            img = picture(shot, f"{name}. {line}.", WIDE.get(shot, 2000), 1100, window)
+            if key == "quiet" and n:
+                img = f'<span class="mask">{img}</span>'
+            items.append(f'          <li class="step{" on" if n == 0 else ""}"><h3>{e(name)}</h3>'
+                         f'<figure class="frame">{img}</figure><p>{e(line)}</p></li>')
+        out[f"steps_{key}"] = "\n".join(items)
+        out[f"rail_{key}"] = "\n".join(
+            f'          <button type="button" data-go="{n}"{CURRENT if n == 0 else ""}>{e(short)}</button>'
+            for n, (_, short, _, _) in enumerate(steps)) + '\n          <i class="mark" aria-hidden="true"></i>'
+        out[f"count_{key}"] = str(len(steps))
+    names = {t["id"]: t for t in found}
+    cards = []
+    for id in THEMED:
+        theme = names[id]
+        shot = picture("t-" + id, "A new tab in Moyur in the " + theme["name"] + " theme.", 1280, 640, "(min-width: 860px) 640px, 76vw")
+        cards.append(f'          <li><figure class="frame">{shot}</figure><h3>{e(theme["name"])}</h3><p>{e(theme["note"])}</p></li>')
+    out["strip"] = "\n".join(cards)
+    spoken = languages()
+    half = (len(spoken) + 1) // 2
+    out["tongues"] = "\n".join(
+        "    <p>" + "".join(f'<span lang="{e(id)}">{e(native)}</span>' for id, native, _ in row) + "</p>"
+        for row in (spoken[:half], spoken[half:]))
+    out["language_count"] = str(len(spoken))
+    out["tools"] = "\n".join(f'      <li>{icon(mark)}<div><h3>{e(name)}</h3><p>{e(line)}</p></div></li>' for name, line, mark in TOOLS)
+    out["browsers"] = "".join(f"<span>{e(name)}</span>" for name in BROWSERS)
+    return out
 
 
 def faq():
@@ -351,16 +371,6 @@ def counted():
     tests = sum(len(re.findall(r"^\s*func test\w*\(|^\s*@Test\b", f.read_text(errors="ignore"), re.M))
                 for f in (ROOT / "Tests" / "MoyurTests").rglob("*.swift"))
     return f"{lines:,}", f"{tests:,}"
-
-
-def stages(found):
-    out = []
-    for n in reversed(found):
-        name = STAGES.get(n["version"], ("", ""))[0]
-        now = n is found[0]
-        out.append(f'<a href="/releases#v{n["version"]}"{" class=now" if now else ""}><i class="pip"></i>'
-                   f'<b>{e(n["version"])}</b><span>{e(name)}</span></a>')
-    return "\n".join(out)
 
 
 def downloads(builds):
@@ -464,26 +474,25 @@ def main():
     assert found and found[0]["version"] == (ROOT / "VERSION").read_text().strip(), "WhatsNew's first notes aren't this VERSION's"
     builds = [download("", "Apple Silicon"), download("intel", "Intel")]
     current = found[0]
-    chips, samples, theme_notes = theme_demo(themes())
+    all_themes = themes()
     swift_lines, unit_tests = counted()
     title = "The browser that keeps its calm"
     values = {
         "version": current["version"], "date": current["date"],
         "hero_title": " ".join(f'<span style="--i:{n}">{e(w)}</span>' for n, w in enumerate(title.split())),
-        "theme_chips": chips, "theme_notes": theme_notes, "theme_samples": samples, "theme_count": str(len(themes())),
-        "cards_a": cards(CARDS[:9]), "cards_b": cards(CARDS[9:]),
-        **story(),
+        **scenes(all_themes),
         "licence_icon": icon("scroll-text"), "right_icon": icon("arrow-right"), "down_icon": icon("chevron-down"),
-        "ban_icon": icon("ban"), "cookie_icon": icon("cookie"), "vpn_icon": icon("shield-check"), "mac_icon": icon("hard-drive"),
-        "stages": stages(found), "downloads": downloads(builds), "faq": faq(),
+        "downloads": downloads(builds), "faq": faq(),
         "download_icon": DOWNLOAD_ICON, "github_icon": GITHUB_ICON, "check_icon": CHECK_ICON,
         "arm_dmg": "/Moyur.dmg", "intel_dmg": "/intel/Moyur.dmg",
         "arm_mb": (builds[0]["size"].split()[0] if builds and builds[0]["size"] else "15"),
         "swift_lines": swift_lines, "unit_tests": unit_tests,
-        "release_count": str(len(found)),
         **support_values(),
     }
 
+    # The pictures are copied fresh each time, so one taken out of src/img
+    # never lingers in what is published.
+    shutil.rmtree(OUT / "assets" / "img", ignore_errors=True)
     (OUT / "assets" / "img").mkdir(parents=True, exist_ok=True)
     shutil.copy(SRC / "site.css", OUT / "assets" / "site.css")
     shutil.copy(SRC / "site.js", OUT / "assets" / "site.js")

@@ -7,14 +7,16 @@ site/src/img). A test world of its own, so nothing of anybody's own
 browsing is in the pictures and nothing shows on a screen while they're
 taken. The pages are real ones, fetched as the pictures are taken:
 
-  lay-HOW-NAME.png  each tab in front once, in each way Moyur lays out its
-                    tabs: side (a column), icons (a column of icons only),
-                    top (across the top) and page (the column folded away)
-  hero.png          Mor pankh, light: the tab column and Wikipedia's
-                    article on the Indian peafowl (lay-side-wiki again)
-  night.png         the same window in the dark, for the site's first screen
-  theme-ID.png      every theme, each in the look it is drawn for, worn
-                    over Meldstead (no page is pictured twice on the site)
+  lay-HOW-apple.png Apple's Mac page in front, in each way Moyur lays out
+                    its tabs: side (a column), icons (a column of icons
+                    only), top (across the top) and page (the column folded
+                    away)
+  dial-STOP.png     the same page at each stop of the dial
+  night.png         a new tab in Mor pankh, dark: its art and Today, for the
+                    site's first screen
+  hero.png          the same new tab in the light
+  newtab-ID.png     a new tab in every theme, in the look its art is drawn
+                    for: dark where it has one
   shield-NAME-on.png, shield-NAME-off.png
                     a news site as Moyur shows it, and with blocking paused
                     for that site and its banner left to you. Several are
@@ -124,11 +126,13 @@ def picture(name, page=True, settle=2.5):
     return path, out
 
 
-WIKI = "https://en.wikipedia.org/wiki/Indian_peafowl"
-# The tabs the column shows, first to last; the last is the one in front.
-TABS = [("saswatasg", "https://saswatasg.com/"), ("lintel", "https://lintel.saswatasg.com/"),
-        ("meldstead", "https://meldstead.com/"), ("apple", "https://www.apple.com/in/mac/"),
-        ("github", "https://github.com/saswatasg/moyur"), ("wiki", WIKI)]
+# The tabs the column shows, first to last: public pages, nobody's own.
+# Apple's Mac page is the one in front of the window's pictures.
+TABS = [("nasa", "https://www.nasa.gov/"), ("mdn", "https://developer.mozilla.org/en-US/docs/Web/HTML"),
+        ("github", "https://github.com/saswatasg/moyur"), ("guardian", "https://www.theguardian.com/international"),
+        ("apple", "https://www.apple.com/in/mac/")]
+FRONT = "apple"
+STOPS = ["page", "calm", "balanced", "power", "everything"]
 # The ways Moyur lays out its tabs, and what the bench is told for each.
 # "page" is the row across the top folded away with ⌘S: only its chevron shows.
 LAYOUTS = [("side", {"sidebar": True, "iconcolumn": False}),
@@ -138,21 +142,20 @@ LAYOUTS = [("side", {"sidebar": True, "iconcolumn": False}),
 # A site's own question about analytics, answered no before its picture.
 DECLINE = "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Decline')?.click()"
 # News sites tried for the two shield pictures.
-NEWS = [("ht", "https://www.hindustantimes.com/")]
+# Pages with no news on them: a picture on the site shouldn't carry the
+# day's headlines.
+NEWS = [("cricbuzz", "https://www.cricbuzz.com/"), ("mw", "https://www.merriam-webster.com/word-of-the-day")]
 
 
 def themes():
-    """Every theme but Mor pankh, with the look it is drawn for: light where
-    it has one."""
+    """Every theme, in the look its art is drawn in: dark where it has one."""
     source = (ROOT / "Sources/Moyur/MoyurTheme.swift").read_text()
-    found = re.findall(r'MoyurTheme\("([a-z0-9-]+)", "[^"]+", group: "[^"]+", note: "[^"]+",\s*light: (nil|Tones)', source)
-    return [(id, "dark" if light == "nil" else "light") for id, light in found if id != "moyur"]
+    found = re.findall(r'MoyurTheme\("([a-z0-9-]+)", "[^"]+", group: "[^"]+", note: "[^"]+",\s*light: (nil|Tones[^\n]*?),\s*dark: (nil|Tones)', source)
+    return [(id, "light" if dark == "nil" else "dark") for id, _, dark in found] + [("plain", "dark")]
 
 
 DONATE = "https://donate.wikimedia.org/"
-# No page is pictured twice on the site: the themes are worn over
-# Meldstead, and the agent's question comes up over a page of its own.
-THEMED = "meldstead"
+# The agent's question comes up over a page of its own.
 ASK_FRONT = "https://developer.mozilla.org/en-US/"
 
 
@@ -192,8 +195,12 @@ def layouts(t, tabs, which, only=None):
                 time.sleep(1.0)
                 loaded(tabs[name])
                 time.sleep(3.0)
+            # Down the page and back, so what it loads as it's scrolled to
+            # is there.
+            sv.ev(tabs[name], "window.scrollTo(0, 1600)")
+            time.sleep(2.0)
             sv.ev(tabs[name], "window.scrollTo(0, 0)")
-            time.sleep(0.4)
+            time.sleep(2.0)
             path, out = picture(f"lay-{how}-{name}")
             t.ok(f"{name} in front, tabs {how}", "saved" in out, out)
         if how == "page":
@@ -201,20 +208,45 @@ def layouts(t, tabs, which, only=None):
             time.sleep(1.2)
 
 
-def worn(t, tabs):
-    """Every theme, worn over the same page."""
-    sv.sp("focus", id=tabs[THEMED])
-    time.sleep(1.5)
-    sv.ev(tabs[THEMED], "window.scrollTo(0, 0)")
+def newtabs(t, tabs):
+    """A new tab in every theme, its art behind Today."""
     found = themes()
-    t.ok("the themes are read from the source", len(found) >= 15, found)
+    t.ok("the themes are read from the source", len(found) >= 18, found)
+    tab = sv.sp("newTab")
+    time.sleep(2.5)
     for theme, look in found:
         ui(theme=theme, look=look)
-        path, out = picture(f"theme-{theme}")
-        t.ok(f"the same window in {theme}", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
+        time.sleep(0.8)
+        path, out = picture(f"newtab-{theme}", page=False)
+        t.ok(f"a new tab in {theme}", "saved" in out, out)
+    ui(theme="moyur", look="dark")
+    time.sleep(0.8)
+    path, out = picture("night", page=False)
+    t.ok("a new tab in Mor pankh, dark", "saved" in out, out)
     ui(theme="moyur", look="light")
-    path, out = picture("theme-moyur")
-    t.ok("the same window in moyur", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
+    time.sleep(0.8)
+    path, out = picture("hero", page=False)
+    t.ok("a new tab in Mor pankh, light", "saved" in out, out)
+    return tab
+
+
+def dial(t, tabs):
+    """Apple's Mac page at each stop of the dial, then back to Balanced.
+    The open pages are bookmarked first, so that the bookmarks bar, which
+    Everything adds, has something on it."""
+    for name, _ in TABS:
+        sv.sp("focus", id=tabs[name])
+        time.sleep(0.8)
+        sv.cmd({"do": "keeppage"})
+    sv.sp("focus", id=tabs[FRONT])
+    time.sleep(1.5)
+    for stop in STOPS:
+        ui(dial=stop)
+        time.sleep(1.2)
+        sv.ev(tabs[FRONT], "window.scrollTo(0, 0)")
+        path, out = picture(f"dial-{stop}")
+        t.ok(f"the dial at {stop}", "saved" in out, out)
+    ui(dial="balanced")
 
 
 def asked(t, facts):
@@ -276,38 +308,26 @@ def main():
         sv.cmd({"do": "desk", "note": "Bhupali: Sa Re Ga Pa Dha. Listen for the long Ga.", "closeNote": True})
         time.sleep(0.8)
 
-        sv.ev(tabs["meldstead"], DECLINE)
         # Each tab in front once before any picture: a page that has never
-        # been shown has not fetched all it draws with (Wikipedia's small
-        # icons come out as grey squares).
+        # been shown has not fetched all it draws with.
         for name, _ in TABS:
             sv.sp("focus", id=tabs[name])
             time.sleep(1.5)
         time.sleep(2.0)
-        # SITE_PICTURES_ONLY=hero retakes the first picture alone.
-        if os.environ.get("SITE_PICTURES_ONLY") == "hero":
-            layouts(t, tabs, LAYOUTS[:1], only=["wiki"])
-            shutil.copy(FOLDER / "lay-side-wiki.png", FOLDER / "hero.png")
-            raise Enough()
-        # SITE_PICTURES_ONLY=worn retakes the themes and the agent's question;
-        # =ask, the question alone.
-        if os.environ.get("SITE_PICTURES_ONLY") in ("worn", "ask"):
+        only = os.environ.get("SITE_PICTURES_ONLY", "")
+        # SITE_PICTURES_ONLY=newtabs, =dial, =layouts or =ask retakes one set.
+        if only in ("", "newtabs"):
+            newtabs(t, tabs)
+        ui(theme="moyur", look="light")
+        if only in ("", "layouts"):
+            layouts(t, tabs, LAYOUTS, only=[FRONT])
             ui(**LAYOUTS[0][1])
-            if os.environ.get("SITE_PICTURES_ONLY") == "worn":
-                worn(t, tabs)
+        if only in ("", "dial"):
+            dial(t, tabs)
+        if only == "ask":
             asked(t, facts)
+        if only and only != "shield":
             raise Enough()
-        layouts(t, tabs, LAYOUTS)
-        ui(**LAYOUTS[0][1])
-        sv.sp("focus", id=tabs["wiki"])
-        time.sleep(1.5)
-        shutil.copy(FOLDER / "lay-side-wiki.png", FOLDER / "hero.png")
-        worn(t, tabs)
-        sv.sp("focus", id=tabs["wiki"])
-        time.sleep(1.5)
-        ui(theme="moyur", look="dark")
-        path, out = picture("night")
-        t.ok("night, dark, the same page", "saved" in out and not flat(path, out.get("page", [300, 60, 800, 600])), out)
 
         # Each news site as Moyur shows it, then with blocking paused for
         # the site (the card's Always) and its banner left to you.
@@ -329,7 +349,7 @@ def main():
                 loaded(news, 30)
                 time.sleep(6.0)
                 sv.cmd({"do": "ui", "finishedit": True})
-                sv.sp("focus", id=tabs["wiki"]); time.sleep(0.6)
+                sv.sp("focus", id=tabs[FRONT]); time.sleep(0.6)
                 sv.sp("focus", id=news); time.sleep(2.0)
                 off = fetched(news)
                 paused = sv.cmd({"do": "shield", "id": news[:8]})
@@ -345,14 +365,9 @@ def main():
                 t.ok(f"{name} pictured", False, repr(error))
         (FOLDER / "facts.json").write_text(json.dumps(facts, indent=1))
 
+        if only == "shield":
+            raise Enough()
         asked(t, facts)
-
-        # Today, with the sites just visited.
-        ui(look="light")
-        sv.sp("newTab")
-        time.sleep(2.5)
-        path, out = picture("today", page=False)
-        t.ok("Today, on a new tab", "saved" in out, out)
     except Enough:
         pass
     finally:
