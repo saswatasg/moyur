@@ -760,8 +760,6 @@ struct FetchDoor: View {
     /// hanging keeps it there: ⇧⌘J asks for the list with nothing coming in
     /// and the button otherwise away, and the list needs it to hang from.
     static func shows(_ fetches: Fetches, _ prefs: Preferences, hanging: Bool = false) -> Bool {
-        // The Dock has its own downloads button (MoyurDock.swift): never both.
-        guard !DockStore.shared.ownsDoors(prefs) else { return false }
         return fetches.showing || !fetches.entries.isEmpty || fetches.laneRows > 0 || prefs.alwaysShowsDownloads || hanging
     }
 

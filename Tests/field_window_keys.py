@@ -26,7 +26,7 @@ t = sv.T()
 def typing():
     try:
         sv.cmd({"do": "caret"})
-        return sv.cmd({"do": "probe"}).get("responder") == "NSTextView"
+        return sv.cmd({"do": "probe"}).get("responder") in ("NSTextView", "AddressEditor")
     except RuntimeError:
         return False
 
@@ -40,7 +40,8 @@ def escape():
 
 
 try:
-    for centred in (False, True):
+    # The field in the middle of the window stopped being a setting in 1.1.
+    for centred in (False,):
         sv.setup(sidebar=True)
         subprocess.run(["defaults", "write", sv.SUITE, "newtab.floating", "-bool", "true"])
         subprocess.run(["defaults", "write", sv.SUITE, "field.window", "-bool", "true" if centred else "false"])

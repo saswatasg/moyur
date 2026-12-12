@@ -801,16 +801,12 @@ struct SettingsPanel: View {
         case "scrollbars.fade": Switch(on: $prefs.scrollbarsFade)
         case "address.width": Segmented(options: AddressWidth.allCases.map { ($0, $0.title) }, selection: $prefs.addressWidth)
         case "window.glass": Switch(on: $prefs.glass)
-        case "window.glass.style": Segmented(options: GlassStyle.allCases.map { ($0, $0.title) }, selection: $prefs.glassStyle)
-        case "window.glass.clear": Slider(value: $prefs.glassClear, in: 0...1).controlSize(.small).frame(width: 160)
-        case "window.glass.grain": Slider(value: $prefs.glassGrain, in: 0...1).controlSize(.small).frame(width: 160)
         case "toolbar.left": Switch(on: $prefs.navigationLeft)
         case "tabs.compact":
             Switch(on: Binding(
                 get: { prefs.compactStrip },
                 set: { on in withAnimation(Motion.glide) { prefs.compactStrip = on } }
             ))
-        case "tabs.liquid": Switch(on: $prefs.liquidTabs)
         case "sidebar.roomy":
             Switch(on: Binding(
                 get: { prefs.roomyTabs },
@@ -843,14 +839,16 @@ struct SettingsPanel: View {
         case "tabs.reading": Switch(on: $prefs.showsReading)
         case "tabs.pinCounts": Switch(on: $prefs.showsPinCounts)
         case "tabs.give": Switch(on: $prefs.tabsGive)
-        case "bookmarks.bar": Switch(on: $prefs.bookmarksBar)
-        case "bookmarks.iconsOnly": Switch(on: $prefs.bookmarksIconsOnly)
-        case "bookmarks.newTabOnly": Switch(on: $prefs.bookmarksNewTabOnly)
-        case "bookmarks.side":
-            Switch(on: Binding(
-                get: { prefs.bookmarksInSidebar },
-                set: { on in withAnimation(Motion.glide) { prefs.bookmarksInSidebar = on } }
-            ))
+        case "bookmarks.bar":
+            Segmented(options: [(0, "Off"), (1, "Above the page")] + (prefs.sidebar ? [(2, "In the sidebar")] : []),
+                      selection: Binding(
+                get: { !prefs.bookmarksBar ? 0 : prefs.sideBookmarks ? 2 : 1 },
+                set: { place in
+                    withAnimation(Motion.glide) {
+                        prefs.bookmarksBar = place > 0
+                        if place > 0 { prefs.bookmarksInSidebar = place == 2 }
+                    }
+                }))
         case "motion.light": Switch(on: $prefs.lightMotion)
         case "motion.instant": Switch(on: $prefs.instantMotion)
         case "motion.downloads": Switch(on: $prefs.animatesDownloads)
@@ -908,9 +906,8 @@ struct SettingsPanel: View {
                 get: { prefs.showsAddress },
                 set: { on in withAnimation(Motion.glide) { prefs.showsAddress = on } }
             ))
-        case "tabs.clickAddressOnly": Switch(on: $prefs.tabClickAddressOnly)
-        case "tabs.clickKeepsName": Switch(on: $prefs.tabClickKeepsName)
-        case "tabs.clickRenames": Switch(on: $prefs.tabClickRenames)
+        case "tabs.clickRenames":
+            Segmented(options: [(false, "Edits its address"), (true, "Renames it")], selection: $prefs.tabClickRenames)
         case "note.groups", "note.awake": Always()
         default: EmptyView()
         }
@@ -1004,9 +1001,6 @@ struct SettingsPanel: View {
         case "pins.commandNewTab": Switch(on: $prefs.pinCommandOpensTab)
         case "pins.linksNewTab": Switch(on: $prefs.pinLinksOpenTabs)
         case "newtab.floating": Switch(on: $prefs.floatingNewTab)
-        case "field.window": Switch(on: $prefs.fieldOnWindow)
-        case "field.hidesPage": Switch(on: $prefs.fieldHidesPage)
-        case "newtab.recent": Switch(on: $prefs.recentInNewTab)
         case "newtab.arc": Switch(on: $prefs.arcTabPopup)
         case "commandbar": Switch(on: $prefs.commandBar)
         case "start.fresh": Switch(on: $prefs.startsFresh)

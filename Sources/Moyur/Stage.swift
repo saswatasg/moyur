@@ -9,7 +9,7 @@ import WebKit
 /// hands down — SwiftUI sees the same reference, re-runs nothing, and the page
 /// arrives in WebKit without ever being put on screen. Watching it here is
 /// what turns that into a redraw.
-/// The wall behind a blank tab, Settings › Look › Themes. A view of its own so
+/// The art behind a blank tab, or your picture (HomeTheme). A view of its own so
 /// that only a blank tab watches the settings: every page doing it drew
 /// itself again at each change of any setting, the column's width dragged
 /// through included.
@@ -18,8 +18,7 @@ private struct BlankWall: View {
 
     var body: some View {
         if prefs.homeTheme != .off {
-            HomeBackground(theme: prefs.homeTheme, tuning: prefs.homeTuning, image: prefs.homeThemeImage,
-                           shuffle: prefs.homeShuffle)
+            HomeBackground(theme: prefs.homeTheme, image: prefs.homeThemeImage)
         }
     }
 }

@@ -72,16 +72,15 @@ extension SettingsIndex {
         // Appearance
         "inspector.chrome", "inspector.dark",
         "sidebar.slides", "sidebar.foldIcons", "layout.cardsFullScreen", "toolbar.left", "tabs.compact",
-        "address.width", "scrollbars.fade", "window.glass.style", "window.glass.clear", "window.glass.grain",
-        "tabs.liquid", "sidebar.roomy", "sidebar.doorsUp", "sidebar.narrowIcons",
+        "address.width", "scrollbars.fade",
+        "sidebar.roomy", "sidebar.doorsUp", "sidebar.narrowIcons",
         "tabs.highContrast", "tabs.reading", "tabs.pinCounts", "tabs.give",
-        "bookmarks.side", "bookmarks.iconsOnly", "bookmarks.newTabOnly",
         "motion.light", "motion.downloads",
         // Tabs
         "tabs.frontBeside", "tabs.lazy", "tabs.popupWindows",
         "tabs.keepWindow", "tabs.closeGoesBack", "tabs.swipeBackCloses", "tabs.switcherBehindFirst", "tabs.switcherLeavesOutPins",
         "tabs.sleep.dim",
-        "tabs.clickAddressOnly", "tabs.clickKeepsName", "tabs.clickRenames",
+        "tabs.clickRenames",
         // Browsing
         "search.shift", "field.top",
         "links.little.tabs",
@@ -90,7 +89,7 @@ extension SettingsIndex {
         // Spaces & Pins
         "spaces.commandNumbers", "spaces.buttons", "spaces.links", "links.ask", "profiles.oneWindow",
         "pins.preview", "pins.folders", "pins.commandNewTab", "pins.linksNewTab",
-        "field.window", "field.hidesPage", "commandbar",
+        "commandbar",
         // Keyboard & Mouse
         "links.peek.stays", "links.optionSplit", "split.controls", "wheel.smooth", "pages.bounce", "swipe.history",
         "launcher.little",
@@ -191,7 +190,7 @@ extension SettingsIndex {
     /// the tools, focus, and gestures.
     static let moyurItems: [SettingsItem] = [
         .init(id: "moyur.language", group: "language", icon: "character.bubble",
-              title: "Language", detail: "Moyur's tools, Dock and greeting. The rest of the window is English for now",
+              title: "Language", detail: "Moyur's tools, the welcome and the greeting. The rest of the window is English for now",
               more: "English, twelve Indian languages (Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Urdu, Kannada, Odia, Malayalam, Punjabi, Assamese) and Spanish, French, German, Portuguese, Italian, Russian, Japanese, Korean, Chinese, Arabic, Turkish, Indonesian, Vietnamese, Thai, Dutch, Polish, Ukrainian, Persian and Swahili. The words were written with care but not yet read by a native speaker of each.",
               keys: [DockStore.languageKey],
               words: ["language", "hindi", "bengali", "bangla", "marathi", "telugu", "tamil", "gujarati", "urdu", "kannada",
@@ -214,22 +213,17 @@ extension SettingsIndex {
               words: ["custom theme", "create theme", "theme maker", "share theme", "import theme", "moyurtheme", "export theme"]),
         .init(id: "moyur.dial", group: "dial", icon: "dial.medium",
               title: "Lean to loaded", detail: "From the page alone to every tool with its name, in one turn",
-              more: "Each stop sets which tools show, where they sit, the bookmarks bar, and whether the tabs are folded away. Change any of those after, and the rest stays as the stop left it.",
+              more: "Each stop sets which tools show beside the tabs, the bookmarks bar, and whether the tabs are folded away. Change any of those after, and the rest stays as the stop left it.",
               keys: [DockStore.stopKey], words: ["dial", "preset", "minimal", "lean", "bloat", "loaded", "everything", "calm", "power", "simple"],
               kind: .wide),
-        .init(id: "moyur.place", group: "moyurtools", icon: "dock.rectangle",
-              title: "Where the tools go", detail: "Beside the tabs' own buttons, or in a Dock on any side",
-              keys: [DockStore.positionKey], words: ["dock", "toolbar", "bar", "left", "right", "bottom", "floating", "hidden"]),
         .init(id: "moyur.tools", group: "moyurtools", icon: "square.grid.2x2",
               title: "Buttons beside the tabs", detail: "Every button the tabs keep in reach, Moyur's tools and the tabs' own",
-              more: "At the foot of the column, at the far end of the strip across the top, or in the Dock. Bookmarks, Downloads, Extensions and Profile stay in the menus when their buttons are off; Downloads also shows while a file is coming in.",
+              more: "At the foot of the column, a row each with its name while there is room, or at the far end of the strip across the top. Bookmarks, Downloads, Extensions and Profile stay in the menus when their buttons are off; Downloads also shows while a file is coming in.",
               keys: [DockStore.toolsKey, "downloads.button", "foot.extensions.hidden", "foot.bookmarks.hidden", "foot.profile.hidden"],
               words: ["history", "focus", "theme", "reader", "read aloud", "settings button", "tools", "shortcuts", "keyboard",
-                      "downloads button", "bookmarks button", "extensions button", "puzzle", "profile", "buttons under the column", "foot"],
+                      "downloads button", "bookmarks button", "extensions button", "puzzle", "profile", "buttons under the column", "foot",
+                      "dock", "toolbar"],
               kind: .wide),
-        .init(id: "moyur.labels", group: "moyurtools", icon: "textformat",
-              title: "Show names in the Dock", detail: "Words under its buttons, for a Dock you read rather than remember",
-              keys: [DockStore.labelsKey], words: ["labels", "names", "dock", "text"]),
         .init(id: "moyur.note.readAloud", group: "moyurtools", icon: "waveform",
               title: "Read aloud", detail: "A tool: the Mac's own voices read the page, in its own language",
               words: ["speak", "voice", "tts", "text to speech", "listen"], kind: .note, findOnly: true),
@@ -284,17 +278,8 @@ struct MoyurSettingControl: View {
             Pill("New Theme…") { ThemeGallery.makeNew() }
         case "moyur.dial":
             DialStops(browser: browser)
-        case "moyur.place":
-            Picker("", selection: Binding(get: { store.position }, set: { store.move(to: $0) })) {
-                ForEach(DockStore.Position.allCases) { Text($0.menuTitle).tag($0) }
-            }
-            .labelsHidden()
-            .fixedSize()
         case "moyur.tools":
             ToolChips(prefs: browser.prefs)
-        case "moyur.labels":
-            Switch(on: Binding(get: { store.labels }, set: { store.showLabels($0) }))
-                .disabled(!store.position.isDock)
         case "moyur.focus":
             if let ends = store.focusEnds {
                 HStack(spacing: 8) {
@@ -365,7 +350,8 @@ struct DialStops: View {
     }
 }
 
-/// A stop of the dial drawn: more bars and buttons the further it goes.
+/// A stop of the dial drawn: more of the column's tools the further it
+/// goes, named rows from Power, and the bookmarks bar at Everything.
 private struct StopPicture: View {
     let stop: DockStore.Stop
 
@@ -376,15 +362,24 @@ private struct StopPicture: View {
                 VStack(alignment: .leading, spacing: 2.5) {
                     ForEach(0..<4, id: \.self) { _ in RoundedRectangle(cornerRadius: 1).fill(Palette.faint).frame(height: 3) }
                     Spacer(minLength: 0)
-                    HStack(spacing: 2) {
-                        ForEach(0..<min(level + 1, 4), id: \.self) { _ in Circle().fill(Palette.muted).frame(width: 3, height: 3) }
+                    if level >= 3 {
+                        ForEach(0..<3, id: \.self) { _ in
+                            HStack(spacing: 2) {
+                                Circle().fill(Palette.accent.opacity(0.8)).frame(width: 3, height: 3)
+                                RoundedRectangle(cornerRadius: 1).fill(Palette.muted).frame(width: 9, height: 2)
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 2) {
+                            ForEach(0..<(level + 1), id: \.self) { _ in Circle().fill(Palette.muted).frame(width: 3, height: 3) }
+                        }
                     }
                 }
                 .frame(width: 16)
                 .padding(.vertical, 4)
             }
             VStack(spacing: 2) {
-                if level >= 3 { RoundedRectangle(cornerRadius: 1).fill(Palette.faint).frame(height: 3) }
+                if level == 4 { RoundedRectangle(cornerRadius: 1).fill(Palette.faint).frame(height: 3) }
                 RoundedRectangle(cornerRadius: 3).fill(Palette.ground)
                     .overlay(alignment: .topLeading) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -395,15 +390,6 @@ private struct StopPicture: View {
                     }
             }
             .padding(.vertical, 4)
-            if level >= 3 {
-                VStack(spacing: 3) {
-                    ForEach(0..<(level == 4 ? 5 : 4), id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: 1.5).fill(Palette.accent.opacity(0.7)).frame(width: level == 4 ? 9 : 6, height: 4)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 5)
-            }
         }
         .padding(.horizontal, 4)
     }

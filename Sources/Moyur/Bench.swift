@@ -3450,9 +3450,8 @@ final class Bench {
             var reply: [String: Any] = [
                 "gestures": dock.gestures, "followsTheMac": Swipe.followsTheMac,
                 "stop": dock.stop?.rawValue ?? "", "position": dock.position.rawValue,
-                "placement": dock.placement(browser.prefs).rawValue,
                 "tools": DockStore.Tool.allCases.filter(dock.tools.contains).map(\.rawValue),
-                "labels": dock.labels, "bookmarksBar": browser.prefs.bookmarksBar, "folded": browser.folded,
+                "bookmarksBar": browser.prefs.bookmarksBar, "folded": browser.folded,
                 "focus": dock.focusEnds != nil, "quiet": dock.quietSites, "language": dock.language,
                 "word": L.t("greet.morning"), "gaps": L.gaps,
                 "theme": themes.chosenID, "wearing": themes.current.id,
@@ -6656,8 +6655,6 @@ final class Bench {
             // Moyur: the theme, the Dock's place and names, the bookmarks
             // bar and the column of icons, for pictures of every layout.
             if let id = request["theme"] as? String { ThemeStore.shared.select(id) }
-            if let place = (request["dock"] as? String).flatMap(DockStore.Position.init) { DockStore.shared.move(to: place) }
-            if let on = request["docklabels"] as? Bool { DockStore.shared.showLabels(on) }
             if let on = request["bookmarksbar"] as? Bool { browser.prefs.bookmarksBar = on }
             if let on = request["iconcolumn"] as? Bool { browser.prefs.sideIcons = on }
             // Test run: the last tab heard playing, for pictures of the media controls.

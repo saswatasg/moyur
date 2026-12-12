@@ -77,9 +77,6 @@ enum WhatsNew {
         Toggle(title: "Backspace goes back", detail: "⌫ goes back a page and ⇧⌫ forward, when you aren't typing in a field.",
                since: fromTheStart, get: { $0.backspaceGoesBack }, set: { $0.backspaceGoesBack = $1 }),
 
-        Toggle(title: "Hide the page behind the field", detail: "⌘T's and ⌘L's field over a plain ground, the page out of sight instead of dimmed.",
-               since: fromTheStart, get: { $0.fieldHidesPage }, set: { $0.fieldHidesPage = $1 }),
-
         Toggle(title: "Return takes the top suggestion", detail: "Return goes to the place on top of the field's list as you type; ↑ lets go of it.",
                since: fromTheStart, get: { $0.returnTakesTop }, set: { $0.returnTakesTop = $1 }),
 
@@ -89,32 +86,14 @@ enum WhatsNew {
         Toggle(title: "Keep the window when its last tab closes", detail: "⌘W on the last, empty tab leaves it there; ⇧⌘W still closes the window.",
                since: fromTheStart, get: { $0.keepWindowAfterLast }, set: { $0.keepWindowAfterLast = $1 }),
 
-        Toggle(title: "Clicking the tab you're on keeps its name", detail: "With the address bar always shown, the address is edited there or with ⌘L.",
-               since: fromTheStart, get: { $0.tabClickKeepsName }, set: { $0.tabClickKeepsName = $1 },
-               shown: { $0.addressLine && !$0.iconColumn && !$0.tabClickRenames }),
-
         Toggle(title: "Fade scroll bars", detail: "Thin bars over the page that come up as it scrolls and fade when it stops, even with a mouse.",
                since: fromTheStart, get: { $0.scrollbarsFade }, set: { $0.scrollbarsFade = $1 }),
 
         Toggle(title: "Update ready, in the window", detail: "When a new version is waiting, \"Update ready\" and Restart at the foot of the sidebar, or a pill by the tabs. On; × hides it until the next one.",
                since: fromTheStart, get: { $0.showsUpdateReady }, set: { $0.showsUpdateReady = $1 }),
 
-        Toggle(title: "Bookmarks bar only on new tabs", detail: "The bookmarks bar above a new tab only, gone once a page opens, as in Chrome and Edge.",
-               since: fromTheStart, get: { $0.bookmarksNewTabOnly }, set: { $0.bookmarksNewTabOnly = $1 },
-               shown: { $0.bookmarksBar && !$0.sideBookmarks }),
-
-        Toggle(title: "Bookmarks bar in the sidebar", detail: "The bookmarks bar at the top of the sidebar, in every space.",
-               since: fromTheStart, get: { $0.bookmarksInSidebar }, set: { $0.bookmarksInSidebar = $1 }),
-        Toggle(title: "The field in the middle of the window", detail: "⌘T's and ⌘L's field centred on the window and higher up.",
-               since: fromTheStart, get: { $0.fieldOnWindow }, set: { $0.fieldOnWindow = $1 }),
-        Toggle(title: "Click the tab you're on to edit its address", detail: "Without the site card.",
-               since: fromTheStart, get: { $0.tabClickAddressOnly }, set: { $0.tabClickAddressOnly = $1 },
-               shown: { $0.iconColumn || !($0.tabClickRenames || $0.tabClickKeepsName && $0.addressLine) }),
         Toggle(title: "Touch ID before filling a password", detail: "Touch ID, or your Mac's password, before a saved password goes into a page.",
                since: fromTheStart, get: { $0.asksBeforeFilling }, set: { $0.asksBeforeFilling = $1 }),
-        Toggle(title: "Icons only on the bookmarks bar", detail: "Each bookmark its site's icon, its name on hover. Folders keep their names.",
-               since: fromTheStart, get: { $0.bookmarksIconsOnly }, set: { $0.bookmarksIconsOnly = $1 }),
-
         Toggle(title: "Sidebar button", detail: "Beside the window's buttons, it hides the sidebar as ⌘S does.",
                since: fromTheStart, get: { $0.foldButton }, set: { $0.foldButton = $1 }),
         Toggle(title: "Narrow to icons", detail: "Pull the sidebar narrower and it becomes a strip of site icons.",
@@ -225,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.1.0"),
         Release(version: "1.0.2"),
         Release(version: "1.0.1"),
         Release(version: "0.4.0"),
@@ -298,6 +278,19 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.1.0", date: "12 December 2026",
+            headline: "Every theme brings its own art to the new tab, the tools sit beside your tabs, and Settings has fewer switches that did nearly the same thing.",
+            new: [
+                "Art on every new tab, drawn for each theme in its own colours: Warli\u{2019}s village in a ring dance, a Kolam line looping round its dots, Ajrakh block print, Mor pankh\u{2019}s feathers from the corners, lamps on dark water for Karuna, kites for Hasya, rain on the glass for Monsoon, and more. It keeps to the edges, clear of the greeting and the address field. Plain, Paper, Ink and Pitch black stay plain.",
+            ],
+            better: [
+                "The tools are always at the foot of the tab column, with their names: the second column of tools on the right has gone, and with it the setting for where tools go.",
+                "Behind a new tab: Theme art, Your picture or Nothing. A picture you chose before stays. The ten scenic walls, stickers, colours and gradients have made way for the theme art.",
+                "Fewer switches that overlapped: Glass is one switch, the \u{2318}T field is one floating field in the middle of the window, the bookmarks bar is Off, Above the page or In the sidebar, and clicking the tab you\u{2019}re on either edits its address or renames it. Choices made before carry over to the nearest one kept.",
+            ],
+            fixed: []
+        ),
         Notes(
             version: "1.0.2", date: "9 December 2026",
             headline: "Send Feedback opens a short form on Moyur\u{2019}s site, instead of an email.",

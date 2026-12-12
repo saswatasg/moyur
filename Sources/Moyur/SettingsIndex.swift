@@ -71,7 +71,7 @@ enum SettingsIndex {
         .init(id: "theme", page: .appearance, title: "Light and dark", icon: "circle.lefthalf.filled"),
         .init(id: "window", page: .appearance, title: "Window", icon: "macwindow"),
         .init(id: "tablook", page: .appearance, title: "Tabs", icon: "textformat.size"),
-        .init(id: "themes", page: .appearance, title: "Home background", icon: "photo.artframe"),
+        .init(id: "themes", page: .appearance, title: "New tab", icon: "photo.artframe"),
         .init(id: "motion", page: .appearance, title: "Motion", icon: "wind"),
 
         .init(id: "dial", page: .tools, title: "Lean to loaded", icon: "dial.medium"),
@@ -192,10 +192,10 @@ enum SettingsIndex {
 
         // Themes
         .init(id: "home.theme", group: "themes", icon: "photo.artframe",
-              title: "Home background", detail: "Paint the blank tab: a wall, stickers, a colour, a gradient or your own picture",
-              more: "Off by default. Drawn once and kept, so it costs nothing while you browse, and only the blank tab shows it. A picture you choose is copied inside Moyur; nothing leaves your Mac.",
-              keys: ["home.theme", "home.theme.image", "home.tuning", "home.shuffle"],
-              words: ["themes", "wallpaper", "background", "mural", "painting", "scenery", "shuffle", "stickers", "gradient", "colour", "color", "new tab", "image"],
+              title: "Behind a new tab", detail: "The theme's own art, a picture of yours, or nothing",
+              more: "Each theme brings a picture drawn for it, in its colours: Warli's village, Kolam's line round its dots, the peacock's feathers. Kept clear of the address field, drawn once and kept, so it costs nothing while you browse. A picture you choose is copied inside Moyur; nothing leaves your Mac.",
+              keys: ["home.background", "home.theme.image"],
+              words: ["themes", "wallpaper", "background", "art", "mural", "painting", "picture", "photo", "image", "new tab", "warli", "kolam"],
               kind: .wide),
 
         // Appearance
@@ -260,21 +260,9 @@ enum SettingsIndex {
               keys: ["scrollbars.fade"], words: ["scroll bar", "scrollbar", "scrollbars", "overlay", "fade", "hide", "auto hide", "when scrolling"]),
         .init(id: "window.glass", group: "window", icon: "square.on.square.intersection.dashed",
               title: "Glass", detail: "What is behind the window shows through the tabs and the frame, blurred",
-              more: "The glass takes the space's colour; how see-through it is, and its grain, are in the space's menu › Colour…. Not in full screen.",
-              keys: ["window.glass"], words: ["glass", "translucent", "transparent", "blur", "frosted", "vibrancy", "see through", "arc", "zen"]),
-        .init(id: "window.glass.style", group: "window", icon: "drop",
-              title: "Glass style", detail: "Frosted, or the Mac's Liquid Glass",
-              keys: ["window.glass.style"], words: ["liquid glass", "liquid", "frosted", "glass", "tahoe"], parent: "window.glass"),
-        .init(id: "window.glass.clear", group: "window", icon: "circle.lefthalf.filled",
-              title: "Transparency", detail: "From the space's colour on the glass to clear glass",
-              keys: ["window.glass.clear"], words: ["transparency", "tint", "opacity", "glass"], parent: "window.glass"),
-        .init(id: "window.glass.grain", group: "window", icon: "circle.dotted",
-              title: "Grain", detail: "A still noise over the glass",
-              keys: ["window.glass.grain"], words: ["grain", "noise", "texture", "glass"], parent: "window.glass"),
-        .init(id: "tabs.liquid", group: "tablook", icon: "drop.halffull",
-              title: "Liquid Glass tab", detail: "The tab you're on under a pane of Liquid Glass that glides, stretches and settles",
-              more: "It bends the tabs it passes over. Pinned tabs and split pages keep their grey. Under Reduce Motion it goes straight to the tab you pick.",
-              keys: ["tabs.liquid"], words: ["liquid glass", "liquid", "glass", "active tab", "selected tab", "animation", "wobble"]),
+              more: "The glass takes the space's colour, a little of it, with a fine grain. Not in full screen.",
+              keys: ["window.glass"], words: ["glass", "translucent", "transparent", "blur", "frosted", "vibrancy", "see through", "arc", "zen",
+                                              "transparency", "grain"]),
         .init(id: "sidebar.roomy", group: "tablook", icon: "textformat.size.larger",
               title: "Roomier tabs", detail: "Taller rows and larger titles in the column",
               keys: ["sidebar.roomy"], words: ["bigger", "larger", "text size", "accessibility"], parent: "tabs.layout"),
@@ -320,23 +308,10 @@ enum SettingsIndex {
               title: "Tabs give when pressed", detail: "A tab sinks a little under the pointer",
               keys: ["tabs.give"], words: ["press", "animation", "bounce"]),
         .init(id: "bookmarks.bar", group: "tablook", icon: "bookmark",
-              title: "Show the bookmarks bar", detail: "Your bookmarks in a row above the page",
-              keys: ["bookmarks.bar"], words: ["favorites bar"]),
-        .init(id: "bookmarks.side", group: "tablook", icon: "list.bullet.rectangle",
-              title: "Show the bookmarks bar in the sidebar", detail: "At the top of the sidebar in every space, instead of above the page",
-              more: "A row for each bookmark and folder on the bar, before your pinned rows. A folder opens as a menu, as on the bar.",
-              keys: ["bookmarks.side"], words: ["favorites bar", "bookmarks toolbar", "sidebar", "column", "folders"],
-              parent: "bookmarks.bar"),
-        .init(id: "bookmarks.iconsOnly", group: "tablook", icon: "square.grid.2x2",
-              title: "Show icons only on the bookmarks bar", detail: "Each bookmark as its site's icon, its name on hover",
-              more: "Folders keep their names. A bookmark you renamed to nothing already shows its icon alone.",
-              keys: ["bookmarks.iconsOnly"], words: ["favorites bar", "bookmarks toolbar", "favicons", "compact", "icon only", "names", "titles"],
-              parent: "bookmarks.bar"),
-        .init(id: "bookmarks.newTabOnly", group: "tablook", icon: "plus.square",
-              title: "Show the bookmarks bar only on new tabs", detail: "Hidden while a page is open, as Chrome and Edge can",
-              more: "The bar comes back as soon as the tab on screen is a new one, also with the column folded away.",
-              keys: ["bookmarks.newTabOnly"], words: ["favorites bar", "bookmarks toolbar", "new tab", "only", "hide", "chrome", "edge"],
-              parent: "bookmarks.bar"),
+              title: "Bookmarks bar", detail: "Your bookmarks in a row above the page, or at the top of the sidebar",
+              more: "In the sidebar: a row for each bookmark and folder on the bar, in every space, before your pinned rows. A folder opens as a menu, as on the bar. With the tabs across the top, the bar is above the page.",
+              keys: ["bookmarks.bar", "bookmarks.side"],
+              words: ["favorites bar", "bookmarks toolbar", "show bookmarks bar", "sidebar", "column", "folders"]),
         .init(id: "motion.light", group: "motion", icon: "leaf",
               title: "Save power in Low Power Mode", detail: "Simpler motion while saving power or running hot; idle tabs sleep sooner in Low Power Mode",
               more: "In Low Power Mode, or while the Mac runs hot. Pages are left as they are.",
@@ -420,21 +395,11 @@ enum SettingsIndex {
               title: "Show the address on the tab you're on", detail: "Its site in place of its title; the title comes back under the pointer",
               more: "Look-alike names in other alphabets show as they really are, and plain http says Not secure. Off, the tab you're on still says so for those two.",
               keys: ["tabs.address"], words: ["url", "domain", "security", "address bar"]),
-        .init(id: "tabs.clickAddressOnly", group: "tabbar", icon: "character.cursor.ibeam",
-              title: "Clicking the tab you're on edits its address only", detail: "Without the site card under it",
-              more: "Site Information… in the tab's menu still shows the card.",
-              keys: ["tabs.clickAddressOnly"], words: ["site card", "site information", "card", "popover", "click", "url", "edit address", "address bar"]),
-        .init(id: "tabs.clickKeepsName", group: "tabbar", icon: "character.textbox",
-              title: "Clicking the tab you're on keeps its name", detail: "Its address is edited in the address bar above, or with ⌘L",
-              more: "With Always show the address bar on, in Settings › Look › Window: a click on the tab you're on leaves its title as it is, so the tabs stay a list of names. Rename is still in the tab's right-click menu, and Site Information… still shows the site card.",
-              keys: ["tabs.clickKeepsName"],
-              words: ["click", "tab name", "title", "keep name", "address bar", "edit address", "url", "sidebar", "rename", "arc"],
-              parent: "address.shown"),
-        .init(id: "tabs.clickRenames", group: "tabbar", icon: "pencil",
-              title: "Double click to rename", detail: "A click on the tab you're on opens its name to type over, not its address",
-              more: "A click on the tab you're on opens its name to type over, as Rename in its right-click menu does, instead of its address. Edit its address with ⌘L.",
+        .init(id: "tabs.clickRenames", group: "tabbar", icon: "cursorarrow.click",
+              title: "Clicking the tab you're on", detail: "Edits its address, with the site's card under it, or renames the tab",
+              more: "Renaming, edit the address with ⌘L. Rename is in every tab's right-click menu, and Site Information… shows the site card, either way.",
               keys: ["tabs.clickRenames"],
-              words: ["rename", "name", "title", "double click", "click", "tab name"]),
+              words: ["rename", "name", "title", "double click", "click", "tab name", "site card", "site information", "edit address", "url"]),
         .init(id: "tabs.mirror", group: "tabwindows", icon: "rectangle.on.rectangle",
               title: "Same tabs in every window", detail: "Each window lists the same open tabs in a space, as it lists the same pins",
               more: "A tab opened, closed, moved, grouped or renamed in one window is so in the others. Each window shows the page on its own, so the same tab can be open in two windows at once. Private tabs stay in their window, and closing a window leaves its tabs in the others.",
@@ -601,20 +566,8 @@ enum SettingsIndex {
               words: ["pinned", "pinned folder", "links", "new tab", "arc", "pin stays", "open links"]),
         .init(id: "newtab.floating", group: "opening", icon: "rectangle.and.text.magnifyingglass",
               title: "New tab in a floating field", detail: "⌘T raises the address field over the page",
-              more: "Return opens what you typed in a new tab; Escape, ⌘W or a click outside puts it away.",
-              keys: ["newtab.floating"], words: ["command bar", "cmd t", "spotlight"]),
-        .init(id: "field.window", group: "opening", icon: "rectangle.center.inset.filled",
-              title: "The field in the middle of the window", detail: "⌘T's and ⌘L's field over a page, centred on the window and higher up",
-              more: "Near where Spotlight comes: the column is dimmed with the page. Off, the field is centred on the page beside the column.",
-              keys: ["field.window"], words: ["command bar", "cmd t", "cmd l", "spotlight", "centre", "center", "position", "arc", "zen"]),
-        .init(id: "field.hidesPage", group: "opening", icon: "rectangle.fill",
-              title: "Hide the page behind the field", detail: "⌘T's and ⌘L's field over a plain ground, the page out of sight",
-              more: "Off, the page stays dimmed behind the field and shows through. Escape or a click outside the field brings it back, as before.",
-              keys: ["field.hidesPage"], words: ["command bar", "cmd t", "cmd l", "dim", "blur", "cluttered", "busy", "background", "behind"]),
-        .init(id: "newtab.recent", group: "opening", icon: "clock.arrow.circlepath",
-              title: "Recent places in the new tab", detail: "Before you type, ⌘T's field lists the last three places you went",
-              more: "From History on this Mac, leaving out pages already open, which ⌘K finds. Nothing is picked until an arrow key picks it, and a private tab lists nothing.",
-              keys: ["newtab.recent"], words: ["recent", "history", "suggestions", "cmd t", "last visited"], parent: "newtab.floating"),
+              more: "Centred on the page, with the page dimmed behind it. Before you type, it lists the last three places you went, leaving out pages already open. Return opens what you typed in a new tab; Escape, ⌘W or a click outside puts it away.",
+              keys: ["newtab.floating"], words: ["command bar", "cmd t", "spotlight", "recent", "last visited", "arc", "zen"]),
         .init(id: "newtab.arc", group: "opening", icon: "rectangle.stack",
               title: "⌘T finds your open tabs", detail: "As you type, an open tab or a pin that matches is picked, and Return goes to it",
               more: "As you type, an open tab that matches is picked, else a pin, else the place from history the field completes to, so Return switches to a page you have instead of opening it again. ↑ lets go of the tab, and Return opens what you typed.",
@@ -934,25 +887,18 @@ enum SettingsIndex {
         case "sidebar.hides", "sidebar.slides", "layout.cards", "pins.list": return prefs.sidebar
         case "layout.cardsFullScreen": return prefs.sidebar && prefs.cards
         case "address.width": return prefs.addressLine && !prefs.sidebar
-        case "tabs.clickKeepsName": return prefs.addressLine && !prefs.iconColumn && !prefs.tabClickRenames
         // A click that edits nothing, or edits the name, has no card to leave out.
-        case "tabs.clickAddressOnly": return prefs.iconColumn || !(prefs.tabClickRenames || prefs.tabClickKeepsName && prefs.addressLine)
         case "tabs.clickRenames": return !prefs.iconColumn
         case "agents.profile", "agents.light", "agents.allowance", "agents.uploads", "agents.tools", "agents.http": return prefs.agents
-        case "tabs.liquid": return LiquidTab.available && !(prefs.sidebar && prefs.sideIcons)
-        case "window.glass.style": return prefs.glass && GlassStyle.liquidAvailable
         // With spaces on they are in the space's Colour…, beside its colour.
-        case "window.glass.clear", "window.glass.grain": return prefs.glass && !prefs.usesSpaces
         case "pins.folders": return prefs.sidebar && prefs.listsPins
         case "sidebar.foldIcons": return prefs.sidebar && !prefs.sideHides
-        case "bookmarks.side": return prefs.sidebar && prefs.bookmarksBar
-        case "bookmarks.iconsOnly", "bookmarks.newTabOnly": return prefs.bookmarksBar && !prefs.sideBookmarks
         case "passwords.fill.prove": return prefs.fillsPasswords
         case "toolbar.left", "tabs.compact": return !prefs.sidebar
         case "profiles.oneWindow": return Profiles.shared.several
         case "spaces.links", "links.ask", "spaces.buttons": return prefs.usesSpaces
         case "tabs.frontBeside": return prefs.newTabPlace == .next
-        case "newtab.recent", "newtab.arc": return prefs.floatingNewTab
+        case "newtab.arc": return prefs.floatingNewTab
         case "mail.default": return prefs.webmail != .none
         case "links.peek.stays": return prefs.peeksLinks || prefs.pinsPeek
         case "launcher.key": return prefs.launcher
@@ -960,7 +906,6 @@ enum SettingsIndex {
         case "icloud.erase": return ICloudSync.shared.on
         // Moyur: what only a swipe does, only while swipes are on.
         case "swipe.history", "tabs.swipeBackCloses": return Gestures.on
-        case "moyur.labels": return DockStore.shared.position.isDock
         default: return true
         }
     }
@@ -969,28 +914,21 @@ enum SettingsIndex {
     static func needs(_ item: SettingsItem) -> String {
         switch item.id {
         case "swipe.history", "tabs.swipeBackCloses": return "Only with Swipes and edge reveal on, in Keyboard & Mouse"
-        case "moyur.labels": return "Only with the tools in a Dock"
         case "pages.dusk": return "Only while Moyur isn't set to Light"
         case "inspector.dark": return "Only while Moyur isn't set to Dark"
         case "toolbar.left", "tabs.compact", "address.width": return "Only with the tabs across the top"
         case "sidebar.roomy", "sidebar.doorsUp", "sidebar.narrowIcons": return "Only with titles in the column"
-        case "tabs.liquid": return LiquidTab.available ? "Only with titles in the column, or the tabs across the top" : "Liquid Glass needs macOS 26"
-        case "window.glass.style": return GlassStyle.liquidAvailable ? "Only with Glass on" : "Liquid Glass needs macOS 26"
-        case "window.glass.clear", "window.glass.grain": return "With spaces on, in the space's menu › Colour…"
         case "sidebar.foldIcons": return "Only with the column down a side and not hidden until the edge"
         case "icloud.erase": return "Only while Sync with iCloud is on"
-        case "tabs.clickKeepsName": return "Only with the address bar always shown, titles in the column or tabs across the top, and Double click to rename off"
-        case "tabs.clickAddressOnly": return "Has no effect while Double click to rename or Clicking the tab you're on keeps its name is on"
         case "tabs.clickRenames": return "Only with titles in the column or tabs across the top"
         case "profiles.oneWindow": return "Only with more than one profile"
         case "spaces.links", "links.ask", "spaces.buttons": return "Only with Spaces on"
         case "sidebar.player": return "Only with titles in the sidebar"
         case "tabs.frontBeside": return "Only with New tab position on After current"
-        case "newtab.recent", "newtab.arc": return "Only with the new tab in a floating field"
+        case "newtab.arc": return "Only with the new tab in a floating field"
         case "mail.default": return "Only with a webmail chosen for email links"
         case "links.peek.stays": return "Only when links or pins open peeks"
         case "launcher.key": return "Only with the address field from any app on"
-        case "bookmarks.side": return "Only with the bookmarks bar shown and the tabs down a side"
         case "agents.profile", "agents.light", "agents.allowance", "agents.uploads", "agents.tools", "agents.http": return "Only with Let coding agents use Moyur on"
         default: return "Only with the tabs down a side"
         }

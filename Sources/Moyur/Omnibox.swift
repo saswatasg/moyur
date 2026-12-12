@@ -410,13 +410,10 @@ private struct UnlessThemed<Content: View>: View {
         if over || !themed { content() }
     }
 
-    /// A chosen picture that can't be read shows as Off (HomeBackground).
+    /// Something drawn behind: the theme's art, or a picture that can be
+    /// read (one that can't shows as nothing).
     private var themed: Bool {
-        switch prefs.homeTheme {
-        case .off: return false
-        case .custom: return HomeBackground.load(prefs.homeThemeImage) != nil
-        default: return true
-        }
+        HomeBackground.shows(prefs.homeTheme, image: prefs.homeThemeImage)
     }
 }
 

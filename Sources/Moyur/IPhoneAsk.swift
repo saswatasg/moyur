@@ -80,7 +80,7 @@ enum IPhoneAsk {
     /// blank, nothing is typed, and no list stands where it would go.
     @MainActor static func newTabShows(in browser: Browser, store: UserDefaults = Store.settings) -> Bool {
         on && browser.active?.isBlank == true && browser.typing.typed.isEmpty
-            && !browser.prefs.recentInNewTab && onNewTab(store)
+            && !(browser.prefs.recentInNewTab && browser.prefs.floatingNewTab) && onNewTab(store)
     }
 }
 

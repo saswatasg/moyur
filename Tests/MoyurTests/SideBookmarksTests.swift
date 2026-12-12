@@ -42,11 +42,12 @@ final class SideBookmarksTests: XCTestCase {
         let prefs = Preferences()
         prefs.bookmarksInSidebar = true
         XCTAssertFalse(prefs.sideBookmarks, "the bar hidden is hidden in the column too")
-        let item = try! XCTUnwrap(SettingsIndex.item("bookmarks.side"))
-        XCTAssertFalse(SettingsIndex.applies(item, prefs), "out of its section, dimmed in search, under a hidden bar")
+        // "In the sidebar" is one of the bookmarks bar's own choices now,
+        // so Settings has one row for both.
+        XCTAssertNotNil(SettingsIndex.item("bookmarks.bar"))
+        XCTAssertNil(SettingsIndex.item("bookmarks.side"))
         prefs.bookmarksBar = true
         XCTAssertTrue(prefs.sideBookmarks)
-        XCTAssertTrue(SettingsIndex.applies(item, prefs))
     }
 
     func testTheBarAboveThePageKeepsItsOwnSwitch() {

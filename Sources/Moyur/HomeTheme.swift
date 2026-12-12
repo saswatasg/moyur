@@ -1,81 +1,33 @@
 import SwiftUI
 import AppKit
 
-/// A painted background behind the blank tab. Off unless asked for.
+/// What is behind a blank tab: the theme's own art (ThemeArt.swift), a
+/// picture of your own, or nothing. The theme's art unless changed.
+///
+/// Before 1.1 the blank tab had walls of its own (ten scenes), stickers, a
+/// colour or a gradient, chosen apart from the theme. They made way for the
+/// art each theme brings: one choice, the theme, and the new tab follows.
 enum HomeTheme: String, CaseIterable, Identifiable {
-    case off
-    case openRoad, desertHighway, coastalCliffs, mountainLake, riceTerraces
-    case northernLights, saturnRise, moonscape, cityAtNight, monsoonForest
-    case stickers, solid, gradient, custom
+    case art, custom, off
 
     var id: String { rawValue }
 
-    /// The groups the Themes page offers, each with its own presets.
-    enum Family: String, CaseIterable, Identifiable {
-        case off, wall, stickers, solid, gradient, image
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .off: return "Off"
-            case .wall: return "Wall painting"
-            case .stickers: return "Stickers"
-            case .solid: return "Solid colour"
-            case .gradient: return "Gradient"
-            case .image: return "Image"
-            }
-        }
-        /// What choosing the family alone puts on the wall.
-        var first: HomeTheme {
-            switch self {
-            case .off: return .off
-            case .wall: return .openRoad
-            case .stickers: return .stickers
-            case .solid: return .solid
-            case .gradient: return .gradient
-            case .image: return .custom
-            }
-        }
-    }
-
-    var family: Family {
-        switch self {
-        case .off: return .off
-        case .openRoad, .desertHighway, .coastalCliffs, .mountainLake, .riceTerraces,
-             .northernLights, .saturnRise, .moonscape, .cityAtNight, .monsoonForest: return .wall
-        case .stickers: return .stickers
-        case .solid: return .solid
-        case .gradient: return .gradient
-        case .custom: return .image
-        }
-    }
-
     var title: String {
         switch self {
-        case .off: return "Off"
-        case .openRoad: return "Open Road"
-        case .desertHighway: return "Desert Highway"
-        case .coastalCliffs: return "Coastal Cliffs"
-        case .mountainLake: return "Mountain Lake"
-        case .riceTerraces: return "Rice Terraces"
-        case .northernLights: return "Northern Lights"
-        case .saturnRise: return "Saturn Rise"
-        case .moonscape: return "Moonscape"
-        case .cityAtNight: return "City at Night"
-        case .monsoonForest: return "Monsoon Forest"
-        case .stickers: return "Stickers"
-        case .solid: return "Solid colour"
-        case .gradient: return "Gradient"
-        case .custom: return "Image"
+        case .art: return "Theme art"
+        case .custom: return "Your picture"
+        case .off: return "Nothing"
         }
     }
 
-    /// The ten wall paintings (the first family).
-    static let walls: [HomeTheme] = [.openRoad, .desertHighway, .coastalCliffs, .mountainLake, .riceTerraces,
-                                     .northernLights, .saturnRise, .moonscape, .cityAtNight, .monsoonForest]
+    /// Where the choice is kept since 1.1.
+    static let key = "home.background"
 
-    /// Reads a stored name.
-    static func stored(_ name: String) -> HomeTheme? {
-        return HomeTheme(rawValue: name)
+    /// The choice as kept, or, the first time, from what was kept before
+    /// 1.1: a picture of your own stays; anything else is the theme's art.
+    static func stored(_ store: UserDefaults) -> HomeTheme {
+        if let kept = store.string(forKey: key).flatMap(HomeTheme.init) { return kept }
+        return store.string(forKey: "home.theme") == "custom" ? .custom : .art
     }
 
     /// Where a chosen image is kept: a copy, so moving or deleting the
@@ -122,84 +74,6 @@ enum HomeTheme: String, CaseIterable, Identifiable {
     }
 }
 
-enum StickerPack: String, CaseIterable, Identifiable, Codable {
-    case space, roadTrip, ocean, jungle, streetFood, retroTech, weather, music, wonders, search
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .space: return "Space"
-        case .roadTrip: return "Road Trip"
-        case .ocean: return "Ocean"
-        case .jungle: return "Jungle"
-        case .streetFood: return "Street Food"
-        case .retroTech: return "Retro Tech"
-        case .weather: return "Weather"
-        case .music: return "Music"
-        case .wonders: return "Wonders"
-        case .search: return "Moyur"
-        }
-    }
-}
-
-enum GradientPreset: String, CaseIterable, Identifiable {
-    case dusk, sea, peach, mint, mono
-    var id: String { rawValue }
-    var title: String { rawValue.capitalized }
-    var colours: (a: String, b: String, angle: Double) {
-        switch self {
-        case .dusk: return ("#E9B8A0", "#8E86B8", 150)
-        case .sea: return ("#BFE0DC", "#5E8FA8", 160)
-        case .peach: return ("#FBE0C8", "#F0A58F", 135)
-        case .mint: return ("#DDF0DC", "#8FC7AA", 140)
-        case .mono: return ("#F1EFEB", "#B9B5AE", 90)
-        }
-    }
-}
-
-/// What the sliders and pickers on the Themes page set, kept as one line of
-/// JSON in the settings so a new knob never needs a new key.
-struct HomeTuning: Codable, Equatable, Hashable {
-    /// 0...1: how far the theme is blended from the plain ground.
-    var intensity = 1.0
-    /// 0...1: how many stickers.
-    var density = 0.5
-    /// 0...1: how big a sticker is.
-    var scale = 0.5
-    var pack = StickerPack.space
-    var solid = "#E8DFD0"
-    var gradientA = "#E9B8A0"
-    var gradientB = "#8E86B8"
-    var angle = 150.0
-
-    init() {}
-
-    /// Tolerant: a line from another build with fewer or more knobs is read
-    /// as far as it goes, and the rest is the default.
-    init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        let d = HomeTuning()
-        intensity = (try? c.decodeIfPresent(Double.self, forKey: .intensity)) ?? d.intensity
-        density = (try? c.decodeIfPresent(Double.self, forKey: .density)) ?? d.density
-        scale = (try? c.decodeIfPresent(Double.self, forKey: .scale)) ?? d.scale
-        pack = (try? c.decodeIfPresent(StickerPack.self, forKey: .pack)) ?? d.pack
-        solid = (try? c.decodeIfPresent(String.self, forKey: .solid)) ?? d.solid
-        gradientA = (try? c.decodeIfPresent(String.self, forKey: .gradientA)) ?? d.gradientA
-        gradientB = (try? c.decodeIfPresent(String.self, forKey: .gradientB)) ?? d.gradientB
-        angle = (try? c.decodeIfPresent(Double.self, forKey: .angle)) ?? d.angle
-    }
-
-    static func read(_ text: String?) -> HomeTuning? {
-        guard let data = text?.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(HomeTuning.self, from: data)
-    }
-
-    var text: String {
-        let coder = JSONEncoder()
-        coder.outputFormatting = [.sortedKeys]
-        return (try? coder.encode(self)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-    }
-}
-
 extension Color {
     /// "#RRGGBB"; anything else is a mid grey rather than a crash.
     init(hex: String) {
@@ -211,23 +85,6 @@ extension Color {
         guard let c = NSColor(self).usingColorSpace(.sRGB) else { return "#888888" }
         return String(format: "#%02X%02X%02X", Int((c.redComponent * 255).rounded()),
                       Int((c.greenComponent * 255).rounded()), Int((c.blueComponent * 255).rounded()))
-    }
-}
-
-typealias RGB = (Double, Double, Double)
-
-/// Turns a pigment into a colour for the light or dark look. Dark walls are
-/// the same pigments taken down; a night scene is kept brighter there. In
-/// the light look a night scene is only lifted a touch: lifting it toward
-/// grey, as an earlier pass did, washed its colour out to a dull haze.
-struct Pen {
-    var dark: Bool
-    var night = false
-    func callAsFunction(_ c: RGB, _ alpha: Double = 1) -> Color {
-        var c = c
-        if night && !dark { c = (c.0 * 0.9 + 0.08, c.1 * 0.9 + 0.08, c.2 * 0.9 + 0.08) }
-        let k = dark ? (night ? 0.8 : 0.42) : 1
-        return Color(red: c.0 * k, green: c.1 * k, blue: c.2 * k).opacity(alpha)
     }
 }
 
@@ -244,28 +101,24 @@ struct Seeded: RandomNumberGenerator {
     }
 }
 
-/// Renders a theme once into an image and remembers it. Nothing here runs
-/// on a timer or per frame: the image is made when the theme, its settings,
-/// the size, the appearance or the screen's scale is new, and shown as it is
-/// until one of them changes.
+/// Renders a theme's art once into an image and remembers it. Nothing here
+/// runs on a timer or per frame: the image is made when the theme, its
+/// colours, the size or the screen's scale is new, and shown as it is until
+/// one of them changes.
 @MainActor
 enum HomeRender {
     private struct Key: Hashable {
-        let theme: HomeTheme, tuning: HomeTuning, width: Int, height: Int
-        let dark: Bool, scale: CGFloat
+        let theme: String, tones: ArtTones, width: Int, height: Int, scale: CGFloat
     }
     private static var made: [Key: NSImage] = [:]
     private static var order: [Key] = []
 
-    static func image(_ theme: HomeTheme, _ tuning: HomeTuning, size: CGSize,
-                      dark: Bool, scale: CGFloat) -> NSImage? {
+    static func image(_ theme: String, _ tones: ArtTones, size: CGSize, scale: CGFloat) -> NSImage? {
         guard size.width >= 1, size.height >= 1 else { return nil }
-        let key = Key(theme: theme, tuning: tuning, width: Int(size.width), height: Int(size.height),
-                      dark: dark, scale: scale)
+        let key = Key(theme: theme, tones: tones, width: Int(size.width), height: Int(size.height), scale: scale)
         if let image = made[key] { return image }
-        let ground = groundColour(dark: dark)
         let canvas = Canvas { context, size in
-            HomeBackground.paint(theme, tuning, in: &context, size: size, dark: dark, ground: ground)
+            ThemeArt.paint(theme, context, size: size, tones: tones)
         }
         .frame(width: size.width, height: size.height)
         let renderer = ImageRenderer(content: canvas)
@@ -280,72 +133,43 @@ enum HomeRender {
         made[key] = image
         return image
     }
-
-    /// The window's ground in the given look, resolved now rather than when
-    /// drawn, so the render doesn't depend on whichever appearance is current.
-    private static func groundColour(dark: Bool) -> Color {
-        var colour = Color(white: dark ? 0.1 : 1)
-        NSAppearance(named: dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
-            if let rgb = Palette.NS.ground.usingColorSpace(.sRGB) { colour = Color(nsColor: rgb) }
-        }
-        return colour
-    }
 }
 
-/// The background itself: a rendered image, or the chosen picture.
+/// The background itself: the theme's art, or the chosen picture.
 struct HomeBackground: View {
     let theme: HomeTheme
-    var tuning = HomeTuning()
     var image: String?
-    /// A thumbnail is drawn at exactly its size.
-    var thumbnail = false
-    /// A different wall or pack each day; decided here, when the tab is drawn.
-    var shuffle = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var scale
 
-    /// Today's wall: the chosen one, or with Shuffle the family's pick for
-    /// this date (the day number steps through the family, so no two days
-    /// in a row are the same). A date check, not a timer.
-    private var today: (theme: HomeTheme, tuning: HomeTuning) {
-        guard shuffle, !thumbnail, theme == .stickers || theme.family == .wall else { return (theme, tuning) }
-        let day = Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0
-        if theme == .stickers {
-            var t = tuning
-            t.pack = StickerPack.allCases[day % StickerPack.allCases.count]
-            return (theme, t)
+    /// Whether anything is drawn for this choice: art for a theme that has
+    /// some, a picture that can be read.
+    @MainActor static func shows(_ theme: HomeTheme, image: String?) -> Bool {
+        switch theme {
+        case .off: return false
+        case .art: return ThemeArt.has(ThemeStore.shared.current.id)
+        case .custom: return load(image) != nil
         }
-        return (HomeTheme.walls[day % HomeTheme.walls.count], tuning)
     }
 
     var body: some View {
-        let theme = today.theme
-        return GeometryReader { box in
+        GeometryReader { box in
             ZStack {
                 Palette.ground
-                switch theme {
-                case .off:
-                    EmptyView()
-                case .custom:
-                    if let picture = HomeBackground.load(image) {
-                        Image(nsImage: picture)
-                            .resizable()
-                            .interpolation(.high)
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: box.size.width, height: box.size.height)
-                            .clipped()
-                        Palette.ground.opacity(1 - shown.intensity)
-                    }
-                default:
-                    if let made = HomeRender.image(theme, shown, size: drawn(box.size),
-                                                   dark: scheme == .dark, scale: pixels(box.size)) {
-                        Image(nsImage: made)
-                            .resizable()
-                            .interpolation(.high)
-                            .aspectRatio(contentMode: .fill)
-                            .frame(width: box.size.width, height: box.size.height)
-                            .clipped()
-                    }
+                if theme == .custom, let picture = HomeBackground.load(image) {
+                    Image(nsImage: picture)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: box.size.width, height: box.size.height)
+                        .clipped()
+                } else if theme == .art, let made = art(rounded(box.size)) {
+                    Image(nsImage: made)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fill)
+                        .frame(width: box.size.width, height: box.size.height)
+                        .clipped()
                 }
             }
         }
@@ -353,34 +177,19 @@ struct HomeBackground: View {
         .accessibilityHidden(true)
     }
 
-    /// A preview shows the theme whole and at full strength, so the families
-    /// can be told apart; Intensity is for the real background.
-    private var shown: HomeTuning {
-        var t = today.tuning
-        if thumbnail { t.intensity = 1 }
-        return t
-    }
-
-    /// A preview is painted as a full-size window would be and shrunk to fit
-    /// (so stickers are in proportion, not a cropped corner), at
-    /// exactly as many pixels as it will be shown in.
-    private static let reference: CGFloat = 480
-
-    private func drawn(_ box: CGSize) -> CGSize {
-        guard thumbnail else { return rounded(box) }
-        guard box.width > 0 else { return box }
-        return CGSize(width: HomeBackground.reference, height: (HomeBackground.reference * box.height / box.width).rounded())
-    }
-
-    private func pixels(_ box: CGSize) -> CGFloat {
-        thumbnail && box.width > 0 ? scale * box.width / HomeBackground.reference : scale
+    /// The art of the theme being worn, in the tones of this look.
+    private func art(_ size: CGSize) -> NSImage? {
+        let worn = ThemeStore.shared.current
+        guard ThemeArt.has(worn.id), let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua) else { return nil }
+        let dark = worn.light == nil || (scheme == .dark && worn.dark != nil)
+        let tones = ArtTones(worn.tones(for: appearance), dark: dark)
+        return HomeRender.image(worn.id, tones, size: size, scale: scale)
     }
 
     /// Up to the next 64 points, so a window being dragged wider makes one
     /// image per step and not one per pixel.
     private func rounded(_ size: CGSize) -> CGSize {
-        guard !thumbnail else { return size }
-        return CGSize(width: (size.width / 64).rounded(.up) * 64, height: (size.height / 64).rounded(.up) * 64)
+        CGSize(width: (size.width / 64).rounded(.up) * 64, height: (size.height / 64).rounded(.up) * 64)
     }
 
     /// Whether the chosen picture can be read; a missing one is Off. Kept
@@ -398,7 +207,7 @@ struct HomeBackground: View {
         return image
     }
 
-    // MARK: - painting
+    // MARK: - numbers
 
     static func channels(_ hex: String) -> (Double, Double, Double) {
         let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
@@ -411,36 +220,5 @@ struct HomeBackground: View {
         var h: UInt64 = 0xcbf29ce484222325
         for byte in name.utf8 { h = (h ^ UInt64(byte)) &* 0x100000001b3 }
         return h
-    }
-
-    fileprivate static func paint(_ theme: HomeTheme, _ t: HomeTuning, in context: inout GraphicsContext,
-                                  size: CGSize, dark: Bool, ground: Color) {
-        guard size.width > 1, size.height > 1 else { return }
-        let m = min(size.width, size.height)
-        let whole = CGRect(origin: .zero, size: size)
-        let pen = Pen(dark: dark)
-        switch theme {
-        case .stickers:
-            HomeStickers.paint(context, size: size, t: t, dark: dark)
-        case .solid:
-            context.fill(Path(whole), with: .color(pen(channels(t.solid))))
-        case .gradient:
-            let a = t.angle * .pi / 180
-            let d = CGPoint(x: cos(a), y: sin(a))
-            let half = (abs(size.width * d.x) + abs(size.height * d.y)) / 2
-            let mid = CGPoint(x: size.width / 2, y: size.height / 2)
-            context.fill(Path(whole), with: .linearGradient(
-                Gradient(colors: [pen(channels(t.gradientA)), pen(channels(t.gradientB))]),
-                startPoint: CGPoint(x: mid.x - d.x * half, y: mid.y - d.y * half),
-                endPoint: CGPoint(x: mid.x + d.x * half, y: mid.y + d.y * half)))
-        case .off, .custom:
-            break
-        default:
-            HomeWalls.paint(theme, context, size: size, dark: dark)
-        }
-        // Intensity: the theme blended toward the plain ground.
-        if t.intensity < 0.999 {
-            context.fill(Path(whole), with: .color(ground.opacity(1 - max(0, t.intensity))))
-        }
     }
 }

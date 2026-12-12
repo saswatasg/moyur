@@ -106,7 +106,8 @@ def back_to(tab):
 
 try:
     for column in (True, False):
-        for floating, centred in ((True, False), (True, True), (False, False), (False, True)):
+        # The field in the middle of the window stopped being a setting in 1.1.
+        for floating, centred in ((True, False), (False, False)):
             sv.setup(sidebar=column)
             subprocess.run(["defaults", "write", sv.SUITE, "newtab.floating", "-bool", "true" if floating else "false"])
             subprocess.run(["defaults", "write", sv.SUITE, "field.window", "-bool", "true" if centred else "false"])

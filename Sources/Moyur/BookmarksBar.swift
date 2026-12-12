@@ -122,9 +122,6 @@ struct BookmarksBar: View {
         .contextMenu {
             Button("New Folder…") { bookmarks.askNewFolder(in: nil) }
             Divider()
-            Toggle("Show Icons Only", isOn: Binding(
-                get: { browser.prefs.bookmarksIconsOnly },
-                set: { browser.prefs.bookmarksIconsOnly = $0 }))
             Button("Show Bookmarks…") { browser.bookmarking = true }
             Button("Hide Bookmarks Bar") {
                 withAnimation(Motion.glide) { browser.prefs.bookmarksBar = false }

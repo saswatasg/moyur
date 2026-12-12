@@ -874,8 +874,7 @@ struct ContentView: View {
                 }
                 .animation(Motion.quick, value: browser.applePairing)
         } else if browser.prefs.homeTheme != .off {
-            HomeBackground(theme: browser.prefs.homeTheme, tuning: browser.prefs.homeTuning,
-                           image: browser.prefs.homeThemeImage, shuffle: browser.prefs.homeShuffle)
+            HomeBackground(theme: browser.prefs.homeTheme, image: browser.prefs.homeThemeImage)
                 .clipShape(RoundedRectangle(cornerRadius: cardCorner, style: .continuous))
         } else {
             Palette.ground

@@ -56,7 +56,8 @@ def write(key, on):
 try:
     for drop in (False, True):
         for instant in (False, True):
-            for floating, centred in ((True, False), (True, True), (False, False)):
+            # The field in the middle of the window stopped being a setting in 1.1.
+            for floating, centred in ((True, False), (False, False)):
                 sv.setup()
                 write("newtab.floating", floating); write("field.window", centred)
                 write("motion.instant", instant); write("test.fieldDropsKeysOnMove", drop)

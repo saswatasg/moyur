@@ -47,7 +47,7 @@ def differs(one, other, box):
 def case(t, glass):
     global WIDTH
     kind = "glass and the liquid tab" if glass else "plain"
-    sv.setup(sidebar=True, splitView=True, **{"window.glass": glass, "tabs.liquid": glass})
+    sv.setup(sidebar=True, splitView=True, **{"window.glass": glass})
     sv.launch()
     a = sv.page("a")
     sv.cmd({"do": "ui", "show": "moyur://settings"}); time.sleep(1)

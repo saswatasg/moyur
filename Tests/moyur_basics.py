@@ -51,14 +51,11 @@ def case_dial(t):
     p = moyur()
     # Every tool includes the VPN (0.3.0), shown once a configuration is
     # brought in (DockStore.Tool.offered); there is none here.
-    t.ok("Power: every tool, a Dock away from the column, the bookmarks bar",
-         len(p["tools"]) == 10 and {"todo", "notes", "vpn"} <= set(p["tools"]) and p["position"] == "right" and p["bookmarksBar"] and not p["labels"], p)
+    t.ok("Power: every tool, with the tabs",
+         len(p["tools"]) == 10 and {"todo", "notes", "vpn"} <= set(p["tools"]) and p["position"] == "tabs" and not p["bookmarksBar"], p)
     ui(dial="everything"); time.sleep(0.5)
     p = moyur()
-    t.ok("Everything: the same, with names", p["labels"] and p["position"] == "right", p)
-    ui(side="right"); time.sleep(0.5)
-    p = moyur()
-    t.ok("a Dock on the column's own side goes in with the tabs", p["placement"] == "tabs", p)
+    t.ok("Everything: the same, and the bookmarks bar", p["bookmarksBar"] and p["position"] == "tabs", p)
 
 
 def case_focus(t):

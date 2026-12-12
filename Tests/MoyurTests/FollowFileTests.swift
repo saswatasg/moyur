@@ -28,27 +28,20 @@ final class FollowFileTests: XCTestCase {
             "foldsToIcons", "instantMotion", "compactStrip",
             // Look and layout settings added since, each read again as it was
             // added: the column's slide, buttons at the top, the card in full
-            // screen, the address bar and its width, the scroll bars, the glass window and the
-            // Liquid Glass tab, the bounce, and ⌘1–⌘9 for spaces.
-            "slidesColumn", "doorsUp", "cardsInFullScreen", "addressLine", "scrollbarsFade", "addressWidth", "glass", "glassGrain",
-            "glassClear", "glassStyle", "liquidTabs", "bounces", "spacesOnCommand",
+            // screen, the address bar and its width, the scroll bars, the glass window,
+            // the bounce, and ⌘1–⌘9 for spaces. (Glass's style, transparency and grain,
+            // and the Liquid Glass tab, stopped being settings in 1.1.)
+            "slidesColumn", "doorsUp", "cardsInFullScreen", "addressLine", "scrollbarsFade", "addressWidth", "glass",
+            "bounces", "spacesOnCommand",
             // Themes: the empty tab's background is part of the look.
-            "homeTheme", "homeThemeImage", "homeTuning", "homeShuffle",
+            "homeTheme", "homeThemeImage",
             // The column narrowed to icons, and the sidebar button beside the
             // window's buttons (#1360, #1351).
             "narrowed", "narrowsToIcons", "foldButton",
             // The bookmarks bar at the top of the sidebar (#1390).
             "bookmarksInSidebar",
-            // A click on the tab you're on edits its address only (idea 951).
-            "tabClickAddressOnly",
-            // The bookmarks bar only on new tabs (idea 1082).
-            "bookmarksNewTabOnly",
-            // A click on the tab you're on keeps its name (idea 1076).
-            "tabClickKeepsName",
-            // Double click to rename (#1601).
+            // Clicking the tab you're on: edit its address, or rename it (#1601).
             "tabClickRenames",
-            // Icons only on the bookmarks bar (idea 980).
-            "bookmarksIconsOnly",
         ])
     }
 

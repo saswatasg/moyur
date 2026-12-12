@@ -198,19 +198,12 @@ final class Preferences: ObservableObject {
             look.apply()
         }
     }
-    /// The painted wall behind the blank tab (see HomeTheme). Off unless chosen.
+    /// What is behind a blank tab (see HomeTheme): the theme's art unless
+    /// changed.
     @Published var homeTheme: HomeTheme {
-        didSet { store.set(homeTheme.rawValue, forKey: "home.theme") }
+        didSet { store.set(homeTheme.rawValue, forKey: HomeTheme.key) }
     }
-    /// The sliders and colours behind it: intensity, density, scale, pack.
-    @Published var homeTuning: HomeTuning {
-        didSet { store.set(homeTuning.text, forKey: "home.tuning") }
-    }
-    /// A different wall or sticker pack each day, from the chosen family.
-    @Published var homeShuffle: Bool {
-        didSet { store.set(homeShuffle, forKey: "home.shuffle") }
-    }
-    /// Where the chosen picture's copy lives, for the image theme.
+    /// Where the chosen picture's copy lives, for Your picture.
     @Published var homeThemeImage: String? {
         didSet {
             if let homeThemeImage { store.set(homeThemeImage, forKey: "home.theme.image") }
@@ -348,27 +341,22 @@ final class Preferences: ObservableObject {
     @Published var glass: Bool {
         didSet { store.set(glass, forKey: "window.glass") }
     }
+    // Glass is one switch since 1.1. Its style, transparency and grain,
+    // and the Liquid Glass tab, were settings of their own before: they are
+    // fixed now, at what Glass looked like turned on and left alone, and
+    // kept as values for the code (and the test bench) that reads them.
     /// How much grain lies over it, nought to one (GlassGround.mostGrain).
-    @Published var glassGrain: Double {
-        didSet { store.set(glassGrain, forKey: "window.glass.grain") }
-    }
+    @Published var glassGrain: Double = 0.2
     /// How see-through the glass is: nought, as much of the space's colour
     /// as glass takes (GlassGround.mostTint); one, the glass alone, frosted,
     /// with no colour and no dimming over what shows through. The blur
-    /// itself is always there. Chosen in the space's Colour…
-    /// (SpaceLookPicker), or in Settings with spaces off.
-    @Published var glassClear: Double {
-        didSet { store.set(glassClear, forKey: "window.glass.clear") }
-    }
+    /// itself is always there.
+    @Published var glassClear: Double = 0.5
     /// The tab you are on under a pane of Liquid Glass that glides from tab
-    /// to tab (see LiquidTab.swift). Off unless turned on; macOS 26 on.
-    @Published var liquidTabs: Bool {
-        didSet { store.set(liquidTabs, forKey: "tabs.liquid") }
-    }
+    /// to tab (see LiquidTab.swift). Off; macOS 26 on.
+    @Published var liquidTabs = false
     /// Frosted, the Mac's blur since Big Sur, or Liquid Glass, from macOS 26.
-    @Published var glassStyle: GlassStyle {
-        didSet { store.set(glassStyle.rawValue, forKey: "window.glass.style") }
-    }
+    @Published var glassStyle: GlassStyle = .frosted
     @Published var glyph: Glyph {
         didSet { store.set(glyph.rawValue, forKey: "glyph") }
     }
@@ -445,9 +433,8 @@ final class Preferences: ObservableObject {
     /// Shown unless hidden. A pinned extension keeps its button.
     @Published var hidesExtensionsDoor: Bool { didSet { store.set(hidesExtensionsDoor, forKey: "foot.extensions.hidden") } }
     @Published var hidesBookmarksDoor: Bool { didSet { store.set(hidesBookmarksDoor, forKey: "foot.bookmarks.hidden") } }
-    /// Moyur: the bookmarks button beside the tabs, unless it's turned off
-    /// or the Dock has it (MoyurDock.swift) — never both.
-    var bookmarksDoorShown: Bool { !hidesBookmarksDoor && !DockStore.shared.ownsDoors(self) }
+    /// Moyur: the bookmarks button beside the tabs, unless it's turned off.
+    var bookmarksDoorShown: Bool { !hidesBookmarksDoor }
     @Published var hidesProfileDoor: Bool { didSet { store.set(hidesProfileDoor, forKey: "foot.profile.hidden") } }
     /// The profile's badge is drawn: several profiles, and not hidden.
     var showsProfileDoor: Bool { Profiles.shared.several && !hidesProfileDoor }
@@ -606,20 +593,16 @@ final class Preferences: ObservableObject {
     @Published var showsAddress: Bool {
         didSet { store.set(showsAddress, forKey: "tabs.address") }
     }
+    // A click on the tab you're on is one choice since 1.1: it edits the
+    // address, with the site card under it, or it renames the tab. The
+    // address alone, without the card, and keeping the name were settings
+    // of their own; fixed off now, as values the code reads.
     /// A click on the tab you're on opens its address to edit and nothing
-    /// else: no site card under it. Site Information… in the tab's menu
-    /// still shows the card. Off unless turned on (idea 951).
-    @Published var tabClickAddressOnly: Bool {
-        didSet { store.set(tabClickAddressOnly, forKey: "tabs.clickAddressOnly") }
-    }
+    /// else: no site card under it (idea 951). Off.
+    @Published var tabClickAddressOnly = false
     /// With the address bar always shown, a click on the tab you're on
-    /// leaves it as it is, its name in the row: the address is edited in
-    /// the bar, or with ⌘L. Only while that bar is in sight, so the address
-    /// is always one click away (see Browser.clickKeepsTabName). Off unless
-    /// turned on (idea 1076).
-    @Published var tabClickKeepsName: Bool {
-        didSet { store.set(tabClickKeepsName, forKey: "tabs.clickKeepsName") }
-    }
+    /// leaves it as it is (see Browser.clickKeepsTabName; idea 1076). Off.
+    @Published var tabClickKeepsName = false
     /// A click on the tab you're on renames it, as Rename in its menu does,
     /// instead of opening its address. Not in the column of icons, which has
     /// no title to type over (see Browser.clickRenamesTab). Off unless
@@ -1044,23 +1027,20 @@ final class Preferences: ObservableObject {
     @Published var bookmarksInSidebar: Bool {
         didSet { store.set(bookmarksInSidebar, forKey: "bookmarks.side") }
     }
+    // The bookmarks bar is one choice since 1.1: off, above the page, or in
+    // the column. Only on new tabs, and icons only, were settings of their
+    // own; fixed off now, as values the code reads.
     /// The bookmarks bar above the page only while the tab on screen is a
-    /// new one, as Chrome's and Edge's "Only on new tab" (idea 1082). Off
-    /// unless asked for.
-    @Published var bookmarksNewTabOnly: Bool {
-        didSet { store.set(bookmarksNewTabOnly, forKey: "bookmarks.newTabOnly") }
-    }
+    /// new one (idea 1082). Off.
+    @Published var bookmarksNewTabOnly = false
     /// Whether the bookmarks bar is in the column now: the bar shown, asked
     /// for there, and the tabs down a side. With the bar hidden it is hidden
     /// in the column too (Show Bookmarks Bar still says where it is); with
     /// the tabs across the top it stays above the page, where it always was.
     var sideBookmarks: Bool { sidebar && bookmarksBar && bookmarksInSidebar }
     /// Every bookmark on the bar above the page as its icon alone, its name
-    /// on hover, as Edge's "Show icons only" and Vivaldi's "Icon only" do
-    /// (idea 980). Folders keep their names. Off unless asked for.
-    @Published var bookmarksIconsOnly: Bool {
-        didSet { store.set(bookmarksIconsOnly, forKey: "bookmarks.iconsOnly") }
-    }
+    /// on hover (idea 980). Off.
+    @Published var bookmarksIconsOnly = false
     /// Where a link goes, at the bottom of the page while the pointer is on
     /// it (see StatusLine.swift). On unless turned off.
     @Published var showsLinks: Bool {
@@ -1317,18 +1297,16 @@ final class Preferences: ObservableObject {
     @Published var floatingNewTab: Bool {
         didSet { store.set(floatingNewTab, forKey: "newtab.floating") }
     }
+    // The floating field is one switch since 1.1 (newtab.floating). Where
+    // it sits, what covers the page and whether it lists recent places
+    // were settings of their own; fixed now, as values the code reads.
     /// The field raised over a page (⌘T floating, ⌘L) centred on the whole
     /// window and nearer the top, as Arc and Zen have it, rather than on
-    /// the page beside the column (idea 753). Off unless asked for.
-    @Published var fieldOnWindow: Bool {
-        didSet { store.set(fieldOnWindow, forKey: "field.window") }
-    }
+    /// the page beside the column (idea 753). Off.
+    @Published var fieldOnWindow = false
     /// The page behind ⌘T's and ⌘L's field covered whole, rather than
-    /// dimmed and still showing through: for whoever finds it busy. A plain
-    /// cover, nothing worked out from the page. Off unless asked for.
-    @Published var fieldHidesPage: Bool {
-        didSet { store.set(fieldHidesPage, forKey: "field.hidesPage") }
-    }
+    /// dimmed and still showing through. Off.
+    @Published var fieldHidesPage = false
     /// The address field from any app, as Spotlight's comes: a key of your
     /// own raises it over the app in front, and Return opens what was typed
     /// in Moyur (see Launcher.swift). Off unless asked for, and no key
@@ -1353,10 +1331,8 @@ final class Preferences: ObservableObject {
         }
     }
     /// The floating field lists the last few places from History before
-    /// anything is typed (Browser.recentPlaces). Off unless asked for.
-    @Published var recentInNewTab: Bool {
-        didSet { store.set(recentInNewTab, forKey: "newtab.recent") }
-    }
+    /// anything is typed (Browser.recentPlaces). Always, since 1.1.
+    @Published var recentInNewTab = true
     /// The floating field finds your open tabs and pins as you type, above
     /// the places a new tab would go, and Return goes to the open one, as
     /// Arc's ⌘T does (Browser.tabOffers). Off unless asked for.
@@ -1397,10 +1373,8 @@ final class Preferences: ObservableObject {
         }
         let chosen = store.string(forKey: "look").flatMap(Look.init) ?? .system
         look = chosen
-        homeTheme = store.string(forKey: "home.theme").flatMap(HomeTheme.stored) ?? .off
+        homeTheme = HomeTheme.stored(store)
         homeThemeImage = store.string(forKey: "home.theme.image")
-        homeShuffle = store.bool(forKey: "home.shuffle")
-        homeTuning = HomeTuning.read(store.string(forKey: "home.tuning")) ?? HomeTuning()
         // Before the first window, and not deferred: the window that is about
         // to be made should be made in the right appearance. Through `shared`
         // rather than `NSApp`: on macOS 14 SwiftUI builds this before it has
@@ -1435,10 +1409,6 @@ final class Preferences: ObservableObject {
         Scrollbars.fade = fades
         addressWidth = store.string(forKey: "address.width").flatMap(AddressWidth.init) ?? .small
         glass = store.bool(forKey: "window.glass")
-        glassGrain = (store.object(forKey: "window.glass.grain") as? Double).map { min(1, max(0, $0)) } ?? 0.2
-        glassClear = (store.object(forKey: "window.glass.clear") as? Double).map { min(1, max(0, $0)) } ?? 0.5
-        glassStyle = store.string(forKey: "window.glass.style").flatMap(GlassStyle.init) ?? .frosted
-        liquidTabs = store.bool(forKey: "tabs.liquid")
         glyph = store.string(forKey: "glyph").flatMap(Glyph.init) ?? Glyph.standard
         engine = store.string(forKey: "search.engine").flatMap(Engine.init) ?? .standard
         customEngine = store.string(forKey: "search.custom") ?? ""
@@ -1497,8 +1467,6 @@ final class Preferences: ObservableObject {
         // On for everyone who never touched it (24 Oct 2026, on
         // Security's advice); a choice made before stands.
         showsAddress = store.object(forKey: "tabs.address") as? Bool ?? true
-        tabClickAddressOnly = store.bool(forKey: "tabs.clickAddressOnly")
-        tabClickKeepsName = store.bool(forKey: "tabs.clickKeepsName")
         tabClickRenames = store.bool(forKey: "tabs.clickRenames")
         shielded = store.object(forKey: "shield") as? Bool ?? true
         let keeps = store.bool(forKey: "sites.keep")
@@ -1587,12 +1555,9 @@ final class Preferences: ObservableObject {
         commandBar = store.object(forKey: "commandbar") as? Bool ?? true
         handoff = store.bool(forKey: "handoff")
         floatingNewTab = store.bool(forKey: "newtab.floating")
-        fieldOnWindow = store.bool(forKey: "field.window")
-        fieldHidesPage = store.bool(forKey: "field.hidesPage")
         launcher = store.bool(forKey: "launcher.on")
         launcherLittle = store.bool(forKey: "launcher.little")
         launcherKey = store.data(forKey: "launcher.key").flatMap { try? JSONDecoder().decode(LauncherKey.self, from: $0) }
-        recentInNewTab = store.bool(forKey: "newtab.recent")
         arcTabPopup = store.bool(forKey: "newtab.arc")
         returnTakesTop = store.bool(forKey: "field.top")
         // On for everyone who never touched it (24 Oct 2026).
@@ -1641,8 +1606,6 @@ final class Preferences: ObservableObject {
         linkChoices = (store.array(forKey: "links.ask.last") ?? []).compactMap(LinkChooser.Choice.init(plist:))
         bookmarksBar = store.bool(forKey: "bookmarks.bar")
         bookmarksInSidebar = store.bool(forKey: "bookmarks.side")
-        bookmarksIconsOnly = store.bool(forKey: "bookmarks.iconsOnly")
-        bookmarksNewTabOnly = store.bool(forKey: "bookmarks.newTabOnly")
         alwaysShowsDownloads = store.bool(forKey: "downloads.button")
         downloadsOpening = store.string(forKey: "downloads.open").flatMap(DownloadsOpening.init(rawValue:)) ?? .tab
         let links = store.object(forKey: "links.show") as? Bool ?? true
@@ -1753,10 +1716,8 @@ final class Preferences: ObservableObject {
     /// written back.
     func reread() {
         take(\.look, "look", store.string(forKey: "look").flatMap(Look.init), or: .system)
-        take(\.homeTheme, "home.theme", store.string(forKey: "home.theme").flatMap(HomeTheme.stored), or: .off)
+        take(\.homeTheme, HomeTheme.stored(store))
         take(\.homeThemeImage, store.string(forKey: "home.theme.image"))
-        take(\.homeShuffle, store.bool(forKey: "home.shuffle"))
-        take(\.homeTuning, "home.tuning", HomeTuning.read(store.string(forKey: "home.tuning")), or: HomeTuning())
         take(\.navigationLeft, "toolbar.left", store.object(forKey: "toolbar.left") as? Bool, or: true)
         take(\.compactStrip, store.bool(forKey: "tabs.compact"))
         take(\.sidebar, "sidebar", store.object(forKey: "sidebar") as? Bool,
@@ -1782,24 +1743,16 @@ final class Preferences: ObservableObject {
         take(\.scrollbarsFade, store.bool(forKey: "scrollbars.fade"))
         take(\.addressWidth, "address.width", store.string(forKey: "address.width").flatMap(AddressWidth.init), or: .small)
         take(\.glass, store.bool(forKey: "window.glass"))
-        take(\.glassGrain, "window.glass.grain", (store.object(forKey: "window.glass.grain") as? Double).map { min(1, max(0, $0)) }, or: 0.2)
-        take(\.glassClear, "window.glass.clear", (store.object(forKey: "window.glass.clear") as? Double).map { min(1, max(0, $0)) }, or: 0.5)
-        take(\.glassStyle, "window.glass.style", store.string(forKey: "window.glass.style").flatMap(GlassStyle.init), or: .frosted)
-        take(\.liquidTabs, store.bool(forKey: "tabs.liquid"))
         take(\.bounces, store.bool(forKey: "pages.bounce"))
         Swipe.bounces = bounces
         take(\.glyph, "glyph", store.string(forKey: "glyph").flatMap(Glyph.init), or: Glyph.standard)
         take(\.tabsGive, store.bool(forKey: "tabs.give"))
-        take(\.tabClickAddressOnly, store.bool(forKey: "tabs.clickAddressOnly"))
-        take(\.tabClickKeepsName, store.bool(forKey: "tabs.clickKeepsName"))
         take(\.tabClickRenames, store.bool(forKey: "tabs.clickRenames"))
         take(\.instantMotion, store.bool(forKey: Motion.instantKey))
         take(\.showsTabShortcuts, store.bool(forKey: "tabs.shortcuts"))
         take(\.spacesOnCommand, store.bool(forKey: Preferences.spacesOnCommandKey))
         take(\.bookmarksBar, store.bool(forKey: "bookmarks.bar"))
         take(\.bookmarksInSidebar, store.bool(forKey: "bookmarks.side"))
-        take(\.bookmarksIconsOnly, store.bool(forKey: "bookmarks.iconsOnly"))
-        take(\.bookmarksNewTabOnly, store.bool(forKey: "bookmarks.newTabOnly"))
         take(\.alwaysShowsDownloads, store.bool(forKey: "downloads.button"))
     }
 
