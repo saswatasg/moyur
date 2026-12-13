@@ -233,6 +233,9 @@ enum ICloudMerge {
     /// What a record holds, for passing through what this Mac doesn't know.
     enum Shape {
         case device, pins, folders, bookmarks, spaces, settings, notes
+        /// The Mac's own records (history, themes, prefs): written whole,
+        /// by Macs alone.
+        case plain
     }
 
     /// The fields each shape's Mac type writes: its own, which it sets or
@@ -296,7 +299,7 @@ enum ICloudMerge {
                 }
             }
             merged = each(mine as? [[String: Any]] ?? [])
-        case .device:
+        case .device, .plain:
             merged = mine
         }
         guard let out = try? JSONSerialization.data(withJSONObject: merged, options: [.sortedKeys, .withoutEscapingSlashes])
@@ -508,6 +511,16 @@ protocol ICloudLocal: AnyObject {
     /// Moyur's Notes, deleted ones' markers too (MoyurNotes.swift).
     func notes() -> [Note]
     func adopt(notes: [Note])
+    /// Personal's history of the last 90 days, in slices (HistorySync);
+    /// nil while it is still being read.
+    func historyChunks() -> [HistoryChunk]?
+    func adopt(history: HistoryChunk)
+    /// The themes made here (ThemeStore.custom).
+    func themes() -> [ThemeRecipe]
+    func adopt(themes: [ThemeRecipe])
+    /// How Moyur looks and behaves: SyncSettings' settings and the theme.
+    func prefs() -> [String: String]
+    func adopt(prefs: [String: String])
 }
 
 extension ICloudLocal {
@@ -516,6 +529,13 @@ extension ICloudLocal {
     /// None, for a stand-in that keeps no notes.
     func notes() -> [Note] { [] }
     func adopt(notes: [Note]) {}
+    /// None, for a stand-in that keeps no history, themes or prefs.
+    func historyChunks() -> [HistoryChunk]? { nil }
+    func adopt(history: HistoryChunk) {}
+    func themes() -> [ThemeRecipe] { [] }
+    func adopt(themes: [ThemeRecipe]) {}
+    func prefs() -> [String: String] { [:] }
+    func adopt(prefs: [String: String]) {}
 }
 
 // MARK: - sync
@@ -802,7 +822,7 @@ final class ICloudSync: ObservableObject {
     /// Spaces first, so pins have their space; then the folders, so pins
     /// land in theirs at once.
     private func order(_ key: String) -> Int {
-        key == "spaces" ? 0 : key.hasPrefix("pinfolders.") ? 1 : key.hasPrefix("pins.") ? 2 : 3
+        key == "spaces" ? 0 : key.hasPrefix("pinfolders.") ? 1 : key.hasPrefix("pins.") ? 2 : key == "themes" ? 3 : key == "prefs" ? 4 : 3
     }
 
     /// A ledger kept by a Moyur from before pinfolders records (1.0.16):
@@ -860,6 +880,20 @@ final class ICloudSync: ObservableObject {
            (ICloudMerge.encode(notes)?.count ?? 0) < ICloudMerge.notesLimit {
             put("notes", notes, .notes)
         }
+        // Moyur 1.3.0: the themes made here, how Moyur looks and behaves,
+        // and the last 90 days of Personal's history, in slices.
+        let themes = local.themes()
+        if !themes.isEmpty || ledger.values["themes"] != nil { put("themes", themes, .plain) }
+        let prefs = local.prefs()
+        if !prefs.isEmpty { put("prefs", prefs, .plain) }
+        if let chunks = local.historyChunks() {
+            for (slice, chunk) in chunks.enumerated() {
+                let key = HistorySync.key(slice)
+                guard !chunk.isEmpty || ledger.values[key] != nil,
+                      (ICloudMerge.encode(chunk)?.count ?? 0) < ICloudMerge.notesLimit else { continue }
+                put(key, chunk, .plain)
+            }
+        }
         guard !due.isEmpty else { return }
         save()
         engine?.save(due)
@@ -881,6 +915,9 @@ final class ICloudSync: ObservableObject {
         }
         switch ledger.arrive(key, canonical: canonical, at: stamp) {
         case .stale:
+            // A history slice is merged whichever is newer: what it has
+            // that this Mac doesn't must not be lost to the stamps.
+            if HistorySync.slice(of: key) != nil { mergeHistory(canonical) }
             engine?.save([key])
         case .taken:
             raw[key] = data
@@ -912,6 +949,12 @@ final class ICloudSync: ObservableObject {
             readable = ICloudMerge.decode(SharedSettings.self, data) != nil
         } else if key == "notes" {
             readable = ICloudMerge.decode([Note].self, data) != nil
+        } else if HistorySync.slice(of: key) != nil {
+            readable = ICloudMerge.decode(HistoryChunk.self, data) != nil
+        } else if key == "themes" {
+            readable = ICloudMerge.decode([ThemeRecipe].self, data) != nil
+        } else if key == "prefs" {
+            readable = ICloudMerge.decode([String: String].self, data) != nil
         } else {
             // A record a newer Moyur writes: kept, never applied.
             return data
@@ -972,7 +1015,30 @@ final class ICloudSync: ObservableObject {
             let notes = NotesMerge.merge(theirs, mine)
             if notes != mine { local.adopt(notes: notes) }
             if notes != theirs { schedule() }
+        } else if HistorySync.slice(of: key) != nil {
+            // Place by place, joining or not; what this Mac had that the
+            // slice didn't goes back up.
+            mergeHistory(data)
+        } else if key == "themes" {
+            guard var theirs = ICloudMerge.decode([ThemeRecipe].self, data) else { return }
+            let mine = local.themes()
+            if joining { theirs += mine.filter { own in !theirs.contains { $0.id == own.id } } }
+            if theirs != mine { local.adopt(themes: theirs) }
+            // The chosen theme may be one that only now arrived.
+            if ledger.values["prefs"] != nil, !joining { apply("prefs", joining: false) }
+        } else if key == "prefs" {
+            // iCloud's win, joining or not, as the settings record's do.
+            if let theirs = ICloudMerge.decode([String: String].self, data), theirs != local.prefs() {
+                local.adopt(prefs: theirs)
+            }
         }
+    }
+
+    /// A history slice merged in, and this Mac's merge offered back.
+    private func mergeHistory(_ data: Data) {
+        guard let chunk = ICloudMerge.decode(HistoryChunk.self, data) else { return }
+        local.adopt(history: chunk)
+        schedule()
     }
 
     /// A record gone from iCloud.
@@ -998,6 +1064,7 @@ final class ICloudSync: ObservableObject {
     func conflict(_ key: String, serverData: Data?, serverAt: Date, fields: Data?) {
         ledger.fields[key] = fields
         if ledger.oursWins(key, serverAt: serverAt) {
+            if HistorySync.slice(of: key) != nil, let serverData { mergeHistory(serverData) }
             engine?.save([key])
             save()
         } else if let serverData {
@@ -1246,6 +1313,27 @@ final class MacSide: ICloudLocal {
     func adopt(settings: SharedSettings) { ICloudMerge.apply(settings, to: Shared.prefs) }
 
     func notes() -> [Note] { NotesStore.shared.all }
+
+    func historyChunks() -> [HistoryChunk]? { Profiles.history(Profile.personalID).chunks() }
+
+    func adopt(history: HistoryChunk) { Profiles.history(Profile.personalID).adopt(history) }
+
+    func themes() -> [ThemeRecipe] { ThemeStore.shared.custom }
+
+    func adopt(themes: [ThemeRecipe]) { ThemeStore.shared.adopt(themes) }
+
+    func prefs() -> [String: String] {
+        var out = SyncSettings.items(Shared.prefs)
+        out["theme"] = ThemeStore.shared.chosenID
+        return out
+    }
+
+    func adopt(prefs: [String: String]) {
+        SyncSettings.apply(prefs, to: Shared.prefs)
+        if let theme = prefs["theme"], theme != ThemeStore.shared.chosenID, ThemeStore.shared.theme(theme) != nil {
+            ThemeStore.shared.select(theme)
+        }
+    }
 
     func adopt(notes: [Note]) { NotesStore.shared.adopt(notes) }
 }

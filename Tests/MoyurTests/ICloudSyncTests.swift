@@ -86,6 +86,16 @@ final class ICloudSyncTests: XCTestCase {
         var noteList: [Note] = []
         func notes() -> [Note] { noteList }
         func adopt(notes: [Note]) { noteList = notes; adopted.append("notes") }
+        var chunkList: [HistoryChunk]?
+        var adoptedHistory: [HistoryChunk] = []
+        func historyChunks() -> [HistoryChunk]? { chunkList }
+        func adopt(history: HistoryChunk) { adoptedHistory.append(history); adopted.append("history") }
+        var themeList: [ThemeRecipe] = []
+        func themes() -> [ThemeRecipe] { themeList }
+        func adopt(themes: [ThemeRecipe]) { themeList = themes; adopted.append("themes") }
+        var prefList: [String: String] = [:]
+        func prefs() -> [String: String] { prefList }
+        func adopt(prefs: [String: String]) { prefList = prefs; adopted.append("prefs") }
     }
 
     private var defaults: UserDefaults!
@@ -354,6 +364,88 @@ final class ICloudSyncTests: XCTestCase {
         // This Mac had a note they didn't: it goes back up.
         sync.publish()
         XCTAssertTrue(engine.saved.contains("notes"))
+    }
+
+    // MARK: - history, themes and prefs (Moyur 1.3.0)
+
+    private func visit(_ url: String, _ title: String = "", count: Int = 1, at last: Date) -> HistoryChunk.Entry {
+        HistoryChunk.Entry(url: url, title: title, count: count, last: last)
+    }
+
+    private func slices(_ entries: [HistoryChunk.Entry], now: Date = Date()) -> [HistoryChunk] {
+        HistorySync.chunks(entries.map { (key: History.identity(for: URL(string: $0.url)!), entry: $0) },
+                           gone: [:], cleared: nil, now: now)
+    }
+
+    func testHistoryThemesAndPrefsGoUpAndOnlyWhatChanged() async throws {
+        let mac = FakeMac(), engine = FakeEngine()
+        let sync = await joined(mac, engine)
+        engine.saved = []
+        sync.publish()
+        XCTAssertFalse(engine.saved.contains { $0.hasPrefix("history.") || $0 == "themes" || $0 == "prefs" },
+                       "nothing of them yet, no records")
+        let page = visit("https://example.com/a", "A", at: Date())
+        mac.chunkList = slices([page])
+        mac.themeList = [ThemeRecipe(id: "mine-1", name: "Dusk", light: nil,
+                                     dark: .init(window: "#101010", page: "#181818", ink: "#EEEEEE", accent: "#FF8800"))]
+        mac.prefList = ["set:look": "\"dark\"", "theme": "mine-1"]
+        sync.publish()
+        let slice = HistorySync.key(HistorySync.slice(for: History.identity(for: URL(string: page.url)!)))
+        XCTAssertEqual(engine.saved.filter { $0.hasPrefix("history.") }, [slice], "only the slice with something in it")
+        XCTAssertTrue(engine.saved.contains("themes"))
+        XCTAssertTrue(engine.saved.contains("prefs"))
+        engine.saved = []
+        sync.publish()
+        XCTAssertEqual(engine.saved, [], "the same again isn't sent")
+    }
+
+    func testAHistorySliceIsMergedEvenWhenOursIsNewer() async throws {
+        let mac = FakeMac(), engine = FakeEngine()
+        let sync = await joined(mac, engine)
+        mac.chunkList = slices([visit("https://example.com/mine", at: Date())])
+        sync.publish()
+        let key = try XCTUnwrap(sync.ledger.values.keys.first { $0.hasPrefix("history.") })
+        // Written on another Mac before ours: older, and still merged in.
+        let theirs = HistoryChunk(visits: [visit("https://example.com/theirs", at: Date())])
+        sync.arrived(key, data: json(theirs), at: Date.distantPast, fields: nil)
+        XCTAssertEqual(mac.adoptedHistory.last?.visits.first?.url, "https://example.com/theirs")
+    }
+
+    func testThemesJoinAsAUnionAndPrefsComeFromICloud() async throws {
+        let mac = FakeMac(), engine = FakeEngine()
+        let four = ThemeRecipe.Four(window: "#101010", page: "#181818", ink: "#EEEEEE", accent: "#FF8800")
+        mac.themeList = [ThemeRecipe(id: "mine-here", name: "Here", light: four, dark: nil)]
+        mac.prefList = ["set:look": "\"light\""]
+        engine.cloud = [
+            (key: "themes", data: json([ThemeRecipe(id: "mine-there", name: "There", light: nil, dark: four)]), at: Date()),
+            (key: "prefs", data: json(["set:look": "\"dark\"", "theme": "mine-there"]), at: Date()),
+        ]
+        let sync = await joined(mac, engine)
+        XCTAssertEqual(Set(mac.themeList.map(\.id)), ["mine-here", "mine-there"], "joining keeps both Macs' themes")
+        XCTAssertEqual(mac.prefList["set:look"], "\"dark\"", "iCloud's settings win")
+        XCTAssertEqual(mac.prefList["theme"], "mine-there")
+        _ = sync
+    }
+
+    func testHistorySlicesKeepNinetyDaysAndTheirRemovals() {
+        let now = Date(timeIntervalSince1970: 1_900_000_000)
+        let fresh = visit("https://example.com/fresh", at: now.addingTimeInterval(-86_400))
+        let old = visit("https://example.com/old", at: now.addingTimeInterval(-91 * 86_400))
+        let entries = [fresh, old].map { (key: History.identity(for: URL(string: $0.url)!), entry: $0) }
+        let gone = ["https://example.com/gone": now.addingTimeInterval(-3_600),
+                    "https://example.com/long-gone": now.addingTimeInterval(-100 * 86_400)]
+        let chunks = HistorySync.chunks(entries, gone: gone, cleared: nil, now: now)
+        XCTAssertEqual(chunks.count, HistorySync.slices)
+        XCTAssertEqual(chunks.flatMap(\.visits).map(\.url), ["https://example.com/fresh"])
+        XCTAssertEqual(Set(chunks.flatMap(\.gone.keys)), ["https://example.com/gone"])
+        // A clearing cuts what came before it, in every slice.
+        let cleared = HistorySync.chunks(entries, gone: [:], cleared: now, now: now)
+        XCTAssertTrue(cleared.allSatisfy { $0.visits.isEmpty && $0.cleared == now })
+        // The same key always lands in the same slice.
+        XCTAssertEqual(HistorySync.slice(for: "https://example.com/"), HistorySync.slice(for: "https://example.com/"))
+        XCTAssertEqual(HistorySync.slice(of: "history.3"), 3)
+        XCTAssertNil(HistorySync.slice(of: "history.8"))
+        XCTAssertNil(HistorySync.slice(of: "historyx"))
     }
 
     func testADeleteHereOutlivesAnOlderEditThere() async throws {

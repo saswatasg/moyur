@@ -748,10 +748,15 @@ struct SettingsPanel: View {
             Pill("Delete…") {
                 let alert = NSAlert()
                 alert.messageText = "Delete Moyur's data from iCloud?"
-                alert.informativeText = "Open tabs, pins, spaces, bookmarks and settings leave iCloud for every device. What is on each device stays. Sync with iCloud turns off here and on your other devices."
+                alert.informativeText = "Open tabs, pins, spaces, bookmarks, history, themes and settings leave iCloud for every device. What is on each device stays. Sync with iCloud turns off here and on your other devices."
                 alert.addButton(withTitle: "Delete")
                 alert.addButton(withTitle: "Cancel")
                 if alert.runModal() == .alertFirstButtonReturn { icloud.erase() }
+            }
+        case "backup":
+            HStack(spacing: 8) {
+                Pill("Restore…") { BackupPanel.restore(browser) }
+                Pill("Back Up…", filled: true) { BackupPanel.backUp(browser) }
             }
         case "quit.confirm": Switch(on: $prefs.confirmsQuit)
         case "downloads.folder": Pill("Change…") { chooseFolder() }

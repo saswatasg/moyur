@@ -10,6 +10,9 @@ struct MoyurApp: App {
     /// Settings saved while Moyur was called Pavo, moved to Moyur's keys.
     /// First of all, because the stores below read them as they are made.
     private let carriedOver: Void = Store.carryOverSettings()
+    /// A backup restored (Backup.swift): put in place before anything
+    /// else reads a file or a setting.
+    private let restored: URL? = Backup.finishRestore()
     /// The window in front's browser, for the menus (see Windows.swift).
     @StateObject private var front = Front.shared
     /// Your own keys (Settings › Advanced › Shortcuts): the menus are drawn again when

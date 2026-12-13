@@ -338,6 +338,24 @@ struct WelcomePanel: View {
             // Safari, a browser on another Mac, one Moyur can't read: what
             // it exported, bookmarks, passwords or Safari's own ZIP.
             Pill("From a file another browser exported…") { browser.importFile() }
+
+            // Welcome back: Moyur on another Mac, through iCloud as this
+            // welcome is left, or from a backup now (Backup.swift).
+            VStack(alignment: .leading, spacing: 10) {
+                Text(syncs
+                     ? "Had Moyur on another Mac? Sync with iCloud is on, so its pins, bookmarks, history, themes and settings come here once you start browsing. Or restore a backup you made there."
+                     : "Had Moyur on another Mac? Turn on Sync with iCloud on the first page and its pins, bookmarks, history, themes and settings come here. Or restore a backup you made there.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Pill("Restore a Moyur backup…") {
+                    BackupPanel.restore(browser) {
+                        SyncDefault.welcomeLeft(sync: syncs, handoff: handsOff, prefs: prefs, icloud: ICloudSync.shared)
+                        prefs.welcomed = true
+                    }
+                }
+            }
+            .padding(.top, 4)
         }
     }
 

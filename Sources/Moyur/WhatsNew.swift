@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.3.0"),
         Release(version: "1.2.0"),
         Release(version: "1.1.0"),
         Release(version: "1.0.2"),
@@ -279,6 +280,19 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.3.0", date: "13 December 2026",
+            headline: "A new Mac gets back what you had in Moyur: through iCloud, or from a backup file.",
+            new: [
+                "Back up and restore, in Settings \u{203A} Sync and other devices: one file with your spaces, pins, bookmarks, all your history, Notes, open tabs, themes, profiles, extensions and settings. Give it a password and the file is encrypted; leave it empty and it isn\u{2019}t. Restore puts a backup in place and restarts Moyur, keeping what was there in a folder beside Moyur\u{2019}s.",
+                "Sync with iCloud now also carries, between Macs, the last 90 days of your history, the themes you made and Moyur\u{2019}s settings. Sign in to the same iCloud on a new Mac, turn sync on, and they come back.",
+            ],
+            better: [
+                "History merges page by page between Macs, and a page you remove, or a history you clear, goes from your other Macs too.",
+                "The welcome\u{2019}s Bring Things Over page offers to restore a Moyur backup, and says what iCloud will bring.",
+            ],
+            fixed: []
+        ),
         Notes(
             version: "1.2.0", date: "13 December 2026",
             headline: "Moyur has a new licence: free for personal use, with commercial use by licence.",

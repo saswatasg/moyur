@@ -27,6 +27,7 @@ The disk images are also attached to each [release](https://github.com/saswatasg
 - **Every day.** Today on each new tab, Todo in Apple Reminders, Notes beside the page, downloads that pick up again, focus sessions and Read Aloud.
 - **Private by default.** Ads and trackers blocked, cookie banners answered “only necessary”, your own WireGuard VPN, and Touch ID to lock Moyur's windows. No account, and nothing measured.
 - **Yours.** 33 languages, twelve of them Indian, and 20 themes, starting with Mor pankh, plus your own.
+- **Comes with you.** Sync with your own iCloud (tabs, pins, bookmarks, notes, themes, settings and recent history), or one backup file, with a password if you like, for a new Mac.
 - **For coding agents.** Claude Code, Codex, Claude and Cursor connect in a click and browse in tabs and sign-ins of their own. A press that could buy, send, post, delete or sign in waits for your Allow. [How to connect one](https://moyur.saswatasg.com/agents).
 
 ## Build it yourself

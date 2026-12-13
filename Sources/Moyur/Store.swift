@@ -245,8 +245,13 @@ enum Store {
     /// where the tabs go must not change yours.
     static let settings: UserDefaults = {
         guard testing else { return .standard }
-        let suite = world == "test" ? "com.pavo.browser.test" : "com.pavo.browser.test.\(world ?? "")"
-        return UserDefaults(suiteName: suite) ?? .standard
+        return UserDefaults(suiteName: settingsDomain) ?? .standard
+    }()
+
+    /// The settings' own name, for reading them whole (Backup.swift).
+    static let settingsDomain: String = {
+        guard testing else { return Bundle.main.bundleIdentifier ?? "com.pavo.browser" }
+        return world == "test" ? "com.pavo.browser.test" : "com.pavo.browser.test.\(world ?? "")"
     }()
 }
 

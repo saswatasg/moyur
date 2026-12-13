@@ -480,6 +480,10 @@ final class History: ObservableObject {
 
     func forget() {
         if loading != nil { duringLoad.append { $0.forget() } }
+        // Cleared: the other Macs drop what they had from before now too
+        // (Sync with iCloud, HistorySync).
+        cleared = Date()
+        gone = [:]
         visits = [:]
         pageText = [:]
         weights = [:]
@@ -560,6 +564,7 @@ final class History: ObservableObject {
         if loading != nil { duringLoad.append { $0.forget(key) } }
         // Its page's icon is a trace of the visit too.
         if let url = visits[key].flatMap({ URL(string: $0.url) }) { Favicons.shared.forget(url) }
+        if visits[key] != nil { gone[key] = Date() }
         visits[key] = nil
         forgetText(for: key)
         save()
@@ -934,5 +939,165 @@ final class History: ObservableObject {
     /// The same, prepared once for the looser search.
     private static let knownText = known.map { host, title in
         (host: host, title: title, findable: title.lowercased() + " " + host)
+    }
+}
+
+// MARK: - Sync with iCloud
+
+/// A slice of the history as it travels through iCloud (SYNC.md,
+/// `history.<n>`): the places of the last 90 days whose key falls in this
+/// slice, those removed from it, and when the whole history was last
+/// cleared. Slices merge place by place, never latest wins: two Macs that
+/// wrote at once both keep what the other had.
+struct HistoryChunk: Codable, Equatable, Sendable {
+    struct Entry: Codable, Equatable, Sendable {
+        var url: String
+        var title: String
+        var count: Int
+        var last: Date
+    }
+
+    var cleared: Date?
+    /// A page's key and when it was removed. Kept 90 days, so the removal
+    /// reaches a Mac that is away for a while.
+    var gone: [String: Date] = [:]
+    var visits: [Entry] = []
+
+    var isEmpty: Bool { cleared == nil && gone.isEmpty && visits.isEmpty }
+}
+
+enum HistorySync {
+    /// How many slices: a few hundred places each at the history's cap,
+    /// far under a record's megabyte.
+    static let slices = 8
+    /// How far back the history travels.
+    static let days = 90.0
+    /// Removals kept, newest first.
+    static let mostGone = 2_000
+
+    static func key(_ slice: Int) -> String { "history.\(slice)" }
+
+    static func slice(of key: String) -> Int? {
+        guard key.hasPrefix("history."), let n = Int(key.dropFirst("history.".count)), (0..<slices).contains(n) else { return nil }
+        return n
+    }
+
+    /// A key's slice: FNV-1a, the same on every Mac and every run.
+    static func slice(for key: String) -> Int {
+        var hash: UInt32 = 2_166_136_261
+        for byte in key.utf8 { hash = (hash ^ UInt32(byte)) &* 16_777_619 }
+        return Int(hash % UInt32(slices))
+    }
+
+    /// This Mac's history as slices: every slice, empty ones too.
+    static func chunks(_ entries: [(key: String, entry: HistoryChunk.Entry)], gone: [String: Date],
+                       cleared: Date?, now: Date = Date()) -> [HistoryChunk] {
+        let since = now.addingTimeInterval(-days * 86_400)
+        var out = Array(repeating: HistoryChunk(cleared: cleared), count: slices)
+        for (key, entry) in entries where entry.last >= since && entry.last > (cleared ?? .distantPast) {
+            out[slice(for: key)].visits.append(entry)
+        }
+        let kept = gone.filter { $0.value >= since }.sorted { $0.value > $1.value }.prefix(mostGone)
+        for (key, date) in kept { out[slice(for: key)].gone[key] = date }
+        for n in out.indices { out[n].visits.sort { $0.url < $1.url } }
+        return out
+    }
+}
+
+extension History {
+    /// Read from its file: until then it has nothing to give iCloud.
+    var ready: Bool { loading == nil }
+
+    private var goneKey: String { "history.gone." + fileName }
+    private var clearedKey: String { "history.cleared." + fileName }
+
+    /// Pages removed here, by key, and when: kept so the removal reaches
+    /// the other Macs instead of the page coming back from them.
+    fileprivate(set) var gone: [String: Date] {
+        get {
+            guard let data = Store.settings.data(forKey: goneKey),
+                  let list = try? JSONDecoder().decode([String: Date].self, from: data) else { return [:] }
+            return list
+        }
+        set {
+            let since = Date().addingTimeInterval(-HistorySync.days * 86_400)
+            let kept = Dictionary(uniqueKeysWithValues: newValue.filter { $0.value >= since }
+                .sorted { $0.value > $1.value }.prefix(HistorySync.mostGone).map { ($0.key, $0.value) })
+            if kept.isEmpty { Store.settings.removeObject(forKey: goneKey) }
+            else if let data = try? JSONEncoder().encode(kept) { Store.settings.set(data, forKey: goneKey) }
+        }
+    }
+
+    /// When the whole history was last cleared, here or on another Mac.
+    fileprivate(set) var cleared: Date? {
+        get { Store.settings.object(forKey: clearedKey) as? Date }
+        set { Store.settings.set(newValue, forKey: clearedKey) }
+    }
+
+    /// The slices this history gives iCloud; nil until it is read.
+    func chunks(now: Date = Date()) -> [HistoryChunk]? {
+        guard ready else { return nil }
+        let entries = visits.values.map { visit in
+            (key: visit.key, entry: HistoryChunk.Entry(url: visit.url, title: visit.title, count: visit.count, last: visit.last))
+        }
+        return HistorySync.chunks(entries, gone: gone, cleared: cleared, now: now)
+    }
+
+    /// A slice from another Mac, merged in: its clearing and removals
+    /// first, then each place as `take` would, the newer title kept.
+    func adopt(_ chunk: HistoryChunk) {
+        whenLoaded { $0.merge(chunk) }
+    }
+
+    private func merge(_ chunk: HistoryChunk) {
+        var changed = false
+        var cut = cleared ?? .distantPast
+        if let theirs = chunk.cleared, theirs > cut {
+            cut = theirs
+            cleared = theirs
+            for (key, visit) in visits where visit.last <= theirs {
+                visits[key] = nil
+                forgetText(for: key)
+                changed = true
+            }
+        }
+        var removed = gone
+        for (key, date) in chunk.gone where date > (removed[key] ?? .distantPast) {
+            removed[key] = date
+            if let visit = visits[key], visit.last <= date {
+                visits[key] = nil
+                forgetText(for: key)
+                changed = true
+            }
+        }
+        if removed != gone { gone = removed }
+        for entry in chunk.visits {
+            guard entry.last > cut, let url = URL(string: entry.url), History.isWeb(url), let url = History.kept(url) else { continue }
+            let key = History.identity(for: url)
+            guard !key.isEmpty, entry.last > (removed[key] ?? .distantPast) else { continue }
+            let count = min(max(entry.count, 0), History.mostVisits)
+            if var seen = visits[key] {
+                var next = seen
+                next.count = max(seen.count, count)
+                if entry.last > seen.last {
+                    next.last = entry.last
+                    if !entry.title.isEmpty { next.title = entry.title }
+                } else if seen.title.isEmpty {
+                    next.title = entry.title
+                }
+                guard next.count != seen.count || next.last != seen.last || next.title != seen.title else { continue }
+                seen = next
+                visits[key] = seen
+                remember(seen, url: url)
+            } else {
+                let visit = Visit(url: url.absoluteString, key: key, title: entry.title, count: count, last: entry.last)
+                visits[key] = visit
+                remember(visit, url: url)
+            }
+            changed = true
+        }
+        guard changed else { return }
+        prune()
+        save()
     }
 }

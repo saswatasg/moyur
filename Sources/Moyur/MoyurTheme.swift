@@ -343,6 +343,17 @@ final class ThemeStore: @unchecked Sendable {
         if chosenID == id { select(MoyurTheme.defaultID) } else { preview(nil) }
     }
 
+    /// The themes made on another Mac (Sync with iCloud), in place of
+    /// these. The chosen one, gone there, gives way to Moyur's own.
+    @MainActor
+    func adopt(_ recipes: [ThemeRecipe]) {
+        let valid = recipes.filter(\.valid)
+        guard valid != custom else { return }
+        custom = valid
+        keep()
+        if theme(chosenID) == nil { select(MoyurTheme.defaultID) } else if let chosen = theme(chosenID), chosen != current { wear(chosen) }
+    }
+
     @MainActor
     private func keep() {
         customThemes = custom.map(\.theme)
