@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.2.0"),
         Release(version: "1.1.0"),
         Release(version: "1.0.2"),
         Release(version: "1.0.1"),
@@ -278,6 +279,17 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.2.0", date: "13 December 2026",
+            headline: "Moyur has a new licence: free for personal use, with commercial use by licence.",
+            new: [
+                "From this version Moyur is under the PolyForm Noncommercial License 1.0.0. You can use it, change it and share it for personal use, and so can schools, charities and other noncommercial groups. Selling Moyur, building it into a paid product or using it in a business\u{2019}s work needs a commercial licence: ask at moyur.saswatasg.com/feedback. Versions up to and including 1.1.0 stay under MIT.",
+            ],
+            better: [
+                "About Moyur and Settings \u{203A} About say what the licence allows in a line, and open the licence and the acknowledgements from two links of their own.",
+            ],
+            fixed: []
+        ),
         Notes(
             version: "1.1.0", date: "12 December 2026",
             headline: "Every theme brings its own art to the new tab, the tools sit beside your tabs, and Settings has fewer switches that did nearly the same thing.",

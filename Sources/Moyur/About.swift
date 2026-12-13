@@ -72,9 +72,13 @@ struct AboutView: View {
                 .font(.system(size: 10.5))
                 .foregroundStyle(Palette.faint)
                 .padding(.top, 16)
-            Button("Acknowledgements") { AboutView.openLicences() }
-                .buttonStyle(.link)
+            // What Moyur's licence allows, in a line, and the licence itself.
+            Text(AboutView.terms)
                 .font(.system(size: 10.5))
+                .foregroundStyle(Palette.faint)
+                .multilineTextAlignment(.center)
+                .padding(.top, 2)
+            AboutView.Links(size: 10.5)
                 .padding(.top, 4)
         }
         .padding(.top, 34)
@@ -84,11 +88,27 @@ struct AboutView: View {
         .background(Palette.ground)
     }
 
-    /// The licences of the code Moyur is built with, in the bundle.
-    static func openLicences() {
-        for name in ["LICENSE", "THIRD_PARTY_NOTICES"] {
-            if let url = Bundle.main.url(forResource: name, withExtension: "txt") { NSWorkspace.shared.open(url) }
+    /// Moyur's licence, in a line: from 1.2.0, the PolyForm Noncommercial
+    /// License 1.0.0 (LICENSE).
+    static let terms: LocalizedStringKey = "Free for personal use. Commercial use needs a licence."
+
+    /// Moyur's own licence, and beside it the licences of the work it ships
+    /// with: two links, as About and Settings › About show them.
+    struct Links: View {
+        let size: CGFloat
+        var body: some View {
+            HStack(spacing: 12) {
+                Button("Licence") { AboutView.open("LICENSE") }
+                Button("Acknowledgements") { AboutView.open("THIRD_PARTY_NOTICES") }
+            }
+            .buttonStyle(.link)
+            .font(.system(size: size))
         }
+    }
+
+    /// A licence file in the bundle (build.sh copies them there as .txt).
+    static func open(_ name: String) {
+        if let url = Bundle.main.url(forResource: name, withExtension: "txt") { NSWorkspace.shared.open(url) }
     }
 
     /// As the standard panel writes it: "Version 1.0.18 (202611221830)".

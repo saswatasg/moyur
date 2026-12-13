@@ -47,7 +47,7 @@ SOURCE = "https://github.com/saswatasg/moyur"
 # for search engines.
 FAQ = [
     ("Is Moyur free?",
-     "Yes. Moyur is free to download and use, with no account, and its source is open under the MIT licence."),
+     "Yes, for personal use: Moyur is free to download and use, with no account, and all of its source is on GitHub. It is under the PolyForm Noncommercial licence, so using it to make money needs a commercial licence."),
     ("Which Macs does it run on?",
      "Any Mac on macOS 14 Sonoma or later. There is one download for Apple Silicon and one for Intel."),
     ("What engine does Moyur use?",
@@ -219,8 +219,8 @@ def page(path, title, description, body, home=False, data=""):
   <div class="wrap">
     <div>
       <a class="lockup" href="/" aria-label="Moyur, home">{LOCKUP}</a>
-      <p class="small">A calm, open source browser for the Mac. <span class="bn">ময়ূর</span>, Moyur, is the peacock in Bengali.</p>
-      <p class="small">© 2026 Moyur · MIT licence</p>
+      <p class="small">A calm browser for the Mac, free for personal use. <span class="bn">ময়ূর</span>, Moyur, is the peacock in Bengali.</p>
+      <p class="small">© 2026 Moyur · PolyForm Noncommercial licence</p>
     </div>
     <div><h2 class="foot">Moyur</h2><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#features">Features</a></li><li><a href="/#questions">Questions</a></li></ul></div>
     <div><h2 class="foot">For agents</h2><ul><li><a href="/agents">Connect an agent</a></li><li><a href="/agents#safety">What waits for you</a></li><li><a href="/agents#tools">The tools</a></li></ul></div>
@@ -378,11 +378,11 @@ def search_data(current, builds):
     """What the home page says about itself to search engines."""
     app = {
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Moyur",
-        "description": "A calm, open source browser for the Mac: a quiet tab column, ads and cookie banners handled, your own VPN, and coding agents that ask before they press.",
+        "description": "A calm browser for the Mac, free for personal use: a quiet tab column, ads and cookie banners handled, your own VPN, and coding agents that ask before they press.",
         "applicationCategory": "BrowserApplication", "operatingSystem": "macOS 14 or later",
         "softwareVersion": current["version"], "url": ADDRESS + "/", "downloadUrl": ADDRESS + "/Moyur.dmg",
         "image": ADDRESS + "/assets/img/og.png", "screenshot": ADDRESS + "/assets/img/hero.webp",
-        "license": "https://opensource.org/license/mit", "codeRepository": SOURCE, "isAccessibleForFree": True,
+        "license": "https://polyformproject.org/licenses/noncommercial/1.0.0", "codeRepository": SOURCE, "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         "releaseNotes": ADDRESS + "/releases",
     }
@@ -537,8 +537,8 @@ def main():
         shutil.copy(BRAND / name, OUT / "assets" / name)
 
     pages = [
-        ("index.html", "/", "Moyur: a calm, open source browser for the Mac",
-         "Moyur is a free, open source browser for the Mac. A quiet tab column, ads blocked, cookie banners answered “only necessary”, your own VPN, and coding agents that ask before they press.",
+        ("index.html", "/", "Moyur: a calm browser for the Mac",
+         "Moyur is a calm browser for the Mac, free for personal use. A quiet tab column, ads blocked, cookie banners answered “only necessary”, your own VPN, and coding agents that ask before they press.",
          fill((SRC / "index.html").read_text(), values), True),
         ("releases.html", "/releases", "Releases",
          "Every Moyur release: what each one brought and how it was built.", releases(found), False),

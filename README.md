@@ -7,7 +7,7 @@
 
 # Moyur
 
-**A calm, open source browser for the Mac.** ময়ূর, Moyur, is the peacock in Bengali. It keeps your tabs in a quiet column, blocks ads, answers cookie banners with “only necessary”, brings your own VPN, speaks 33 languages, and lets coding agents browse beside you, asking before they press anything that matters.
+**A calm browser for the Mac, free for personal use.** ময়ূর, Moyur, is the peacock in Bengali. It keeps your tabs in a quiet column, blocks ads, answers cookie banners with “only necessary”, brings your own VPN, speaks 33 languages, and lets coding agents browse beside you, asking before they press anything that matters.
 
 **[moyur.saswatasg.com](https://moyur.saswatasg.com)**
 
@@ -83,10 +83,12 @@ Moyur fetches nothing about you. What it does fetch, and why, is on [moyur.saswa
 
 ## Licence and credits
 
-MIT, see [LICENSE](LICENSE). [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the work Moyur ships with, each under its own licence.
+From version 1.2.0, Moyur is under the [PolyForm Noncommercial License 1.0.0](LICENSE): free to use, change and share for personal and other noncommercial use. Commercial use (selling it, building it into a paid product, or using it in a business's work) needs a commercial licence; ask at [moyur.saswatasg.com/feedback](https://moyur.saswatasg.com/feedback). Versions up to and including 1.1.0 were released under MIT and stay under it. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists the work Moyur ships with, each under its own licence.
 
-The code is MIT; the name Moyur and the feather mark aren't. A fork is welcome to the code, under a name and icon of its own: see [TRADEMARKS.md](TRADEMARKS.md).
+The licence covers the code, not the name Moyur or the feather mark. A noncommercial fork is welcome to the code, under a name and icon of its own: see [TRADEMARKS.md](TRADEMARKS.md).
+
+A change sent to Moyur is taken on the understanding that it may be used in Moyur under this licence and under any commercial licence the copyright holder grants.
 
 The interface and the site were checked against [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), CC BY 4.0. The mark began from concepts made with [logo-design-skill](https://github.com/kaankiziltug/logo-design-skill).
 
-© 2026 Moyur contributors
+© 2026 Saswata Subhra Sengupta

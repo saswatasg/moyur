@@ -1385,10 +1385,11 @@ struct SettingsPanel: View {
                     Text("Version \(Updater.version)")
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
-                    Button("Acknowledgements") { AboutView.openLicences() }
-                        .buttonStyle(.link)
-                        .font(.system(size: 12))
+                    AboutView.Links(size: 12)
                 }
+                Text(AboutView.terms)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.faint)
             }
         }
     }

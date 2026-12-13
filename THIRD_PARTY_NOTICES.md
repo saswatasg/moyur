@@ -1,6 +1,7 @@
 # Third-party notices
 
-Moyur is MIT licensed (see [LICENSE](LICENSE)). It ships with the work
+Moyur itself is under the PolyForm Noncommercial License 1.0.0 (see
+[LICENSE](LICENSE)). It ships with the work
 below, under its own licences, and parts of the optional developer tools
 packages, which Moyur downloads only when asked (Settings › General ›
 Developer Tools), are adapted from the projects below, under theirs. Each package carries this file in its bundle

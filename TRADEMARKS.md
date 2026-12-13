@@ -1,6 +1,6 @@
 # The Moyur name and mark
 
-Moyur's code is free under the [MIT licence](LICENSE): use it, change it, ship it. The licence covers the code's copyright. It doesn't cover the name **Moyur** or the feather mark (the icon and lockups in `Icon/`), which identify the builds that come from [moyur.saswatasg.com](https://moyur.saswatasg.com).
+Moyur's code is free for personal and other noncommercial use under the [PolyForm Noncommercial licence](LICENSE): use it, change it, share it. (Versions up to 1.1.0 stay under MIT.) The licence covers the code's copyright. It doesn't cover the name **Moyur** or the feather mark (the icon and lockups in `Icon/`), which identify the builds that come from [moyur.saswatasg.com](https://moyur.saswatasg.com).
 
 ## Fine without asking
 

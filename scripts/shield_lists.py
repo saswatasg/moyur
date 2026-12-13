@@ -12,7 +12,7 @@ any rule it won't take and any hiding selector a page can't parse, and
 rewrites the chunk and the manifest; then copies the folder into the app.
 ShieldLists.swift compiles the chunks at launch, beside Shield's own list.
 
-Written for Moyur (MIT); no code from another blocker or converter. The
+Written for Moyur; no code from another blocker or converter. The
 lists themselves are the EasyList authors' work, under CC BY-SA 3.0 (see
 THIRD_PARTY_NOTICES.md): they ship as separate files, converted, never
 linked into the app.
