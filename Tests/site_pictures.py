@@ -12,8 +12,9 @@ taken. The pages are real ones, fetched as the pictures are taken:
                     only), top (across the top) and page (the column folded
                     away)
   dial-STOP.png     the same page at each stop of the dial
-  night.png         a new tab in Mor pankh, dark: its art and Today, for the
-                    site's first screen
+  plain.png         a new tab in Plain, dark: Today on Moyur's own greys,
+                    for the site's first screen
+  night.png         a new tab in Mor pankh, dark: its art and Today
   hero.png          the same new tab in the light
   newtab-ID.png     a new tab in every theme, in the look its art is drawn
                     for: dark where it has one
@@ -208,6 +209,14 @@ def layouts(t, tabs, which, only=None):
             time.sleep(1.2)
 
 
+def plain(t):
+    """A new tab as Moyur comes, in its Plain greys, dark."""
+    ui(theme="plain", look="dark")
+    time.sleep(0.8)
+    path, out = picture("plain", page=False)
+    t.ok("a new tab in Plain, dark", "saved" in out, out)
+
+
 def newtabs(t, tabs):
     """A new tab in every theme, its art behind Today."""
     found = themes()
@@ -219,6 +228,7 @@ def newtabs(t, tabs):
         time.sleep(0.8)
         path, out = picture(f"newtab-{theme}", page=False)
         t.ok(f"a new tab in {theme}", "saved" in out, out)
+    plain(t)
     ui(theme="moyur", look="dark")
     time.sleep(0.8)
     path, out = picture("night", page=False)
@@ -315,7 +325,11 @@ def main():
             time.sleep(1.5)
         time.sleep(2.0)
         only = os.environ.get("SITE_PICTURES_ONLY", "")
-        # SITE_PICTURES_ONLY=newtabs, =dial, =layouts or =ask retakes one set.
+        # SITE_PICTURES_ONLY=newtabs, =plain, =dial, =layouts or =ask retakes one set.
+        if only == "plain":
+            sv.sp("newTab")
+            time.sleep(2.5)
+            plain(t)
         if only in ("", "newtabs"):
             newtabs(t, tabs)
         ui(theme="moyur", look="light")

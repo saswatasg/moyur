@@ -1,7 +1,6 @@
 // moyur.saswatasg.com. The peacock's train on the first screen is laid
 // out here and drawn by train.js; one more falls beside the page as it is
-// scrolled; a wheel or a trackpad sends the page gliding rather than
-// stepping; each scene holds Moyur's window still and changes it by as much
+// scrolled; each scene holds Moyur's window still and changes it by as much
 // as the page has been scrolled, never at a threshold; the dial's window is
 // drawn, and its tools take their places one by one; numbers count up and
 // rows of words cross as they come into view;
@@ -150,63 +149,10 @@
   function unit(t) { return Math.min(1, Math.max(0, t)); }
   function smooth(t) { t = unit(t); return t * t * (3 - 2 * t); }
 
-  // ——— The glide. A wheel or a trackpad moves the page toward where it
-  // was sent and lets it coast there, so nothing arrives in notches. Touch,
-  // the keyboard and the scroll bar are left as the browser has them, and
-  // so is anything inside the page that scrolls by itself.
-  var glide = moves && (function () {
-    var to = window.scrollY, at = to, set = to, speed = 0, going = false, before = 0;
-    function end() { return Math.max(0, root.scrollHeight - window.innerHeight); }
-    function frame(now) {
-      // Moved by something else (a key, the scroll bar, a link): let it.
-      if (Math.abs(window.scrollY - set) > 2) { going = false; speed = 0; return; }
-      var dt = before ? Math.min(0.05, (now - before) / 1000) : 1 / 60;
-      before = now;
-      // A spring with no bounce in it: the page gathers speed and sheds
-      // it, so a new push never jolts what the last one left moving.
-      var far = at - to, fade = Math.exp(-12 * dt), pull = (speed + 12 * far) * dt;
-      at = to + (far + pull) * fade;
-      speed = (speed - 12 * pull) * fade;
-      if (Math.abs(to - at) < 0.3 && Math.abs(speed) < 4) { at = to; speed = 0; going = false; }
-      window.scrollTo(0, at);
-      set = window.scrollY;
-      if (going) window.requestAnimationFrame(frame);
-    }
-    function go(y) {
-      if (!going) { at = set = window.scrollY; speed = 0; before = 0; }
-      to = Math.min(end(), Math.max(0, y));
-      if (!going) { going = true; window.requestAnimationFrame(frame); }
-    }
-    function scrolls(el, dy) {
-      for (; el && el.nodeType === 1 && el !== document.body && el !== root; el = el.parentElement) {
-        if (el.scrollHeight <= el.clientHeight + 1) continue;
-        var flow = window.getComputedStyle(el).overflowY;
-        if (flow !== 'auto' && flow !== 'scroll') continue;
-        if (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
-      }
-      return false;
-    }
-    window.addEventListener('wheel', function (e) {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      var dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1);
-      if (!dy || scrolls(e.target, dy)) return;
-      e.preventDefault();
-      go((going ? to : window.scrollY) + dy);
-    }, { passive: false });
-    // A link to a place on this page glides there too.
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href*="#"]');
-      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (a.pathname !== window.location.pathname || a.host !== window.location.host || a.hash.length < 2) return;
-      var goal = document.getElementById(decodeURIComponent(a.hash.slice(1)));
-      if (!goal) return;
-      e.preventDefault();
-      window.history.pushState(null, '', a.hash);
-      go(goal.getBoundingClientRect().top + window.scrollY - (goal.hasAttribute('data-scene') ? 0 : 80));
-    });
-    return go;
-  })();
+  // The page scrolls as the Mac scrolls it, with nothing put in between:
+  // a scene never takes the scroll over. Where a scene holds a step, the
+  // page has a place to come to rest (see the stylesheet), and the scene
+  // plays its steps in turn however fast it was passed.
 
   if (moves) document.querySelectorAll('[data-scene]').forEach(function (scene) {
     var track = scene.querySelector('.track'), pin = scene.querySelector('.pin');
@@ -241,7 +187,20 @@
       // stylesheet sizes it.
       intro = 0.8 * tall / span;
       if (strip) travel = Math.max(0, strip.scrollWidth - show.clientWidth);
+      // The page keeps room at the top for its bar when it goes to a place;
+      // a resting place sits that much lower, so the page rests where meant.
+      var room = parseFloat(window.getComputedStyle(root).scrollPaddingTop) || 0;
+      if (!strip) rests.forEach(function (el, k) { el.style.top = Math.round(at(k) - top + room) + 'px'; });
     }
+    // Where the page stands while step k is held: the middle of its stretch.
+    function at(k) { return top + (intro + (k + 0.29) / n * (1 - intro)) * span; }
+    var rests = strip ? [] : steps.map(function () {
+      var el = document.createElement('i');
+      el.className = 'rest';
+      el.setAttribute('aria-hidden', 'true');
+      track.appendChild(el);
+      return el;
+    });
     // Where the scene stands among its steps: a whole number while a step
     // is held, and on its way to the next over the last of its stretch.
     function stand(q) {
@@ -294,13 +253,19 @@
         }
       }
     }
-    function run(y) {
-      // Its pictures are fetched before it is reached, so no step waits.
-      if (!primed && y > top - 3 * tall) {
-        primed = true;
-        scene.querySelectorAll('img[loading=lazy]').forEach(function (img) { img.loading = 'eager'; });
-      }
-      if (y < top - tall || y > top + span + tall) return;
+    // How fast the scene may play, in the page's pixels a second. While a
+    // step is held there is nothing to play, so it keeps up with the page;
+    // a step on its way to the next takes at least a third of a second, so
+    // it is seen rather than skipped.
+    function pace(y) {
+      var p = unit((y - top) / span);
+      if (strip) return H * 6;
+      if (p < intro) return H * 3;
+      var x = (p - intro) / (1 - intro) * n, i = Math.floor(x), r = x - i;
+      if (i >= n - 1 || r < 0.58) return H * 8;
+      return 0.42 * (1 - intro) * span / n / 0.33;
+    }
+    function paint(y) {
       var p = unit((y - top) / span), a = unit(p / intro), q = unit((p - intro) / (1 - intro)), up = smooth(a);
       title.style.opacity = (1 - smooth(a * 2.6)).toFixed(3);
       title.style.transform = 'translate3d(0,' + (-a * 96).toFixed(1) + 'px,0)';
@@ -311,11 +276,36 @@
       if (strip) strip.style.transform = 'translate3d(' + (-q * travel).toFixed(1) + 'px,0,0)';
       else draw(stand(q));
     }
+    // The scene follows the page, but never faster than its pace: if the
+    // page was flung, each step still plays out in turn, held still in its
+    // window, rather than being skipped. The line on the rail answers the
+    // page at once, so every movement of the hand shows.
+    var shown = null, painted = null, filled = -1;
+    function run(y, dt) {
+      // Its pictures are fetched before it is reached, so no step waits.
+      if (!primed && y > top - 3 * tall) {
+        primed = true;
+        scene.querySelectorAll('img[loading=lazy]').forEach(function (img) { img.loading = 'eager'; });
+      }
+      var goal = Math.min(top + span, Math.max(top, y)), away = y < top - tall || y > top + span + tall;
+      if (!strip) {
+        var q = unit((unit((goal - top) / span) - intro) / (1 - intro));
+        var fill = (Math.min(n - 1, Math.max(0, q * n - 0.29)) + 0.5) / n;
+        if (Math.abs(fill - filled) > 0.0005) { filled = fill; scene.style.setProperty('--fill', fill.toFixed(4)); }
+      }
+      if (shown === null || away || !dt) shown = goal;
+      else if (shown !== goal) {
+        var most = pace(shown) * (y < top || y > top + span ? 3 : 1) * dt;
+        shown += Math.max(-most, Math.min(most, (goal - shown) * (1 - Math.exp(-dt / 0.05))));
+        if (Math.abs(goal - shown) < 0.5) shown = goal;
+      }
+      if (shown !== painted) { painted = shown; paint(shown); }
+      return shown !== goal;
+    }
     names.forEach(function (el, k) {
       el.addEventListener('click', function () {
         // The middle of the stretch where that step is held.
-        var y = Math.round(top + (intro + (k + 0.29) / n * (1 - intro)) * span);
-        if (glide) glide(y); else window.scrollTo(0, y);
+        window.scrollTo({ top: Math.round(at(k)), behavior: still ? 'auto' : 'smooth' });
       });
     });
     parts.push({ measure: measure, run: run });
@@ -324,13 +314,17 @@
   // A scene's number counts up as it comes into view, and its bars grow
   // with it.
   if (moves) document.querySelectorAll('[data-stat]').forEach(function (box) {
-    var figure = box.querySelector('[data-count]'), to = parseFloat(figure.getAttribute('data-count')), shown = to, top = 0;
+    var figure = box.querySelector('[data-count]'), to = parseFloat(figure.getAttribute('data-count')), shown = to, top = 0, at = null;
     function measure() { top = box.getBoundingClientRect().top + window.scrollY; }
-    function run(y) {
-      if (y + H < top - H || y > top + H) return;
-      var p = smooth((y + H * 0.9 - top) / (H * 0.55)), value = Math.round(to * p);
+    // However fast it is passed, it counts the whole way up, in a second.
+    function run(y, dt) {
+      var goal = unit((y + H * 0.9 - top) / (H * 0.55));
+      if (at === null || !dt || y + H < top - H || y > top + H) at = goal;
+      else at += Math.max(-dt, Math.min(dt, goal - at));
+      var p = smooth(at), value = Math.round(to * p);
       box.style.setProperty('--in', p.toFixed(3));
       if (value !== shown) { shown = value; figure.textContent = value; }
+      return at !== goal;
     }
     parts.push({ measure: measure, run: run });
   });
@@ -351,25 +345,27 @@
     parts.push({ measure: measure, run: run });
   });
 
-  // Everything above follows the scroll a moment behind it and comes to
-  // rest with it, so a jump in the scroll is never a jump on the page.
+  // ——— One beat for all of it: each frame, everything that answers to the
+  // scroll is set from where the page is, and it keeps beating while a
+  // scene is still playing its way to where the page is.
+  var beating = false, beatAt = 0;
+  function wake() { if (!beating) { beating = true; beatAt = 0; window.requestAnimationFrame(beat); } }
+  function beat(now) {
+    var dt = beatAt ? Math.min(0.05, (now - beatAt) / 1000) : 1 / 60;
+    beatAt = now;
+    var busy = false, y = window.scrollY;
+    for (var k = 0; k < parts.length; k++) if (parts[k].run(y, dt)) busy = true;
+    if (busy) window.requestAnimationFrame(beat); else beating = false;
+  }
   if (parts.length) (function () {
-    var live = false, settled = 0, eased = window.scrollY, before = 0;
-    function tick(now) {
-      var y = window.scrollY, dt = before ? Math.min(0.05, (now - before) / 1000) : 1 / 60;
-      before = now;
-      eased += (y - eased) * (1 - Math.exp(-dt / 0.07));
-      if (Math.abs(y - eased) < 0.25) { eased = y; live = false; before = 0; }
-      parts.forEach(function (part) { part.run(eased); });
-      if (live) window.requestAnimationFrame(tick);
-    }
-    function ask() { if (!live) { live = true; window.requestAnimationFrame(tick); } }
+    var settled = 0;
     function measure() {
       H = window.innerHeight;
-      eased = window.scrollY;
-      parts.forEach(function (part) { part.measure(); part.run(eased); });
+      parts.forEach(function (part) { part.measure(); });
+      var y = window.scrollY;
+      parts.forEach(function (part) { part.run(y, 0); });
     }
-    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('scroll', wake, { passive: true });
     window.addEventListener('resize', function () { window.clearTimeout(settled); settled = window.setTimeout(measure, 120); });
     window.addEventListener('load', measure);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
@@ -553,40 +549,8 @@
     var button = pill.querySelector('[data-send]');
     if (button) button.addEventListener('click', function () { send(button); });
     pill.hidden = false;
-    var hero = document.querySelector('.hero'), goal = document.getElementById('download');
-    var tracks = moves ? Array.prototype.slice.call(document.querySelectorAll('[data-scene] .track')) : [];
-    var open = [], shown = false, waiting = false;
-    function measure() {
-      var H = window.innerHeight;
-      var after = hero ? hero.getBoundingClientRect().bottom + window.scrollY - H * 0.6 : H;
-      var before = goal ? goal.getBoundingClientRect().top + window.scrollY - H * 0.85 : Infinity;
-      // While a scene is held its rail is at the foot of the window: the
-      // pill keeps out of the way from just before until the rail has gone.
-      var held = tracks.map(function (t) {
-        var top = t.getBoundingClientRect().top + window.scrollY;
-        return [top - H * 0.25, top + t.offsetHeight - H + 160];
-      }).sort(function (x, y) { return x[0] - y[0]; });
-      // The stretches where it may show, less any too short to be worth
-      // rising for: it would only blink.
-      open = [];
-      var from = after;
-      held.concat([[before, Infinity]]).forEach(function (h) {
-        if (h[0] - from > H * 0.8) open.push([from, Math.min(h[0], before)]);
-        from = Math.max(from, h[1]);
-      });
-      check();
-    }
-    function check() {
-      waiting = false;
-      var y = window.scrollY, show = false;
-      for (var k = 0; k < open.length; k++) if (y > open[k][0] && y < open[k][1]) show = true;
-      if (show !== shown) { shown = show; pill.classList.toggle('shown', show); }
-    }
-    window.addEventListener('scroll', function () { if (!waiting) { waiting = true; window.requestAnimationFrame(check); } }, { passive: true });
-    window.addEventListener('resize', measure);
-    window.addEventListener('load', measure);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
-    measure();
+    // It is there the whole way down: it rises once, as the page opens.
+    window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { pill.classList.add('shown'); }); });
   })();
 
   document.querySelectorAll('pre[data-copy]').forEach(function (pre) {
