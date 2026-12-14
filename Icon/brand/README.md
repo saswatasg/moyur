@@ -2,7 +2,7 @@
 
 A mor pankh: the peacock feather Krishna wears in his crown, its eye near the tip. Moyur (ময়ূর) is Bengali for peacock, and the feather's eye is the peacock's own signature. In the app, that eye is also the small ring and dot beside whatever is chosen (`ChosenEye`).
 
-The mark was chosen on 4 December 2026 from three concepts made with [logo-design-skill](https://github.com/kaankiziltug/logo-design-skill) (`concepts.png`): A, the peacock's head and crest; B, Moyur's m wearing the crest; and C, the feather. It replaced the earlier P drawn as a pen, which belonged to the name Pavo.
+The mark was chosen on 4 December 2026 from three concepts made with [logo-design-skill](https://github.com/kaankiziltug/logo-design-skill) (`concepts.png`): A, the peacock's head and crest; B, Moyur's m wearing the crest; and C, the feather. It replaced an earlier mark drawn as a pen nib.
 
 `make_mark.py` builds every file here from the mark's geometry. It also prints the paths that `Icon/icon.swift` (the app icon) and `Design.swift` (`Logomark`, in the welcome and About) draw. To change the mark, edit it in `make_mark.py`, run it, and paste the printed paths into both Swift files.
 

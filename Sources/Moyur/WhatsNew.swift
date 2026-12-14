@@ -455,7 +455,7 @@ enum WhatsNew {
                 "New welcome music, Bansuri dawn: a bamboo flute in Raag Bhupali over the soft breath of a harmonium.",
             ],
             better: [
-                "Pavo is now Moyur (ময়ূর, Bengali for peacock) everywhere you see it. Your tabs, spaces, settings and passwords came across as they were.",
+                "The browser takes its name, Moyur (ময়ূর, Bengali for peacock), everywhere you see it. Your tabs, spaces, settings and passwords came across as they were.",
             ],
             fixed: []
         ),
