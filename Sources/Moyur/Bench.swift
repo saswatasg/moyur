@@ -1197,95 +1197,6 @@ final class Bench {
             browser.moveToWindow(tab, target)
             answer(["windows": Browsers.all.count])
 
-        case "iphoneask":
-            // The iPhone beta's waitlist places (IPhoneAsk.swift). "state":
-            // what each place would show now. "help": Help › Moyur for
-            // iPhone…, pressed through the menu. "join EMAIL SPOT": the press
-            // the line's Join makes (or, with "news", the card's) (OptInForm.send), to MOYUR_OPTIN_URL —
-            // a test run's own server, never the site. "dismiss": Not now.
-            // "reset": as on a new install. "path" (+ "spot", "opened"): the
-            // line or the card drawn off screen to a PNG.
-            guard Store.testing else { answer(["error": "iphoneask only works on a --test run"]); return }
-            let store = Store.settings
-            func state() -> [String: Any] {
-                let help = NSApp.mainMenu?.items.first { $0.title == "Help" }?.submenu
-                if let help { help.delegate?.menuNeedsUpdate?(help) }
-                return ["on": IPhoneAsk.on, "open": IPhoneAsk.open(store), "newTab": IPhoneAsk.newTabShows(in: browser),
-                        "since": (store.object(forKey: IPhoneAsk.newTabSinceKey) as? Date)?.timeIntervalSince1970 ?? 0,
-                        "dismissed": store.bool(forKey: IPhoneAsk.dismissedKey),
-                        "joined": OptIn.joined(store), "beta": OptIn.askedBeta(store),
-                        "helpMenu": help?.items.filter { !$0.isSeparatorItem && !$0.isHidden }.map(\.title) ?? [],
-                        "card": browser.iphoneAsking]
-            }
-            switch request["action"] as? String ?? "state" {
-            case "help":
-                guard let help = NSApp.mainMenu?.items.first(where: { $0.title == "Help" })?.submenu,
-                      let index = help.items.firstIndex(where: { $0.title == IPhoneAsk.menuTitle }) else {
-                    answer(["error": "no \(IPhoneAsk.menuTitle) in Help"]); return
-                }
-                help.performActionForItem(at: index)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { answer(state()) }
-            case "join":
-                guard let email = request["email"] as? String,
-                      let spot = IPhoneAsk.Spot(rawValue: request["spot"] as? String ?? "") else {
-                    answer(["error": "join needs email and spot (about, help, newTab)"]); return
-                }
-                guard ProcessInfo.processInfo.environment["MOYUR_OPTIN_URL"] != nil else {
-                    answer(["error": "join needs MOYUR_OPTIN_URL: never the real list from a test"]); return
-                }
-                // "news": the card's press instead, the Mac list ("ticked": with the iPhone box).
-                let list: OptIn.List = request["news"] as? Bool == true
-                    ? .news(iPhoneBeta: request["ticked"] as? Bool == true) : .iPhoneBeta
-                OptIn.send(email: email, list: list, source: spot.source) { outcome in
-                    if case .success = outcome { OptIn.remember(list, in: store) }
-                    // A turn later, once the menus have been drawn again.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        var now = state()
-                        if case .failure(let failure) = outcome { now["failure"] = failure.line } else { now["sent"] = true }
-                        answer(now)
-                    }
-                }
-            case "dismiss":
-                IPhoneAsk.dismiss(store)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { answer(state()) }
-            case "age":
-                // The first blank tab's line this many days ago.
-                store.set(Date().addingTimeInterval(-86_400 * (request["days"] as? Double ?? 0)), forKey: IPhoneAsk.newTabSinceKey)
-                answer(state())
-            case "reset":
-                for key in [IPhoneAsk.dismissedKey, IPhoneAsk.newTabSinceKey, OptIn.joinedKey, OptIn.betaKey] { store.removeObject(forKey: key) }
-                browser.iphoneAsking = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { answer(state()) }
-            case "picture":
-                guard let path = request["path"] as? String else { answer(["error": "picture needs a path"]); return }
-                let spot = IPhoneAsk.Spot(rawValue: request["spot"] as? String ?? "") ?? .about
-                let opened = request["opened"] as? Bool == true
-                let root: AnyView
-                switch spot {
-                case .about: root = AnyView(AboutView(whatsNew: {}))
-                case .help: root = AnyView(IPhoneAskCard(close: {}).padding(40).background(Palette.ground))
-                case .newTab: root = AnyView(IPhoneAskLine(spot: .newTab, centred: true, opened: opened)
-                    .frame(width: Metrics.fieldWidth).padding(30).background(Palette.ground))
-                }
-                let host = NSHostingView(rootView: root)
-                host.frame = NSRect(origin: .zero, size: host.fittingSize)
-                let window = NSWindow(contentRect: host.frame, styleMask: .borderless, backing: .buffered, defer: false)
-                window.appearance = NSApp.effectiveAppearance
-                window.contentView = host
-                host.layoutSubtreeIfNeeded()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                    guard let picture = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { answer(["error": "nothing drawn"]); return }
-                    host.cacheDisplay(in: host.bounds, to: picture)
-                    do {
-                        try picture.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
-                        answer(["saved": path, "size": [Int(host.bounds.width), Int(host.bounds.height)]])
-                    } catch { answer(["error": error.localizedDescription]) }
-                    window.contentView = nil
-                }
-            default:
-                answer(state())
-            }
-
         case "news":
             // The card after an update (see WhatsNew.swift), drawn off screen
             // to a PNG — the newest release's, whatever this build's version —
@@ -4603,6 +4514,13 @@ final class Bench {
             else { answer(["error": "place needs a tab id and an index"]); return }
             browser.move(tab, to: to)
             answer(["at": browser.tabs.firstIndex { $0.id == tab.id } ?? -1])
+
+        case "devices":
+            // Device Preview (DevicePreview.swift): devices opened for a tab,
+            // the mode, the inspector, and what each device's page sees.
+            // Test runs only: it opens windows.
+            guard Store.testing else { answer(["error": "devices only works on a --test run"]); return }
+            Bench.devices(request, browser: browser, answer)
 
         case "group":
             // Tab groups, as their menus make and change them (TabGroups.swift):
@@ -8200,5 +8118,75 @@ extension Bench {
             "tools": DockStore.Tool.allCases.filter(DockStore.shared.tools.contains).map(\.rawValue),
             "announcement": browser.announcement ?? "",
         ]
+    }
+}
+
+extension Bench {
+    /// `devices open ID [TAB] | state | mode M | inspect ID [console|pick] | rotate ID | close`.
+    @MainActor
+    static func devices(_ request: [String: Any], browser: Browser, _ answer: @escaping ([String: Any]) -> Void) {
+        let preview = DevicePreview.shared
+        let stage = (request["id"] as? String).flatMap { id in preview.stages.first { $0.spec.id == id } }
+        switch request["action"] as? String ?? "state" {
+        case "open":
+            guard let id = request["id"] as? String,
+                  let spec = (DeviceSpec.presets + CustomDevices.shared.all).first(where: { $0.id == id })
+            else { answer(["error": "no device by that id"]); return }
+            let tab = (request["tab"] as? String).flatMap { id in browser.tabs.first { Bench.short($0) == id } } ?? browser.active
+            if let tab, tab.isWeb, preview.sourceTab !== tab { preview.follow(tab) }
+            preview.toggle(spec)
+            answer(["open": preview.stages.map(\.spec.id)])
+        case "mode":
+            guard let mode = (request["mode"] as? String).flatMap(DevicePreview.Mode.init(rawValue:)) else {
+                answer(["error": "mode is mirror, follow or own"]); return
+            }
+            preview.mode = mode
+            answer(["mode": mode.rawValue])
+        case "close":
+            preview.closeAll()
+            answer(["open": preview.stages.count])
+        case "rotate":
+            guard let stage else { answer(["error": "no open device by that id"]); return }
+            stage.rotate()
+            answer(["landscape": stage.landscape])
+        case "inspect":
+            guard let stage else { answer(["error": "no open device by that id"]); return }
+            let what: DeviceStage.Inspect = request["console"] as? Bool == true ? .console : (request["pick"] as? Bool == true ? .pick : .show)
+            stage.inspect(what)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                let inspector = DeviceInspector.of(stage.web)
+                answer([
+                    "visible": inspector.map { DeviceInspector.asks($0, "isVisible") } ?? false,
+                    "picking": stage.picking,
+                    "pageWhole": stage.pageWhole,
+                    "inspectorWindow": inspector.flatMap { ($0.value(forKey: "inspectorWebView") as? WKWebView)?.window }.map {
+                        $0 !== stage.window
+                    } ?? false,
+                ])
+            }
+        default:
+            var found: [[String: Any]] = []
+            let group = DispatchGroup()
+            for stage in preview.stages {
+                group.enter()
+                stage.web.evaluateJavaScript("""
+                ({ w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio, ua: navigator.userAgent,
+                   url: location.href, y: window.scrollY, touch: navigator.maxTouchPoints,
+                   coarse: window.matchMedia('(pointer: coarse)').matches, value: (document.querySelector('input') || {}).value || '',
+                   heading: (document.querySelector('h1') || {}).textContent || '' })
+                """) { value, error in
+                    var row = (value as? [String: Any]) ?? ["error": error?.localizedDescription ?? "no answer"]
+                    row["id"] = stage.spec.id
+                    row["zoom"] = stage.web.pageZoom
+                    row["frame"] = [stage.web.frame.width, stage.web.frame.height]
+                    row["landscape"] = stage.landscape
+                    found.append(row)
+                    group.leave()
+                }
+            }
+            group.notify(queue: .main) {
+                answer(["mode": preview.mode.rawValue, "source": preview.sourceTitle, "devices": found])
+            }
+        }
     }
 }

@@ -62,6 +62,9 @@ final class DockStore {
     nonisolated static let gesturesKey = "moyur.gestures"
     nonisolated static let languageKey = "moyur.language"
     nonisolated static let stopKey = "moyur.stop"
+    /// Moyur 1.4: the tools beside the tabs as one Tools button, a menu of
+    /// them all, so the row keeps to bookmarks, downloads and that one.
+    nonisolated static let menuKey = "moyur.tools.menu"
     nonisolated static let quietKey = "moyur.focus.quiet"
     nonisolated static let breaksKey = "moyur.breaks"
     nonisolated static let focusLengthKey = "moyur.focus.minutes"
@@ -87,6 +90,9 @@ final class DockStore {
     private(set) var language: String
     /// The dial's last stop; nil before it is first turned.
     private(set) var stop: Stop?
+    /// The tools in one Tools menu instead of a button each. On unless
+    /// turned off (Settings › Tools › Buttons beside the tabs).
+    private(set) var inMenu: Bool
     /// Sites a running focus session doesn't open.
     private(set) var quietSites: [String]
     /// A word after an hour of steady use.
@@ -134,6 +140,7 @@ final class DockStore {
         gestures = settings.bool(forKey: Self.gesturesKey)
         language = settings.string(forKey: Self.languageKey).flatMap { id in L.languages.contains { $0.id == id } ? id : nil } ?? "en"
         stop = Stop(rawValue: settings.string(forKey: Self.stopKey) ?? "")
+        inMenu = settings.object(forKey: Self.menuKey) as? Bool ?? true
         quietSites = settings.stringArray(forKey: Self.quietKey) ?? Self.quietByDefault
         breaks = settings.object(forKey: Self.breaksKey) as? Bool ?? true
         greets = settings.object(forKey: Self.greetingKey) as? Bool ?? true
@@ -180,6 +187,11 @@ final class DockStore {
     func setFocusLength(_ minutes: Int) {
         focusLength = minutes
         Store.settings.set(minutes, forKey: Self.focusLengthKey)
+    }
+
+    func collect(_ on: Bool) {
+        inMenu = on
+        Store.settings.set(on, forKey: Self.menuKey)
     }
 
     func greet(_ on: Bool) {
@@ -320,8 +332,9 @@ struct MoyurDoors: View {
 
     /// Whether the tools fold into one door for want of room.
     static func folds(_ browser: Browser, slots: Int?, hide: Bool = true) -> Bool {
-        guard let slots else { return false }
         let tools = DockStore.shared.toolsWithTabs(browser.prefs).count
+        if DockStore.shared.inMenu && tools > 1 { return true }
+        guard let slots else { return false }
         let hides = hide && HideTabsDoor.shows(browser.prefs) ? 1 : 0
         return tools > 1 && tools + hides + (showsMedia(browser) ? 1 : 0) > slots
     }

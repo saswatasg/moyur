@@ -46,7 +46,7 @@ final class LinkChooserPanel: ObservableObject {
         let pid: pid_t?
         /// It came while Moyur was hidden (⌘H).
         let hidden: Bool
-        /// It brought Search in front.
+        /// It brought Moyur in front.
         let forward: Bool
         /// One of the links opened from the panel.
         var opened = false
@@ -158,7 +158,7 @@ final class LinkChooserPanel: ObservableObject {
 
     /// None left. If none of them opened, Moyur is left as the first found
     /// it: Esc, ⌘W or a click beside the panel goes back to the app it came
-    /// from, if it brought Search in front; and one that came while Moyur
+    /// from, if it brought Moyur in front; and one that came while Moyur
     /// was hidden hides it again, unless something else of Moyur's is on
     /// screen.
     private func finish(handingBack: Bool) {

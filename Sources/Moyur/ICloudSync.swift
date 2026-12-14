@@ -518,6 +518,11 @@ protocol ICloudLocal: AnyObject {
     /// The themes made here (ThemeStore.custom).
     func themes() -> [ThemeRecipe]
     func adopt(themes: [ThemeRecipe])
+    /// Moyur 1.4: the tab groups put away (SavedGroups.swift).
+    func savedGroups() -> [SavedGroup]
+    func adopt(savedGroups: [SavedGroup])
+    /// A page another device sent here (SendTab.swift), from the device named.
+    func received(_ sent: SentTab, from device: String)
     /// How Moyur looks and behaves: SyncSettings' settings and the theme.
     func prefs() -> [String: String]
     func adopt(prefs: [String: String])
@@ -534,6 +539,9 @@ extension ICloudLocal {
     func adopt(history: HistoryChunk) {}
     func themes() -> [ThemeRecipe] { [] }
     func adopt(themes: [ThemeRecipe]) {}
+    func savedGroups() -> [SavedGroup] { [] }
+    func adopt(savedGroups: [SavedGroup]) {}
+    func received(_ sent: SentTab, from device: String) {}
     func prefs() -> [String: String] { [:] }
     func adopt(prefs: [String: String]) {}
 }
@@ -886,6 +894,14 @@ final class ICloudSync: ObservableObject {
         if !themes.isEmpty || ledger.values["themes"] != nil { put("themes", themes, .plain) }
         let prefs = local.prefs()
         if !prefs.isEmpty { put("prefs", prefs, .plain) }
+        let saved = local.savedGroups()
+        if !saved.isEmpty || ledger.values["groups"] != nil { put("groups", saved, .plain) }
+        // This Mac's outbox, a week of it (SendTab.swift).
+        let sentKey = ICloudSync.sentPrefix + ledger.device
+        if let had = ledger.values[sentKey].flatMap({ ICloudMerge.decode([SentTab].self, $0) }) {
+            let kept = SentTab.pruned(had, now: now)
+            if kept != had { put(sentKey, kept, .plain) }
+        }
         if let chunks = local.historyChunks() {
             for (slice, chunk) in chunks.enumerated() {
                 let key = HistorySync.key(slice)
@@ -955,6 +971,10 @@ final class ICloudSync: ObservableObject {
             readable = ICloudMerge.decode([ThemeRecipe].self, data) != nil
         } else if key == "prefs" {
             readable = ICloudMerge.decode([String: String].self, data) != nil
+        } else if key == "groups" {
+            readable = ICloudMerge.decode([SavedGroup].self, data) != nil
+        } else if key.hasPrefix(ICloudSync.sentPrefix) {
+            readable = ICloudMerge.decode([SentTab].self, data) != nil
         } else {
             // A record a newer Moyur writes: kept, never applied.
             return data
@@ -1031,6 +1051,27 @@ final class ICloudSync: ObservableObject {
             if let theirs = ICloudMerge.decode([String: String].self, data), theirs != local.prefs() {
                 local.adopt(prefs: theirs)
             }
+        } else if key == "groups" {
+            // Each group by its own newest copy; what this Mac had newer
+            // goes back up.
+            guard let theirs = ICloudMerge.decode([SavedGroup].self, data) else { return }
+            let mine = local.savedGroups()
+            let merged = SavedGroupsMerge.merge(theirs, mine)
+            if merged != mine { local.adopt(savedGroups: merged) }
+            if merged != theirs { schedule() }
+        } else if key.hasPrefix(ICloudSync.sentPrefix) {
+            // Another device's outbox: what it sent here, opened once.
+            let from = String(key.dropFirst(ICloudSync.sentPrefix.count))
+            guard from != ledger.device, let list = ICloudMerge.decode([SentTab].self, data) else { return }
+            var opened = Set(defaults.stringArray(forKey: ICloudSync.openedKey) ?? [])
+            let fresh = SentTab.forMe(list, me: ledger.device, opened: opened)
+            guard !fresh.isEmpty else { return }
+            let name = others[from].map(ICloudSync.title) ?? "your other Mac"
+            for sent in fresh {
+                opened.insert(sent.id)
+                local.received(sent, from: name)
+            }
+            defaults.set(Array(opened.suffix(300)), forKey: ICloudSync.openedKey)
         }
     }
 
@@ -1168,6 +1209,19 @@ final class ICloudSync: ObservableObject {
     }
 
     // MARK: for Settings and the menus
+
+    /// A page to another device: into this Mac's outbox, and up.
+    func send(_ sent: SentTab) {
+        guard on else { return }
+        let key = ICloudSync.sentPrefix + ledger.device
+        var list = ledger.values[key].flatMap { ICloudMerge.decode([SentTab].self, $0) } ?? []
+        list = SentTab.pruned(list + [sent])
+        if let data = ICloudMerge.outgoing(list, over: ledger.values[key], shape: .plain),
+           ledger.offer(key, data, now: Date()) {
+            save()
+            engine?.save([key])
+        }
+    }
 
     /// The other devices with something open, newest first.
     var devices: [(id: String, tabs: DeviceTabs)] {
@@ -1321,6 +1375,16 @@ final class MacSide: ICloudLocal {
     func themes() -> [ThemeRecipe] { ThemeStore.shared.custom }
 
     func adopt(themes: [ThemeRecipe]) { ThemeStore.shared.adopt(themes) }
+    func savedGroups() -> [SavedGroup] { SavedGroups.shared.all }
+    func adopt(savedGroups: [SavedGroup]) { SavedGroups.shared.adopt(savedGroups) }
+
+    /// A tab behind the one in front, and a line saying where it came from.
+    func received(_ sent: SentTab, from device: String) {
+        guard let url = URL(string: sent.url), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return }
+        let browser = Browsers.frontBrowser
+        browser.open(url, foreground: false)
+        browser.announce("From \(device): \(sent.title.isEmpty ? (url.host ?? sent.url) : sent.title)")
+    }
 
     func prefs() -> [String: String] {
         var out = SyncSettings.items(Shared.prefs)

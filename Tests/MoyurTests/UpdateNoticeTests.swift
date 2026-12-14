@@ -50,17 +50,11 @@ final class UpdateNoticeTests: XCTestCase {
     }
 
     func testOnByDefaultAndInSettings() throws {
-        // Moyur has no update feed of its own yet, so Settings holds the row
-        // back (SettingsIndex.offered) rather than show a switch that does
-        // nothing; a test run given a feed lists it under About.
-        let item = SettingsIndex.items.first { $0.id == "updates.notice" }
-        if ProcessInfo.processInfo.environment["MOYUR_FEED"] == nil {
-            XCTAssertNil(item, "no update switch without a feed")
-        } else {
-            let item = try XCTUnwrap(item)
-            XCTAssertEqual(item.keys, [UpdateNotice.key])
-            XCTAssertEqual(item.page, .about)
-        }
+        // Moyur has its own signed feed since 1.0.1: the switch is listed
+        // under About.
+        let item = try XCTUnwrap(SettingsIndex.items.first { $0.id == "updates.notice" })
+        XCTAssertEqual(item.keys, [UpdateNotice.key])
+        XCTAssertEqual(item.page, .about)
         let fresh = UserDefaults(suiteName: "update-notice-\(getpid())")!
         XCTAssertNil(fresh.object(forKey: UpdateNotice.key))
         XCTAssertTrue(fresh.object(forKey: UpdateNotice.key) as? Bool ?? true, "on unless switched off")

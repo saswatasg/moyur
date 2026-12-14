@@ -351,6 +351,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
       <key>CFBundleURLSchemes</key>
       <array><string>mailto</string></array>
     </dict>
+    <!-- moyur-app, what the apps File › Add to Dock… makes say to Moyur:
+         open this site in a window of its own (WebApps.swift). -->
+    <dict>
+      <key>CFBundleURLName</key><string>Moyur web app</string>
+      <key>CFBundleURLSchemes</key>
+      <array><string>moyur-app</string></array>
+    </dict>
   </array>
   <key>CFBundleDocumentTypes</key>
   <array>

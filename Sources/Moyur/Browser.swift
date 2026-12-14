@@ -235,8 +235,6 @@ final class Browser: NSObject, ObservableObject {
     @Published var welcoming = false
     /// What's new, once after an update (see WhatsNew.swift).
     @Published var newsShowing = false
-    /// Help › Moyur for iPhone… (see IPhoneAsk.swift).
-    @Published var iphoneAsking = false
 
     // MARK: - bookmarks
 
@@ -5447,6 +5445,8 @@ final class Browser: NSObject, ObservableObject {
     /// one closes it. Escape puts things away in the same order, so the two
     /// keys agree on what is in front.
     func closeFront() {
+        // A device of Device Preview in front: ⌘W closes the device.
+        if DevicePreview.shared.closeKeyDevice() { return }
         // The floating new tab is the thing in front: ⌘W takes it away and
         // leaves the page under it.
         if launching { dismiss(); return }
@@ -5555,7 +5555,6 @@ final class Browser: NSObject, ObservableObject {
         // Settings, History and the rest are tabs now (InternalPages.swift):
         // ⌘W closes them as it closes any tab, and Escape leaves them be.
         if newsShowing { newsShowing = false }
-        else if iphoneAsking { iphoneAsking = false }
         else { return false }
         return true
     }
@@ -5844,6 +5843,92 @@ final class Browser: NSObject, ObservableObject {
         let going = tabs.filter { $0.pin == nil && !$0.bench && group(of: $0) == nil }
         guard !going.isEmpty else { return }
         closingTogether { batch in clear(going, batch: batch) }
+    }
+
+    /// Close Duplicate Tabs (Moyur 1.4, as Edge and Chrome have it): of the
+    /// tabs showing the same page — the address without its #part — the one
+    /// on screen stays, or the first in the row; the rest close as one act,
+    /// so a single ⇧⌘T brings them back. Pins stay, and private tabs are
+    /// compared only with each other. How many went.
+    @discardableResult
+    func closeDuplicateTabs() -> Int {
+        let going = duplicateTabs()
+        guard !going.isEmpty else { announce("No duplicate tabs"); return 0 }
+        closingTogether { _ in
+            for tab in going where !visibleTabIDs.contains(tab.id) { close(tab) }
+            for tab in going where visibleTabIDs.contains(tab.id) { close(tab) }
+        }
+        writeSession(now: true)
+        announce(going.count == 1 ? "Closed 1 duplicate tab" : "Closed \(going.count) duplicate tabs")
+        return going.count
+    }
+
+    /// The tabs Close Duplicate Tabs would close.
+    func duplicateTabs() -> [Tab] {
+        func key(_ tab: Tab) -> String? {
+            guard tab.pin == nil, !tab.bench, let url = tab.pending ?? tab.address ?? tab.page?.url,
+                  var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+            parts.fragment = nil
+            return (tab.shy ? "private:" : "") + (parts.string ?? url.absoluteString)
+        }
+        let candidates = tabs.filter { key($0) != nil }
+        let visible = visibleTabIDs
+        var keeper: [String: Tab.ID] = [:]
+        // The one on screen is kept first, then the first in the row.
+        for tab in candidates.sorted(by: { visible.contains($0.id) && !visible.contains($1.id) }) {
+            guard let k = key(tab) else { continue }
+            if keeper[k] == nil { keeper[k] = tab.id }
+        }
+        return candidates.filter { tab in key(tab).map { keeper[$0] != tab.id } ?? false }
+    }
+
+    /// Tidy Tabs (Moyur 1.4, as Chrome's, Safari's and Dia's): the loose
+    /// tabs of the space on screen, two or more from one site, each put in
+    /// a group named for the site (one that already has that name takes
+    /// them). Nothing leaves this Mac to decide it. How many groups changed.
+    @discardableResult
+    func tidyTabs() -> Int {
+        guard prefs.usesTabGroups else { prefs.usesTabGroups = true; return tidyTabs() }
+        let loose = tabs.filter { $0.pin == nil && !$0.bench && !$0.shy && group(of: $0) == nil }
+        var bySite: [String: [Tab]] = [:]
+        var order: [String] = []
+        for tab in loose {
+            guard let host = (tab.pending ?? tab.address ?? tab.page?.url)?.host, !host.isEmpty else { continue }
+            let site = Vault.registrable(host)
+            if bySite[site] == nil { order.append(site) }
+            bySite[site, default: []].append(tab)
+        }
+        var changed = 0
+        for site in order {
+            guard let members = bySite[site], members.count > 1 else { continue }
+            let name = Browser.groupName(forSite: site)
+            let id: UUID
+            if let existing = tabGroups.first(where: { $0.name == name }) {
+                id = existing.id
+            } else {
+                id = addTabGroup(containing: members[0])
+                editingGroupID = nil
+                renameTabGroup(id, to: name)
+            }
+            for tab in members where tab.groupID != id { move(tab, toGroup: id) }
+            changed += 1
+        }
+        writeSession(now: true)
+        announce(changed == 0 ? "Nothing to tidy: no two loose tabs from one site"
+                 : changed == 1 ? "Tidied into 1 group" : "Tidied into \(changed) groups")
+        return changed
+    }
+
+    /// youtube.com → YouTube for the few everyone knows, otherwise the
+    /// site's first word, capitalised: github.com → Github, bbc.co.uk → Bbc.
+    nonisolated static func groupName(forSite site: String) -> String {
+        let known = ["youtube": "YouTube", "github": "GitHub", "google": "Google", "reddit": "Reddit",
+                     "wikipedia": "Wikipedia", "stackoverflow": "Stack Overflow", "linkedin": "LinkedIn",
+                     "x": "X", "twitter": "X", "amazon": "Amazon", "apple": "Apple", "notion": "Notion",
+                     "figma": "Figma", "medium": "Medium", "bbc": "BBC", "nytimes": "NYTimes"]
+        let first = site.split(separator: ".").first.map(String.init) ?? site
+        if let name = known[first.lowercased()] { return name }
+        return first.prefix(1).uppercased() + first.dropFirst()
     }
 
     /// Tabs closed as one act: remembered together, so
@@ -6458,6 +6543,19 @@ final class Browser: NSObject, ObservableObject {
         removeEmptyGroup(id)
         writeSession(now: true)
         return id
+    }
+
+    /// A tab let go on another with ⌥ held (Carried.stackTarget): into the
+    /// other's group, after it, or the two into a new group, named next.
+    func stack(_ tab: Tab, onto target: Tab) {
+        guard tab.id != target.id, tab.pin == nil, target.pin == nil else { return }
+        if let group = target.groupID, tabGroups.contains(where: { $0.id == group }) {
+            move(tab, toGroup: GroupDropTarget(group: group, member: target.id, after: true))
+        } else {
+            let id = addTabGroup(containing: target)
+            move(tab, toGroup: GroupDropTarget(group: id, member: target.id, after: true))
+        }
+        writeSession(now: true)
     }
 
     func renameTabGroup(_ id: UUID, to name: String) {
@@ -9647,6 +9745,14 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         // request into it itself when the action carries one.
         if let url = action.request.url { tab.setAddressOptimistically(url) }
         return tab.web
+    }
+
+    /// A window of one tab, made for it (WebApps.swift): the tab prepared
+    /// and in front.
+    func holdOnly(_ tab: Tab) {
+        prepare(tab)
+        tabs = [tab]
+        activeID = tab.id
     }
 
     /// A window the side panel's website opens on a click: "Sign in with

@@ -181,8 +181,9 @@ final class WelcomeMusic: ObservableObject {
     static let shared = WelcomeMusic()
     static let key = "moyur.welcome.sound"
 
-    /// Whether the welcome plays it: on, until it is turned off once.
-    @Published var on: Bool = UserDefaults.standard.object(forKey: WelcomeMusic.key) as? Bool ?? true {
+    /// Whether the welcome plays it: off until the welcome's speaker button
+    /// turns it on (1.4: sound nobody asked for, on a first launch, startles).
+    @Published var on: Bool = UserDefaults.standard.object(forKey: WelcomeMusic.key) as? Bool ?? false {
         didSet {
             UserDefaults.standard.set(on, forKey: Self.key)
             if on { play() } else { stop() }

@@ -74,7 +74,7 @@ enum SettingsIndex {
         .init(id: "themes", page: .appearance, title: "New tab", icon: "photo.artframe"),
         .init(id: "motion", page: .appearance, title: "Motion", icon: "wind"),
 
-        .init(id: "dial", page: .tools, title: "Lean to loaded", icon: "dial.medium"),
+        .init(id: "dial", page: .tools, title: "How much shows", icon: "dial.medium"),
         .init(id: "moyurtools", page: .tools, title: "Tools", icon: "square.grid.2x2"),
         .init(id: "focus", page: .tools, title: "Focus", icon: "timer"),
 
@@ -151,8 +151,8 @@ enum SettingsIndex {
               more: "A bookmarks file any browser imports, a folder per space with its pins and folders and its open tabs in a folder of their own; or Moyur's own spaces file, which keeps colours and icons and comes back in through Bring Things Over › File…. Also in File › Export Spaces….",
               words: ["export", "backup", "spaces", "pins", "bookmarks", "html", "save", "leave", "moving"], parent: "general.import"),
         .init(id: "icloud", group: "devices", icon: "icloud",
-              title: "Sync with iCloud", detail: "With your iPhone and other Macs: tabs, pins, bookmarks, history, themes, settings",
-              more: "Through your own iCloud, end to end encrypted: Moyur on your iPhone and your other Macs see this Mac's open tabs (under History and in the address field, as Tabs on Your Other Devices) and share its pins, spaces, bookmarks, search engine and look. Between Macs, also Notes, the themes you made, Moyur's settings and the last 90 days of your history, so a new Mac signed in to the same iCloud has them once this is on. Private tabs never go, nor your passwords, cookies or sign-ins, nor the history of a space kept signed out of the others. On for a new Moyur once you leave the welcome, where its switch is, so it can be turned off first; off for a Moyur you had before until you turn it on. Nothing leaves this Mac while it's off. The way to sync with your iPhone. Off while Sync Macs through a folder is on: use one or the other.",
+              title: "Sync with iCloud", detail: "With your other Macs: tabs, pins, bookmarks, history, themes, settings",
+              more: "Through your own iCloud, end to end encrypted: Moyur on your other Macs sees this Mac's open tabs (under History and in the address field, as Tabs on Your Other Devices) and share its pins, spaces, bookmarks, search engine and look. Between Macs, also Notes, the themes you made, Moyur's settings and the last 90 days of your history, so a new Mac signed in to the same iCloud has them once this is on. Private tabs never go, nor your passwords, cookies or sign-ins, nor the history of a space kept signed out of the others. On for a new Moyur once you leave the welcome, where its switch is, so it can be turned off first; off for a Moyur you had before until you turn it on. Nothing leaves this Mac while it's off.",
               keys: ["icloud.sync"], words: ["sync", "icloud", "iphone", "ios", "cloudkit", "other devices", "devices", "icloud tabs", "tabs on other devices", "handoff", "cloudkit sync", "iphone sync"]),
         .init(id: "icloud.erase", group: "devices", icon: "trash",
               title: "Delete Moyur's data from iCloud", detail: "For every device. What is on each one stays, and sync turns off here",
@@ -211,14 +211,9 @@ enum SettingsIndex {
               more: "Sites with a dark look of their own already follow it. ⇧⌘D for the site you're on, ⌥⇧⌘D to pause everywhere.",
               keys: ["pages.dusk"], words: ["dark", "dusk", "night"], parent: "look"),
         .init(id: "inspector.chrome", group: "theme", icon: "paintpalette",
-              title: "Chrome's colors in the Web Inspector",
-              detail: "A flat tab strip, and DevTools' colors for the row and the code",
-              more: "Off, the inspector is left as it comes. The panels and the tools stay Web Inspector's.",
-              keys: ["inspector.chrome"], words: ["devtools", "inspect", "console", "chrome"]),
-        .init(id: "inspector.dark", group: "theme", icon: "moon.stars",
-              title: "Keep the Web Inspector dark", detail: "The tools stay dark while Moyur is light",
-              more: "Off, it follows Appearance. Chrome's colors, when they're on, follow this too.",
-              keys: ["inspector.dark"], words: ["devtools", "inspect", "console", "dark"], parent: "look"),
+              title: "Web Inspector", detail: "As it comes or in Chrome's colors, following Appearance or always dark",
+              more: "Chrome's colors: a flat tab strip, and DevTools' colors for the row and the code. The panels and the tools stay Web Inspector's. Always dark keeps the tools dark while Moyur is light.",
+              keys: ["inspector.chrome", "inspector.dark"], words: ["devtools", "inspect", "console", "chrome", "dark"]),
         .init(id: "tabs.layout", group: "window", icon: "sidebar.left",
               title: "Tabs", detail: "Across the top of the window, down a side as a column, or as icons only",
               more: "Icons only is a narrow column of each tab's icon, the title in a tooltip. Nothing grows under the pointer.",
@@ -226,17 +221,15 @@ enum SettingsIndex {
               words: ["sidebar", "vertical tabs", "column", "left", "right", "top", "tab bar", "position",
                       "icons only", "compact", "collapsed", "narrow", "favicons"], kind: .wide),
         .init(id: "sidebar.hides", group: "window", icon: "sidebar.squares.left",
-              title: "Hide the column until the pointer reaches the edge", detail: "The page takes the whole window; ⌘S keeps the tabs out",
-              keys: ["sidebar.hides"], words: ["auto hide", "sidebar"], parent: "tabs.layout"),
+              title: "Putting the column away", detail: "What ⌘S does, or a column kept out of sight until the pointer reaches the edge",
+              more: "Hide: ⌘S hides the column and the page takes the whole window. Icons only: ⌘S leaves a narrow column of icons, and ⌘S again brings the titles back. Until the edge: the column stays hidden, and comes out while the pointer is at the window's edge.",
+              keys: ["sidebar.hides", "sidebar.foldIcons"],
+              words: ["auto hide", "sidebar", "collapse", "collapsed", "compact", "narrow", "hide sidebar", "icons only", "favicons"],
+              parent: "tabs.layout"),
         .init(id: "sidebar.slides", group: "window", icon: "rectangle.lefthalf.inset.filled.arrow.left",
               title: "Slide the column in and out", detail: "A gentler slide when ⌘S or the window's edge brings the column out or puts it away",
               more: "With Reduce Motion on in System Settings › Accessibility › Display, the column fades in and out instead. With Reduce animations on, it comes and goes at once.",
               keys: [Motion.slidesKey], words: ["animation", "animate", "smooth", "slide", "sidebar", "arc"], parent: "tabs.layout"),
-        .init(id: "sidebar.foldIcons", group: "window", icon: "arrow.down.right.and.arrow.up.left",
-              title: "⌘S makes the column icons only", detail: "The tabs stay in sight as a narrow column of icons; ⌘S again brings the titles back",
-              more: "Off, ⌘S hides the column and the page takes the whole window.",
-              keys: ["sidebar.foldIcons"], words: ["collapse", "collapsed", "compact", "narrow", "hide sidebar", "icons only", "favicons"],
-              parent: "tabs.layout"),
         .init(id: "layout.cards", group: "window", icon: "rectangle.inset.filled",
               title: "The page as a card", detail: "A little room around the page, with rounded corners",
               more: "Off, the page reaches the window's edges and the column is white with its hairline.",
@@ -354,8 +347,8 @@ enum SettingsIndex {
               more: "On the page a link opened in a new tab, with nothing before it, a swipe back shows a cross and closes the tab, then goes to the tab you viewed last. Pages you clicked through in the tab go back as usual first. Only the swipe: a mouse's back button does nothing there, as before.",
               keys: ["tabs.swipeBackCloses"], words: ["swipe", "back", "close", "target blank", "new tab", "opener", "gesture", "link"]),
         .init(id: "home.grid", group: "newtabs", icon: "sun.max",
-              title: "Today on new tabs", detail: "Most-visited sites, pages to finish, to-dos, notes and your iPhone\u{2019}s tabs",
-              more: "Eight sites: the ones in your bookmark folder called Home first, then the sites you visit most, from this profile\u{2019}s history on this Mac. Click Edit sites to keep one with the pin or hide one with the ×. Continue reading lists long pages you left part of the way down and opens them where you were. To-dos show once Todo is allowed to use Reminders; your iPhone\u{2019}s tabs once Sync with iCloud is on. Nothing is fetched to draw it, and private tabs change nothing.",
+              title: "Today on new tabs", detail: "Most-visited sites, pages to finish, to-dos, notes and your other Macs\u{2019} tabs",
+              more: "Eight sites: the ones in your bookmark folder called Home first, then the sites you visit most, from this profile\u{2019}s history on this Mac. Click Edit sites to keep one with the pin or hide one with the ×. Continue reading lists long pages you left part of the way down and opens them where you were. To-dos show once Todo is allowed to use Reminders; your other Macs\u{2019} tabs once Sync with iCloud is on. Nothing is fetched to draw it, and private tabs change nothing.",
               keys: ["home.grid"], words: ["today", "home", "home page", "start page", "new tab", "speed dial", "favorites", "top sites", "most visited", "frequently visited", "continue reading", "blocked"]),
         .init(id: "home.tiles", group: "newtabs", icon: "square.grid.3x2",
               title: "Site tiles on a new tab", detail: "Small chips of your sites under the address field; add, edit and move them there",
@@ -846,13 +839,12 @@ enum SettingsIndex {
     /// all, on the page or in the find field (see Privacy.swift).
     private static func offered(_ item: SettingsItem) -> Bool {
         switch item.id {
+        // Retired in 1.4 for Sync with iCloud and Back Up: still there, to
+        // turn off, for a Mac that has it on.
+        case "sync": return !(Store.settings.string(forKey: Sync.folderKey) ?? "").isEmpty
         case "privacy.clickIDs": return ClickIDs.possible
         case "privacy.gpc": return PrivacySignal.possible
         case "privacy.httpsFirst": return HTTPSFirst.possible
-        // Moyur has no update feed of its own yet (Updater.check): no switch
-        // that would do nothing, except in a test run given a feed.
-        case "updates.version", "updates.auto", "updates.notice":
-            return Store.testing && ProcessInfo.processInfo.environment["MOYUR_FEED"] != nil
         default: return true
         }
     }
@@ -886,7 +878,6 @@ enum SettingsIndex {
         switch item.id {
         // Shown while on whatever the look, so it can always be turned off.
         case "pages.dusk": return prefs.look != .light || prefs.darkensPages
-        case "inspector.dark": return prefs.look != .dark
         case "sidebar.roomy", "sidebar.player", "sidebar.doorsUp", "sidebar.narrowIcons": return prefs.sidebar && !prefs.sideIcons
         case "sidebar.hides", "sidebar.slides", "layout.cards", "pins.list": return prefs.sidebar
         case "layout.cardsFullScreen": return prefs.sidebar && prefs.cards
@@ -896,7 +887,6 @@ enum SettingsIndex {
         case "agents.profile", "agents.light", "agents.allowance", "agents.uploads", "agents.tools", "agents.http": return prefs.agents
         // With spaces on they are in the space's Colour…, beside its colour.
         case "pins.folders": return prefs.sidebar && prefs.listsPins
-        case "sidebar.foldIcons": return prefs.sidebar && !prefs.sideHides
         case "passwords.fill.prove": return prefs.fillsPasswords
         case "toolbar.left", "tabs.compact": return !prefs.sidebar
         case "profiles.oneWindow": return Profiles.shared.several
@@ -919,10 +909,8 @@ enum SettingsIndex {
         switch item.id {
         case "swipe.history", "tabs.swipeBackCloses": return "Only with Swipes and edge reveal on, in Keyboard & Mouse"
         case "pages.dusk": return "Only while Moyur isn't set to Light"
-        case "inspector.dark": return "Only while Moyur isn't set to Dark"
         case "toolbar.left", "tabs.compact", "address.width": return "Only with the tabs across the top"
         case "sidebar.roomy", "sidebar.doorsUp", "sidebar.narrowIcons": return "Only with titles in the column"
-        case "sidebar.foldIcons": return "Only with the column down a side and not hidden until the edge"
         case "icloud.erase": return "Only while Sync with iCloud is on"
         case "tabs.clickRenames": return "Only with titles in the column or tabs across the top"
         case "profiles.oneWindow": return "Only with more than one profile"

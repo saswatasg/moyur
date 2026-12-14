@@ -222,6 +222,12 @@ struct Command: Identifiable {
         Command("file.closeWindow", "Close Window", .file, KeyCombo("w", shift: true)) { $0.closeWindow() },
         Command("file.import", "Bring Things Over…", .file, nil) { $0.bringingIn = "" },
         Command("file.exportSpaces", "Export Spaces…", .file, nil) { $0.exportSpaces() },
+        Command("file.markUpPDF", "Mark Up PDF…", .file, nil) { browser in
+            if let tab = browser.active { PDFMarkup.open(tab, in: browser) }
+        },
+        Command("file.addToDock", "Add to Dock…", .file, nil) { browser in
+            if let tab = browser.active { WebApps.add(tab, in: browser) }
+        },
         Command("file.share", "Share…", .file, nil) { $0.share() },
         Command("file.savePage", "Save Page As…", .file, nil) { $0.savePage() },
         Command("file.exportPDF", "Export as PDF…", .file, nil) { $0.exportPDF() },
@@ -268,6 +274,9 @@ struct Command: Identifiable {
         // No key until you give one: Arc's ⇧⌘2 is a shifted digit, which
         // the menus read as a different character on many keyboards.
         Command("view.capture", "Capture…", .view, nil) { $0.toggleSnap() },
+        Command("view.devices", "Device Preview\u{2026}", .view, nil) { DevicePreview.shared.show(from: $0) },
+        Command("view.captureWhole", "Capture Whole Page", .view, nil) { $0.captureWholePage() },
+        Command("view.record", "Record Page", .view, nil) { PageRecorder.shared.toggle(in: $0) },
         Command("view.hide", "Hide Elements…", .view, KeyCombo("h", shift: true)) { $0.toggleHiding() },
         Command("view.hidden", "Hidden on This Site…", .view, KeyCombo("u", shift: true)) { $0.reviewing.toggle() },
         Command("view.style", "Edit Site Style…", .view, nil) { $0.editSiteStyle() },
@@ -343,6 +352,8 @@ struct Command: Identifiable {
         Command("tabs.closeOthers", "Close Other Tabs", .tabs, nil) { browser in
             if let tab = browser.active { browser.closeOthers(but: tab) }
         },
+        Command("tabs.closeDuplicates", "Close Duplicate Tabs", .tabs, nil) { $0.closeDuplicateTabs() },
+        Command("tabs.tidy", "Tidy Tabs into Groups", .tabs, nil) { $0.tidyTabs() },
         Command("tabs.mute", "Stop Sound in Tab", .tabs, KeyCombo("m", shift: true)) { $0.pauseMedia() },
 
         Command("bookmarks.add", "Add This Page", .bookmarks, KeyCombo("b", shift: true)) { $0.bookmarkCurrent() },

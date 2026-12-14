@@ -110,7 +110,7 @@ extension SettingsIndex {
         "browser": "Your browser", "devices": "Sync", "theme": "Light and dark", "tablook": "Tabs",
         "themes": "New tab", "closing": "Closing", "tabbar": "Tab bar", "tabwindows": "Windows",
         "spaces": "Spaces", "opening": "Opening", "mouse": "Mouse and trackpad",
-        "anywhere": "From any app", "permissions": "Permissions", "moyurtools": "Tools", "dial": "Lean to loaded",
+        "anywhere": "From any app", "permissions": "Permissions", "moyurtools": "Tools", "dial": "How much shows",
         "updates": "Feedback & news",
     ]
 
@@ -121,8 +121,10 @@ extension SettingsIndex {
             .filter { $0.id != "theme" }
             .filter { $0.id == "moyurtheme" || !items(in: $0.id).isEmpty }
             .map { SettingsTab(id: $0.id, title: tabTitle[$0.id] ?? $0.title, icon: $0.icon) }
-        if page == .keyboard { list.append(SettingsTab(id: "shortcuts", title: "Shortcuts", icon: "command")) }
-        if page == .privacy { list.append(SettingsTab(id: "proxy", title: "VPN and proxy", icon: "lock.shield")) }
+        if page == .keyboard {
+            list.append(SettingsTab(id: "shortcuts", title: "Shortcuts", icon: "command"))
+            list.append(SettingsTab(id: "proxy", title: "VPN and proxy", icon: "lock.shield"))
+        }
         return list
     }
 
@@ -135,10 +137,10 @@ extension SettingsIndex {
         (.general, ["language", "browser", "search", "typing", "devices", "downloads", "updates"]),
         (.look, ["moyurtheme", "window", "tablook", "themes", "motion"]),
         (.tabs, ["newtabs", "closing", "memory", "tabbar", "tabwindows", "links", "spaces", "pins", "opening"]),
-        (.privacy, ["blocking", "proxy", "permissions", "clear", "passwords", "apple", "forms"]),
+        (.privacy, ["blocking", "permissions", "clear", "passwords", "apple", "forms"]),
         (.tools, ["dial", "moyurtools", "focus", "ai", "reading", "video", "pages", "extensions"]),
         (.agents, ["agentsin", "agentwork", "agentdoor"]),
-        (.advanced, ["mouse", "anywhere", "shortcuts", "developer"]),
+        (.advanced, ["mouse", "anywhere", "shortcuts", "proxy", "developer"]),
     ]
 
     /// The page a group is on. Light and dark is drawn with the theme.
@@ -212,7 +214,7 @@ extension SettingsIndex {
               keys: [ThemeStore.customKey],
               words: ["custom theme", "create theme", "theme maker", "share theme", "import theme", "moyurtheme", "export theme"]),
         .init(id: "moyur.dial", group: "dial", icon: "dial.medium",
-              title: "Lean to loaded", detail: "From the page alone to every tool with its name, in one turn",
+              title: "How much Moyur shows", detail: "From the page alone to every tool and the bookmarks bar, in one turn",
               more: "Each stop sets which tools show beside the tabs, the bookmarks bar, and whether the tabs are folded away. Change any of those after, and the rest stays as the stop left it.",
               keys: [DockStore.stopKey], words: ["dial", "preset", "minimal", "lean", "bloat", "loaded", "everything", "calm", "power", "simple"],
               kind: .wide),
@@ -224,6 +226,10 @@ extension SettingsIndex {
                       "downloads button", "bookmarks button", "extensions button", "puzzle", "profile", "buttons under the column", "foot",
                       "dock", "toolbar"],
               kind: .wide),
+        .init(id: "moyur.tools.menu", group: "moyurtools", icon: "square.grid.2x2",
+              title: "Tools in one menu", detail: "One Tools button beside the tabs for History, Notes, Focus and the rest",
+              more: "Off, each tool you picked has a button of its own. Bookmarks and Downloads keep theirs either way.",
+              keys: [DockStore.menuKey], words: ["tools menu", "toolbar", "clutter", "buttons", "fewer buttons", "more"]),
         .init(id: "moyur.note.readAloud", group: "moyurtools", icon: "waveform",
               title: "Read aloud", detail: "A tool: the Mac's own voices read the page, in its own language",
               words: ["speak", "voice", "tts", "text to speech", "listen"], kind: .note, findOnly: true),
@@ -280,6 +286,8 @@ struct MoyurSettingControl: View {
             DialStops(browser: browser)
         case "moyur.tools":
             ToolChips(prefs: browser.prefs)
+        case "moyur.tools.menu":
+            Switch(on: Binding(get: { store.inMenu }, set: { store.collect($0) }))
         case "moyur.focus":
             if let ends = store.focusEnds {
                 HStack(spacing: 8) {

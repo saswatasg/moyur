@@ -25,9 +25,12 @@ The disk images are also attached to each [release](https://github.com/saswatasg
 
 - **Calm by design.** One dial from Just the Page to Everything. Every action has a button, nothing shows twice, and Settings is seven plain pages.
 - **Every day.** Today on each new tab, Todo in Apple Reminders, Notes beside the page, downloads that pick up again, focus sessions and Read Aloud.
+- **Tabs that stay tidy.** Tab groups you can fold, save and reopen, tidy by site or make by dropping one tab on another with ⌥; duplicate tabs closed in one go; any site as an app in your Dock.
+- **For building sites.** Device Preview shows a page on up to four phones, tablets and displays at once, each shaped like the device, mirrored or on its own, with the Web Inspector on every one.
+- **Pages to keep.** A whole long page as one picture, the page recorded as a video with its sound, and PDFs highlighted and noted, all on your Mac.
 - **Private by default.** Ads and trackers blocked, cookie banners answered “only necessary”, your own WireGuard VPN, and Touch ID to lock Moyur's windows. No account, and nothing measured.
 - **Yours.** 33 languages, twelve of them Indian, and 20 themes, starting with Mor pankh, plus your own.
-- **Comes with you.** Sync with your own iCloud (tabs, pins, bookmarks, notes, themes, settings and recent history), or one backup file, with a password if you like, for a new Mac.
+- **Comes with you.** Sync with your own iCloud (tabs, pins, bookmarks, notes, saved tab groups, themes, settings and recent history) and send a tab to your other Mac, or one backup file, with a password if you like, for a new Mac.
 - **For coding agents.** Claude Code, Codex, Claude and Cursor connect in a click and browse in tabs and sign-ins of their own. A press that could buy, send, post, delete or sign in waits for your Allow. [How to connect one](https://moyur.saswatasg.com/agents).
 
 ## Build it yourself

@@ -1717,6 +1717,7 @@ struct SideBar: View {
             .modifier(Carried(index: index, steps: looseSteps, vertical: true,
                               space: "rows", onDropTab: { source, point in drop(source, at: point) },
                               groupDestination: { source, point in destination(source, at: point) },
+                              stackTarget: { source, point in stackTarget(source, at: point) },
                               outside: { browser.dragOut(tab) }, browser: browser, tab: tab,
                               cross: { cross(tab, $0, from: .rows) },
                               land: { land(tab, $0) }, faded: crossing?.tab == tab.id, place: place) {
@@ -1740,6 +1741,16 @@ struct SideBar: View {
         } else if let out = leaving(tab, at: point) {
             browser.move(tab, outOfGroupBefore: out.before)
         }
+    }
+
+    /// The tab a carried one is let go on with ⌥ held (Carried.stackTarget).
+    private func stackTarget(_ tab: Tab, at point: CGPoint) -> Tab? {
+        guard prefs.usesTabGroups, tab.pin == nil else { return nil }
+        let drawn = dropFrames()
+        let members = drawn.groups.values.compactMap { frame in frame.tab.map { ($0, frame.rect) } }
+        let rects = drawn.loose.map { ($0.key, $0.value) } + members
+        guard let hit = rects.first(where: { $0.0 != tab.id && $0.1.contains(point) })?.0 else { return nil }
+        return browser.tabs.first { $0.id == hit && $0.pin == nil }
     }
 
     private func leaving(_ tab: Tab, at point: CGPoint) -> LooseDrop? {
@@ -1782,6 +1793,7 @@ struct SideBar: View {
                     .modifier(Carried(index: index, steps: memberSteps, vertical: true,
                                       space: "rows", onDropTab: { source, point in drop(source, at: point) },
                                       groupDestination: { source, point in destination(source, at: point) },
+                                      stackTarget: { source, point in stackTarget(source, at: point) },
                                       outside: { browser.dragOut(tab) }, browser: browser, tab: tab,
                                       cross: { cross(tab, $0, from: .rows) },
                                       land: { land(tab, $0) }, faded: crossing?.tab == tab.id,

@@ -15,7 +15,7 @@ let package = Package(
         .library(name: "DevToolsFull", type: .dynamic, targets: ["DevToolsFull"]),
     ],
     targets: [
-        // What Search and a developer tools package say to each other.
+        // What Moyur and a developer tools package say to each other.
         .target(
             name: "MoyurPluginAPI",
             path: "Sources/MoyurPluginAPI",

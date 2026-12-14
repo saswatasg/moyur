@@ -376,7 +376,7 @@ final class Launcher: NSObject, ObservableObject, NSWindowDelegate {
 
     /// Return: the tab that has it, a command from the list, or what was
     /// typed opened in a new tab of the window in front — one brought back
-    /// if none is open — and Search in front of the app the field was
+    /// if none is open — and Moyur in front of the app the field was
     /// raised over. The same order as Browser.submit.
     func submit(address: URL? = nil) {
         guard up, let target = target ?? Browsers.front else { return }
@@ -454,7 +454,7 @@ final class Launcher: NSObject, ObservableObject, NSWindowDelegate {
     }
 }
 
-/// Takes the keys without bringing Search in front of the app it is over:
+/// Takes the keys without bringing Moyur in front of the app it is over:
 /// the field's, and the one that asks which space a link from another app
 /// opens in (LinkChooserPanel.swift). Borderless windows refuse to become
 /// key by default.

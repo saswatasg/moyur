@@ -194,6 +194,12 @@ final class Links: NSObject, NSApplicationDelegate {
         // A test run takes nothing from outside it: an address from another
         // app would bring a window forward. The bench hands links in itself.
         guard !Store.testing else { return }
+        // A web app's launcher (WebApps.swift): its site in its own window.
+        if let text = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue,
+           let url = URL(string: text), url.scheme?.lowercased() == WebApps.scheme {
+            MainActor.assumeIsolated { WebApps.open(url) }
+            return
+        }
         guard let text = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue,
               let url = URL(string: text), Links.takes(url)
         else { return }
@@ -255,6 +261,9 @@ final class Links: NSObject, NSApplicationDelegate {
     /// build.sh), which this used to drop without a word.
     func application(_ application: NSApplication, open urls: [URL]) {
         guard !Store.testing else { return }
+        for url in urls where url.scheme?.lowercased() == WebApps.scheme {
+            MainActor.assumeIsolated { WebApps.open(url) }
+        }
         for url in urls where url.isFileURL || Links.takes(url) {
             Links.take(url)
         }

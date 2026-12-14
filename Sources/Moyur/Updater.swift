@@ -179,9 +179,9 @@ final class Updater: ObservableObject {
     /// names, or nil when this is the latest; what becomes of it after that
     /// is said through the line handed to `checkIfDue`.
     func check(then done: @escaping (Release?) -> Void) {
-        // Moyur has no update feed of its own yet. Until it does, nothing
-        // is fetched, except by a test run pointed at a feed (MOYUR_FEED).
-        guard Updater.overridden else { done(nil); return }
+        // A test run reads only a feed it was pointed at (MOYUR_FEED): a
+        // hidden probe never swaps the real Moyur's bundle.
+        guard !Store.testing || Updater.overridden else { done(nil); return }
         guard !checking else { return }
         checking = true
         Task { [weak self] in

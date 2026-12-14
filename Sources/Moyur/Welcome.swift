@@ -5,9 +5,8 @@ import SwiftUI
 /// own (MoyurMusic). Hello and the language; how much to see (the dial);
 /// the layout; the look (themes, light or dark); what Moyur can do; what to
 /// bring over from another browser; and the last touches — iCloud, Handoff
-/// and the default browser. An eighth, until an email has been given once,
-/// offers news by email (OptIn.swift). Nothing is asked twice, and every
-/// step can be skipped.
+/// and the default browser. Nothing is asked twice, and every step can be
+/// skipped.
 ///
 /// The first page also holds Sync with iCloud and Handoff, on for a new
 /// install (SyncDefault.swift): there, before Skip or Continue, so nobody
@@ -46,22 +45,17 @@ struct WelcomePanel: View {
 
     private var importsPasswords: Bool { (source ?? ImportSource.installed().first)?.importsPasswords ?? false }
 
-    /// Read once: the email page stays to the end once it is there, for
-    /// its thanks.
-    @State private var offersEmail = OptIn.offered()
-    /// For pictures: the page to open at, and the email page's state.
+    /// For pictures: the page to open at.
     var startPage = 0
     /// Set by a test run (Bench `ui welcomepage N`): the page the welcome opens at.
     @MainActor static var benchPage = 0
-    var optInStart: OptInForm.Phase = .idle
-    var optInEmail = ""
     @State private var began = false
 
     /// Moyur: the page alone, the column folded away behind its button,
     /// as the welcome is left.
     @State private var bare = false
 
-    private var pages: Int { offersEmail ? 8 : 7 }
+    private var pages: Int { 7 }
     @ObservedObject private var music = WelcomeMusic.shared
 
     var body: some View {
@@ -78,8 +72,7 @@ struct WelcomePanel: View {
                     case 3: look
                     case 4: tour
                     case 5: bring
-                    case 6: lastTouches
-                    default: early
+                    default: lastTouches
                     }
                 }
                 .frame(maxWidth: 520)
@@ -245,7 +238,7 @@ struct WelcomePanel: View {
     private var devices: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 14) {
-                Choice("Sync with iCloud", "Open tabs, pins, spaces, bookmarks and a few settings, on your iPhone and other Macs. End-to-end encrypted, in your own iCloud.", on: $syncs, plain: true)
+                Choice("Sync with iCloud", "Open tabs, pins, spaces, bookmarks and a few settings, on your other Macs. End-to-end encrypted, in your own iCloud.", on: $syncs, plain: true)
                 Rule(inset: 0)
                 Choice("Handoff", "The page in front shows up on your iPhone and iPad.", on: $handsOff, plain: true)
             }
@@ -383,15 +376,6 @@ struct WelcomePanel: View {
                     .foregroundStyle(Palette.muted)
                 Segmented(options: Glyph.allCases.map { ($0, $0.title) }, selection: $prefs.glyph)
             }
-        }
-    }
-
-    /// Light, and skippable like every page: Start browsing goes on
-    /// without it (OptIn.swift).
-    private var early: some View {
-        OptInWelcomePage(start: optInStart, startEmail: optInEmail) { url in
-            finish()
-            _ = browser.open(url, foreground: true)
         }
     }
 

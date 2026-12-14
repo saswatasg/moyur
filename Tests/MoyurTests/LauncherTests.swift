@@ -83,7 +83,7 @@ final class LauncherTests: XCTestCase {
 
     func testKeyStandsAsideOnlyWithAWindowOfSearchInFront() {
         XCTAssertTrue(Launcher.standsAside(active: true, windowShowing: true))
-        // Search in front with every window closed or in the Dock.
+        // Moyur in front with every window closed or in the Dock.
         XCTAssertFalse(Launcher.standsAside(active: true, windowShowing: false))
         // Another app in front of Moyur's windows.
         XCTAssertFalse(Launcher.standsAside(active: false, windowShowing: true))

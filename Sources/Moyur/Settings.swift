@@ -783,17 +783,33 @@ struct SettingsPanel: View {
                 (look, look == .system ? "Auto" : look.title, AnyView(LookPicture(look: look)))
             }, selection: $prefs.look)
         case "pages.dusk": Switch(on: $prefs.darkensPages)
-        case "inspector.chrome": Switch(on: $prefs.inspectorChrome)
-        case "inspector.dark": Switch(on: $prefs.inspectorDark)
+        case "inspector.chrome":
+            Picker("Web Inspector", selection: Binding(
+                get: { InspectorLook(chrome: prefs.inspectorChrome, dark: prefs.inspectorDark) },
+                set: { prefs.inspectorChrome = $0.chrome; prefs.inspectorDark = $0.dark }
+            )) {
+                ForEach(InspectorLook.allCases) { Text($0.title).tag($0) }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
         case "tabs.layout":
             Pictures(options: TabsLayout.allCases.map { ($0, $0.title, AnyView(LayoutPicture(layout: $0))) },
                      selection: Binding(
                         get: { prefs.tabsLayout },
                         set: { layout in withAnimation(Motion.glide) { prefs.tabsLayout = layout } }
                      ))
-        case "sidebar.hides": Switch(on: $prefs.sideHides)
+        case "sidebar.hides":
+            Picker("Putting the column away", selection: Binding(
+                get: { ColumnAway(prefs) },
+                set: { $0.apply(to: prefs) }
+            )) {
+                ForEach(ColumnAway.allCases) { Text($0.title).tag($0) }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
         case "sidebar.slides": Switch(on: $prefs.slidesColumn)
-        case "sidebar.foldIcons": Switch(on: $prefs.foldsToIcons)
         case "layout.cards":
             Pictures(options: [(true, "As a card", AnyView(CardPicture(card: true))),
                                (false, "Edge to edge", AnyView(CardPicture(card: false)))],
@@ -1087,8 +1103,6 @@ struct SettingsPanel: View {
         case "about.notes": Pill("What's New…") { browser.lead(to: InternalPage(.notes)) }
         case "developer.local": Switch(on: $prefs.developerLocal)
         case "bench": Switch(on: $prefs.bench)
-        case "news.updates": OptInSettingsField(betaOnly: false) { _ = browser.open($0, foreground: true) }
-        case "news.iphone": OptInSettingsField(betaOnly: true) { _ = browser.open($0, foreground: true) }
         default: EmptyView()
         }
     }
@@ -2101,5 +2115,45 @@ struct MoreOptions: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .accessibilityLabel(open ? "Fewer options" : "\(count) more options")
+    }
+}
+
+/// Settings › Look › Window › Putting the column away: the two switches it
+/// once was, as one choice (they never both counted).
+enum ColumnAway: String, CaseIterable, Identifiable {
+    case hide, icons, edge
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .hide: "⌘S hides it"
+        case .icons: "⌘S leaves icons"
+        case .edge: "Hidden until the edge"
+        }
+    }
+    @MainActor init(_ prefs: Preferences) {
+        self = prefs.sideHides ? .edge : (prefs.foldsToIcons ? .icons : .hide)
+    }
+    @MainActor func apply(to prefs: Preferences) {
+        prefs.sideHides = self == .edge
+        prefs.foldsToIcons = self == .icons
+    }
+}
+
+/// Settings › Look › Light and dark › Web Inspector: its two switches as one.
+enum InspectorLook: String, CaseIterable, Identifiable {
+    case plain, dark, chrome, chromeDark
+    var id: String { rawValue }
+    init(chrome: Bool, dark: Bool) {
+        self = chrome ? (dark ? .chromeDark : .chrome) : (dark ? .dark : .plain)
+    }
+    var chrome: Bool { self == .chrome || self == .chromeDark }
+    var dark: Bool { self == .dark || self == .chromeDark }
+    var title: String {
+        switch self {
+        case .plain: "As it comes"
+        case .dark: "Always dark"
+        case .chrome: "Chrome's colors"
+        case .chromeDark: "Chrome's colors, always dark"
+        }
     }
 }

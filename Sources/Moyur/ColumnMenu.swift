@@ -36,6 +36,10 @@ enum ColumnMenu {
             add("Paste and Go") { [weak browser] in browser?.open(url, foreground: true) }
         }
         menu.addItem(.separator())
+        // Moyur 1.4: the loose tabs into groups by site, and pages open twice.
+        add("Tidy Tabs into Groups") { [weak browser] in browser?.tidyTabs() }
+        add("Close Duplicate Tabs") { [weak browser] in browser?.closeDuplicateTabs() }
+        menu.addItem(.separator())
         add("Hide Sidebar") { [weak browser] in browser?.toggleFold() }
         add("Sidebar Settings…") { [weak browser] in
             browser?.settingsPage = .tabs

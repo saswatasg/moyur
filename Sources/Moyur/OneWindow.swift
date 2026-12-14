@@ -76,7 +76,7 @@ enum OneWindow {
     /// where it was last left, and each switch threw you from one desktop to
     /// the other until every profile's window had been dragged to the same
     /// one. Only for the order-in: afterwards the window keeps its desktop
-    /// as any other, and clicking Search in the Dock goes to it. `old` not
+    /// as any other, and clicking Moyur in the Dock goes to it. `old` not
     /// on the desktop you're on (switched by a script while you are
     /// elsewhere), nothing is moved.
     static func onActiveSpace(_ window: NSWindow, after old: NSWindow?, show: () -> Void) {

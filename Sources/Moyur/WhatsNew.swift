@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.4.0"),
         Release(version: "1.3.0"),
         Release(version: "1.2.0"),
         Release(version: "1.1.0"),
@@ -280,6 +281,28 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.4.0", date: "14 December 2026",
+            headline: "Device Preview, tab groups you can save and tidy, web apps in the Dock, and pages you can record.",
+            new: [
+                "Device Preview\u{2026}, in the View menu: the tab on up to four devices at once (iPhones, iPads, Pixels, Galaxies, widths such as 375 and 390, displays up to 4K, or a device you shape yourself), each in a window of its own drawn like the device. Mirror copies your clicks and typing to every device, Follow keeps pages and scrolling together, Independent leaves each on its own. Every device has the Web Inspector and Inspect an Element.",
+                "Save and Close Group, from a group\u{2019}s menu: the tabs close and the group waits in Tabs \u{203A} Saved Groups, on your other Macs too with Sync with iCloud on.",
+                "Tidy Tabs into Groups puts loose tabs from the same site into a group named for it, and Close Duplicate Tabs closes pages open twice. Both are in the Tabs menu and the column\u{2019}s right-click menu; \u{21E7}\u{2318}T brings closed ones back.",
+                "Hold \u{2325} while dropping a tab on another to put the two in a group.",
+                "Add to Dock\u{2026}, in the File menu and a tab\u{2019}s menu: a site as an app of its own in Applications \u{203A} Moyur Apps, opening in its own window and signed in as it is in Moyur.",
+                "Mark Up PDF\u{2026}: highlight, underline, strike out and add notes to a PDF, then save a copy, or open it in Preview to sign.",
+                "Send Tab To, for your other Macs with Sync with iCloud on: the page opens there behind the tab you\u{2019}re on.",
+                "Capture Whole Page takes all of a long page in one click, and Record Page saves the page as a video with its sound to Downloads. Both stay on this Mac.",
+            ],
+            better: [
+                "A folded tab group shows its chevron and how many tabs it holds, even while its tab is in front.",
+                "The tools sit in one menu in the top bar by default (Settings \u{203A} Moyur \u{203A} Tools in one menu).",
+                "Fewer settings: putting the column away and the Web Inspector\u{2019}s look are one choice each, VPN and proxy moved to Advanced, and the welcome music is off until you turn it on.",
+            ],
+            fixed: [
+                "Updates check again: a hidden test copy could keep a real install from updating.",
+            ]
+        ),
         Notes(
             version: "1.3.0", date: "13 December 2026",
             headline: "A new Mac gets back what you had in Moyur: through iCloud, or from a backup file.",
@@ -475,11 +498,6 @@ struct WhatsNewCard: View {
     let notes: () -> Void
     /// A link from the card (the privacy page), opened in a tab.
     var open: (URL) -> Void = { NSWorkspace.shared.open($0) }
-    /// For pictures: the email block's state, and whether it is offered
-    /// whatever this Mac remembers.
-    var optInStart: OptInForm.Phase = .idle
-    var optInEmail = ""
-    var optInForced: Bool? = nil
 
     /// The leading and earlier switches, read once as the card opens
     /// (WhatsNew.rows): one turned on here stays in the list rather than
@@ -487,14 +505,6 @@ struct WhatsNewCard: View {
     @State private var listed: (leading: [WhatsNew.Toggle], own: [WhatsNew.Toggle], earlier: [WhatsNew.Toggle])?
     /// Sync with iCloud's switch is its own, not a preference's.
     @ObservedObject private var icloud = ICloudSync.shared
-    /// The email block (OptIn.swift), read once as the card opens: offered
-    /// until an email has been given, and kept after one is, for its thanks.
-    @State private var offering: Bool?
-    @ObservedObject private var reach = OptIn.Reach.shared
-
-    /// Pinned under the list, outside its scroll, so it is always in sight;
-    /// left off while the Mac is offline, where a press could only fail.
-    private var showsOptIn: Bool { (optInForced ?? offering ?? OptIn.offered()) && (optInForced != nil || reach.online) }
 
     var body: some View {
         Plate("New in Moyur \(release.version)", width: 460, close: close) {
@@ -530,11 +540,8 @@ struct WhatsNewCard: View {
                         }
                     }
                 }
-                .frame(maxHeight: showsOptIn ? 360 : 470)
+                .frame(maxHeight: 470)
                 .fixedSize(horizontal: false, vertical: true)
-                if showsOptIn {
-                    OptInBlock(source: .whatsNew, open: open, start: optInStart, startEmail: optInEmail)
-                }
             }
         } foot: {
             HStack {
@@ -549,7 +556,6 @@ struct WhatsNewCard: View {
             }
         }
         .onAppear {
-            if offering == nil { offering = OptIn.offered() }
             if listed == nil { listed = WhatsNew.rows(for: release, prefs: prefs) }
         }
     }

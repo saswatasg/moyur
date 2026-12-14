@@ -1,9 +1,8 @@
 import SwiftUI
 import AppKit
 
-// Lifted from Office Inspiration, with the ground turned white: there the work
-// floats on an off-white canvas, here the page *is* the ground and everything
-// the browser draws has to get out of its way.
+// The page *is* the ground, and everything the browser draws has to get out
+// of its way.
 //
 // Every colour is a pair — one for a light window, one for a dark — and
 // resolves itself against whatever appearance the window has. The window

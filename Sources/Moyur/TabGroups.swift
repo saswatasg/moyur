@@ -123,7 +123,9 @@ struct GroupHeading: View {
     /// Measured once a name: the row asks for every heading's on every redraw.
     private static var measured: [String: CGFloat] = [:]
     private static let font = NSFont.systemFont(ofSize: 12.5, weight: .medium)
-    static func width(for name: String, numbered: Bool = false) -> CGFloat {
+    /// A folded group's count of tabs, in a little capsule after the name.
+    static let countWidth: CGFloat = 24
+    static func width(for name: String, numbered: Bool = false, folded: Bool = false) -> CGFloat {
         let text: CGFloat
         if let known = measured[name] {
             text = known
@@ -132,7 +134,7 @@ struct GroupHeading: View {
             if measured.count > 500 { measured.removeAll() }
             measured[name] = text
         }
-        return text + 20 + (numbered ? 23 : 0) - testShortfall
+        return text + 20 + (numbered ? 23 : 0) + (folded ? countWidth : 0) - testShortfall
     }
 
     var body: some View {
@@ -193,7 +195,9 @@ struct GroupHeading: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
+            if !editing, group.collapsed, horizontal { count }
             if !horizontal { Spacer(minLength: 0) }
+            if !editing, group.collapsed, !horizontal { count }
             if !editing, group.collapsed {
                 if let number = shortcutNumbers[group.id] {
                     TabShortcutNumber(number: number)
@@ -201,11 +205,13 @@ struct GroupHeading: View {
                     Color.clear.frame(width: 15, height: 15)
                 }
             }
+            // Always there, so a group plainly folds: fainter until the
+            // pointer comes, pointing sideways while folded.
             if !editing && !horizontal {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9, weight: .medium))
                     .rotationEffect(.degrees(group.collapsed ? -90 : 0))
-                    .opacity(hovering ? 1 : 0)
+                    .opacity(hovering || group.collapsed ? 1 : 0.45)
             }
         }
         .foregroundStyle(titleColour(hovering: false))
@@ -232,6 +238,19 @@ struct GroupHeading: View {
                 DispatchQueue.main.async { focused = true }
             }
         }
+    }
+
+    /// How many tabs a folded group holds, so folding one visibly changes it
+    /// even while the tab in front, one of its own, stays in sight.
+    private var count: some View {
+        let tabs = browser.tabs.filter { $0.groupID == group.id }.count
+        return Text(verbatim: "\(tabs)")
+            .font(.system(size: 10, weight: .semibold).monospacedDigit())
+            .foregroundStyle(Palette.muted)
+            .frame(minWidth: 18, minHeight: 15)
+            .padding(.horizontal, 1)
+            .background(Capsule().fill(greys.tile))
+            .accessibilityLabel(tabs == 1 ? "1 tab, folded" : "\(tabs) tabs, folded")
     }
 
     private func commit() {
@@ -299,6 +318,7 @@ private struct GroupHeadingShared: ViewModifier {
                 }
                 Divider()
                 Button("Ungroup Tabs") { browser.removeTabGroup(group.id) }
+                Button("Save and Close Group") { browser.saveAndCloseTabGroup(group.id) }
                 Button("Close Group") { browser.closeTabGroup(group.id) }
             }
             .popover(isPresented: $choosingColour,

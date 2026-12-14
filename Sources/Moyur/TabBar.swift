@@ -486,6 +486,7 @@ struct TabBar: View {
             .modifier(Carried(index: index, steps: steps, vertical: false,
                               space: "strip", onDropTab: { source, point in drop(source, at: point) },
                               groupDestination: { source, point in destination(source, at: point) },
+                              stackTarget: { source, point in stackTarget(source, at: point) },
                               loose: group == nil && browser.prefs.usesTabGroups && tab.pin == nil ? looseFrames : nil,
                               outside: { browser.dragOut(tab) }, browser: browser, tab: tab,
                               holding: { carrying = $0 }) {
@@ -568,6 +569,15 @@ struct TabBar: View {
         } else if let out = leaving(tab, at: point) {
             browser.move(tab, outOfGroupBefore: out.before)
         }
+    }
+
+    /// The tab a carried one is let go on with ⌥ held (Carried.stackTarget).
+    private func stackTarget(_ tab: Tab, at point: CGPoint) -> Tab? {
+        guard browser.prefs.usesTabGroups, tab.pin == nil else { return nil }
+        let members = groupFrames.values.compactMap { frame in frame.tab.map { ($0, frame.rect) } }
+        let rects = looseFrames.rects.map { ($0.key, $0.value) } + members
+        guard let hit = rects.first(where: { $0.0 != tab.id && $0.1.contains(point) })?.0 else { return nil }
+        return browser.tabs.first { $0.id == hit && $0.pin == nil }
     }
 
     private func leaving(_ tab: Tab, at point: CGPoint) -> LooseDrop? {
@@ -661,7 +671,7 @@ struct TabBar: View {
         let extra = pairWidthExtra(in: looseTabs, base: each, splits: browser.splits)
         let headers = browser.prefs.usesTabGroups ? CGFloat(browser.tabGroups.count) : 0
         let headingWidth = browser.prefs.usesTabGroups
-            ? browser.tabGroups.reduce(CGFloat.zero) { $0 + GroupHeading.width(for: $1.name, numbered: browser.prefs.showsTabShortcuts && $1.collapsed) } : 0
+            ? browser.tabGroups.reduce(CGFloat.zero) { $0 + GroupHeading.width(for: $1.name, numbered: browser.prefs.showsTabShortcuts && $1.collapsed, folded: $1.collapsed) } : 0
         let shown = Int(pinned + loose + headers)
         var total = pinned * Metrics.pinWidth + loose * each + extra
             + headingWidth + CGFloat(max(0, shown - 1)) * Metrics.tabGap
@@ -707,7 +717,7 @@ struct TabBar: View {
             guard count > 0 else { return Metrics.tabWidth }
             let extra = pairWidthExtra(in: items, base: Metrics.tabMinWidth, splits: browser.splits)
             let spent = CGFloat(pins) * Metrics.pinWidth + extra
-                + browser.tabGroups.reduce(CGFloat.zero) { $0 + GroupHeading.width(for: $1.name, numbered: browser.prefs.showsTabShortcuts && $1.collapsed) }
+                + browser.tabGroups.reduce(CGFloat.zero) { $0 + GroupHeading.width(for: $1.name, numbered: browser.prefs.showsTabShortcuts && $1.collapsed, folded: $1.collapsed) }
                 + CGFloat(max(0, pins + count + browser.tabGroups.count - 1)) * Metrics.tabGap
                 + (pinLine ? PinLine.space : 0) + bandAir
                 // What the headings really took past their measure (see
@@ -1337,6 +1347,11 @@ struct Carried: ViewModifier {
     /// A paired item can be picked up from either half; report that source.
     var onDropTab: ((Tab, CGPoint) -> Void)? = nil
     var groupDestination: ((Tab, CGPoint) -> GroupDropTarget?)? = nil
+    /// Moyur 1.4, as Vivaldi stacks tabs: let go with ⌥ held over another
+    /// tab, the two become a group (or the carried one joins the other's).
+    /// The tab under the point, or nil. While ⌥ is held a loose tab holds
+    /// its place rather than moving along the row.
+    var stackTarget: ((Tab, CGPoint) -> Tab?)? = nil
     /// Given to a tab in no group: where it is drawn is kept there, for a
     /// tab carried out of a group to land beside it (#1009).
     var loose: LooseFrames? = nil
@@ -1430,6 +1445,7 @@ struct Carried: ViewModifier {
                         // than moving along the row as it goes.
                         if let browser, let tab, browser.prefs.usesTabGroups, tab.pin == nil,
                            browser.group(of: tab) != nil || groupDestination?(tab, value.location) != nil { return }
+                        if stackTarget != nil, NSEvent.modifierFlags.contains(.option) { return }
                         let target = Carried.slot(at: start + travel, carrying: index, in: steps)
                         if target != index {
                             reordered = true
@@ -1442,6 +1458,18 @@ struct Carried: ViewModifier {
                         // Already put down (see callOff): a press that
                         // came after can't be where it was let go.
                         guard CarryGuard.close(ticket) else { return }
+                        if let browser, let tab, tab.pin == nil, NSEvent.modifierFlags.contains(.option),
+                           let onto = stackTarget?(tab, value.location) {
+                            if browser.prefs.splitView { _ = TabDrag.shared.finish(browser: browser, tab: tab) }
+                            if reordered { move(from) }
+                            withAnimation(Motion.settle) {
+                                browser.stack(tab, onto: onto)
+                                held = false
+                                travel = 0
+                                reordered = false
+                            }
+                            return
+                        }
                         if let browser, let tab, browser.prefs.splitView {
                             let finished = TabDrag.shared.finish(browser: browser, tab: tab)
                             let source = finished.source
@@ -2161,6 +2189,11 @@ struct TabMenu: View {
         if browser.offersTile(tab) {
             Button("Add to New Tabs") { browser.addTile(from: tab) }
         }
+        // The site as an app of its own (WebApps.swift).
+        Button("Add to Dock…") { WebApps.add(tab, in: browser) }
+            .disabled(!tab.isWeb || tab.shy)
+        // To another Mac through iCloud (SendTab.swift): only with iCloud on.
+        SendTabMenu(browser: browser, tab: tab)
         // The card a click on the tab you are on shows under its address.
         Button("Site Information…") { browser.showSiteInformation(tab) }
             .disabled(!Browser.offersSiteInformation(tab))

@@ -22,8 +22,6 @@ struct MoyurApp: App {
     @ObservedObject private var profiles = Profiles.shared
     /// Only for History's tabs on your other devices (Sync with iCloud).
     @ObservedObject private var icloud = ICloudSync.shared
-    /// Only for Help › Moyur for iPhone…, for now (IPhoneAsk.swift).
-    @ObservedObject private var iphoneAsk = IPhoneAskWatch.shared
     /// Links from other apps, and the Dock icon.
     @NSApplicationDelegateAdaptor(Links.self) private var links
 
@@ -144,15 +142,24 @@ struct MoyurApp: App {
                 Button("Share…") { browser.share() }
                     .shortcut("file.share")
                     .disabled(!(browser.active?.isWeb ?? false))
+                if let tab = browser.active { SendTabMenu(browser: browser, tab: tab) }
                 Button("Save Page As…") { browser.savePage() }
                     .shortcut("file.savePage")
                     .disabled(!(browser.active?.isWeb ?? false))
                 Button("Export as PDF…") { browser.exportPDF() }
                     .shortcut("file.exportPDF")
                     .disabled(!(browser.active?.isWeb ?? false))
+                // A PDF on screen, highlighted and noted (PDFMarkup.swift).
+                Button("Mark Up PDF…") { if let tab = browser.active { PDFMarkup.open(tab, in: browser) } }
+                    .shortcut("file.markUpPDF")
+                    .disabled(!(browser.active?.showsPDF ?? false))
                 Button("Print…") { browser.printPage() }
                     .shortcut("file.print")
                     .disabled(!(browser.active?.isWeb ?? false))
+                // The site as an app of its own (WebApps.swift).
+                Button("Add to Dock…") { if let tab = browser.active { WebApps.add(tab, in: browser) } }
+                    .shortcut("file.addToDock")
+                    .disabled(!(browser.active?.isWeb ?? false) || browser.active?.shy == true)
                 Divider()
                 // A site that won't work here, in another browser (Elsewhere.swift).
                 Button(browser.elsewhereTitle) { browser.openElsewhere() }
@@ -244,7 +251,7 @@ struct MoyurApp: App {
                     }
                 }
                 // Moyur: the theme and the Dock (MoyurTheme.swift, MoyurDock.swift).
-                Menu("Lean to Loaded") { DialMenu(browser: browser) }
+                Menu("How Much Shows") { DialMenu(browser: browser) }
                 Menu("Theme") { ThemePicker() }
                 Menu("Tools") { ToolsMenu() }
                 Menu("Focus") { FocusMenu(browser: browser) }
@@ -311,7 +318,13 @@ struct MoyurApp: App {
                     Button("Capture…") { browser.toggleSnap() }
                         .shortcut("view.capture")
                         .disabled(!(browser.active?.isWeb ?? false))
+                    // Moyur 1.4 (Recorder.swift): the whole page in one click,
+                    // and the page as a video, both kept on this Mac.
+                    Button("Capture Whole Page") { browser.captureWholePage() }
+                        .shortcut("view.captureWhole")
+                        .disabled(!(browser.active?.isWeb ?? false))
                 }
+                RecordPageItem(browser: browser)
                 Button("Hide Elements…") { browser.toggleHiding() }
                     .shortcut("view.hide")
                 Button("Hidden on This Site…") { browser.reviewing.toggle() }
@@ -341,6 +354,9 @@ struct MoyurApp: App {
                     .shortcut(taken["console"] == nil ? "view.console" : nil)
                 Button("Inspect Element") { browser.inspectWebElement() }
                     .shortcut(taken["pick"] == nil ? "view.inspect" : nil)
+                // Up to four devices showing this tab (DevicePreview.swift).
+                Button("Device Preview\u{2026}") { DevicePreview.shared.show(from: browser) }
+                    .shortcut("view.devices")
                 Button("Developer Mode") { browser.toggleDeveloperMode() }
                     .shortcut("view.developerMode")
                     .disabled(DevMode.host(of: browser.active?.pageAddress) == nil)
@@ -461,6 +477,14 @@ struct MoyurApp: App {
                 Button("Close Other Tabs") { if let tab = browser.active { browser.closeOthers(but: tab) } }
                     .shortcut("tabs.closeOthers")
                     .disabled(browser.tabs.count < 2)
+                // Moyur 1.4 (SavedGroups.swift, Browser.tidyTabs).
+                Button("Close Duplicate Tabs") { browser.closeDuplicateTabs() }
+                    .shortcut("tabs.closeDuplicates")
+                    .disabled(browser.tabs.count < 2)
+                Button("Tidy Tabs into Groups") { browser.tidyTabs() }
+                    .shortcut("tabs.tidy")
+                    .disabled(browser.tabs.count < 2)
+                Menu("Saved Groups") { SavedGroupsMenu(browser: browser) }
                 Button("Stop Sound in Tab") { browser.pauseMedia() }
                     .shortcut("tabs.mute")
             }
@@ -562,12 +586,10 @@ struct MoyurApp: App {
             CommandGroup(after: .appSettings) {
                 Button("Settings…") { browser.tuning = true }
                     .shortcut("app.settings")
-                Button("Welcome Tour…") { browser.welcoming = true }
-                    .shortcut("app.welcome")
                 Button("Passwords…") { browser.managing = true }
                     .shortcut("app.passwords")
             }
-            QuitAndHelp(iphoneAsk: iphoneAsk.open)
+            QuitAndHelp()
         }
     }
 }
@@ -575,9 +597,6 @@ struct MoyurApp: App {
 /// Quit Moyur, which can ask first (Settings › General), and Help. One
 /// value, because a scene's commands take at most ten.
 private struct QuitAndHelp: Commands {
-    /// Whether Help offers Moyur for iPhone… (IPhoneAsk.swift).
-    let iphoneAsk: Bool
-
     var body: some Commands {
         CommandGroup(replacing: .appTermination) {
             Button("Quit Moyur") {
@@ -589,11 +608,8 @@ private struct QuitAndHelp: Commands {
             Button("Keyboard Shortcuts") { MoyurShortcuts.toggle(Browsers.frontBrowser) }
             // Moyur's setup again, from its first step (Welcome.swift).
             Button("Welcome Tour…") { Browsers.frontBrowser.welcoming = true }
+                .shortcut("app.welcome")
             Button("Send Feedback…") { Links.writeFeedback() }
-            // For now, until the iPhone beta opens (IPhoneAsk.swift).
-            if iphoneAsk {
-                Button(IPhoneAsk.menuTitle) { Browsers.frontBrowser.iphoneAsking = true }
-            }
         }
     }
 }
@@ -1096,8 +1112,6 @@ struct ContentView: View {
                 // Moyur: good morning, the time and the date, over the field.
                 MoyurGreeting(browser: browser)
                 HomeGrid(browser: browser)
-                // The iPhone beta, a line under the field for now (IPhoneAsk.swift).
-                IPhoneAskNewTab(browser: browser)
                 Omnibox(browser: browser, over: !(browser.active?.isBlank ?? true))
             }
             // Centred on the page, not on the window. The column of tabs
@@ -1133,15 +1147,6 @@ struct ContentView: View {
                     _ = browser.open(url, foreground: true)
                 })
             } close: { browser.newsShowing = false }
-        }
-        // Help › Moyur for iPhone… (see IPhoneAsk.swift).
-        if browser.iphoneAsking {
-            sheet {
-                IPhoneAskCard(close: { browser.iphoneAsking = false }, open: { url in
-                    browser.iphoneAsking = false
-                    _ = browser.open(url, foreground: true)
-                })
-            } close: { browser.iphoneAsking = false }
         }
         if browser.reviewing {
             // No dimming for this one: the whole point is to keep looking at
@@ -1356,7 +1361,6 @@ struct ContentView: View {
             .onChange(of: browser.activeID) { _, _ in handBack() }
             .animation(Motion.settle, value: browser.welcoming)
             .animation(Motion.settle, value: browser.newsShowing)
-            .animation(Motion.settle, value: browser.iphoneAsking)
             .animation(Motion.settle, value: browser.reviewing)
             .animation(Motion.settle, value: browser.styling)
         .onAppear {
