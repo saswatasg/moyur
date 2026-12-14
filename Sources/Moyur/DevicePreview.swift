@@ -6,7 +6,7 @@ import WebKit
 // Device Preview (Moyur 1.4): the page in a tab, shown on up to four
 // devices at once — phones, tablets, displays, or devices of your own —
 // each in a window of its own shaped like the device, to drag to any
-// screen. View › Device Preview… opens the list to pick them from.
+// screen. Develop › Device Preview… opens the list to pick them from.
 //
 // Three ways to follow the tab they show (the list's Mode):
 //   - Mirror everything: pages, scrolling, clicks and typing in the tab
@@ -73,14 +73,22 @@ final class DevicePreview: ObservableObject {
     }
 
     var sourceTab: Tab? { source }
+    /// Whether the list of devices is up, and how often it was asked for
+    /// (a hidden test run's windows are never visible).
+    var listShown: Bool { panel?.isVisible ?? false }
+    private(set) var listAsked = 0
+    /// A test run's stand-in for the device window in front: a hidden run
+    /// has no key window to go by.
+    weak var benchKey: DeviceStage?
 
     // MARK: - the list
 
-    /// View › Device Preview…: the list, showing the tab in front.
+    /// Develop › Device Preview…: the list, showing the tab in front.
     func show(from browser: Browser) {
         if let tab = browser.active, tab.isWeb { follow(tab) }
         if panel == nil { panel = makePanel() }
         panel?.makeKeyAndOrderFront(nil)
+        listAsked += 1
     }
 
     /// The tab the devices show.
@@ -162,6 +170,7 @@ final class DevicePreview: ObservableObject {
     }
 
     func closeAll() {
+        if stages.isEmpty { NSSound.beep() }
         for stage in stages { stage.close() }
     }
 
@@ -170,12 +179,30 @@ final class DevicePreview: ObservableObject {
     }
 
     /// The device whose window is in front, if one is.
-    var keyStage: DeviceStage? { stages.first { $0.window?.isKeyWindow == true } }
+    var keyStage: DeviceStage? {
+        if Store.testing, let stand = benchKey, stages.contains(where: { $0 === stand }) { return stand }
+        return stages.first { $0.window?.isKeyWindow == true }
+    }
 
     /// ⌘W on a device's window closes the device, not a tab under it.
     func closeKeyDevice() -> Bool {
         guard let stage = keyStage else { return false }
         stage.close()
+        return true
+    }
+
+    /// ⌘+, ⌘− and ⌘0 on a device's window scale the device, not the tab's
+    /// page: 0 is actual size.
+    func scaleKeyDevice(_ how: Int) -> Bool {
+        guard let stage = keyStage else { return false }
+        if how == 0 { stage.scale(to: 1) } else { stage.step(bigger: how > 0) }
+        return true
+    }
+
+    /// ⌘R and ⌥⌘R on a device's window reload the device.
+    func reloadKeyDevice(fromOrigin: Bool) -> Bool {
+        guard let stage = keyStage else { return false }
+        if fromOrigin { stage.web.reloadFromOrigin() } else { stage.web.reload() }
         return true
     }
 
@@ -285,7 +312,7 @@ final class DeviceWindow: NSWindow {
 
 @MainActor
 final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate {
-    enum Inspect { case show, console, pick }
+    enum Inspect { case show, console, pick, source }
 
     let spec: DeviceSpec
     let web: WKWebView
@@ -471,6 +498,31 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
 
     func toggleZoom() { zoom = zoom == nil ? 1 : nil }
 
+    // MARK: size, as a photo is scaled
+
+    /// The sizes ⌘+ and ⌘− step through, and the size menu offers.
+    static let sizes: [Double] = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 1.75, 2]
+    static let smallest = 0.2, largest = 2.0
+
+    /// The device drawn at `value` of its size, its shape kept: the page in
+    /// it stays the device's size in CSS pixels, only drawn larger or
+    /// smaller.
+    func scale(to value: Double) {
+        let clamped = min(max(value, Self.smallest), Self.largest)
+        zoom = (clamped * 100).rounded() / 100
+    }
+
+    /// One size up or down the list from where it is now.
+    func step(bigger: Bool) {
+        let now = scale
+        let next = bigger ? Self.sizes.first { $0 > now + 0.004 } ?? Self.largest
+                          : Self.sizes.last { $0 < now - 0.004 } ?? Self.smallest
+        scale(to: next)
+    }
+
+    /// Back to the size that fits the screen it is on.
+    func fit() { zoom = nil }
+
     /// The Web Inspector for this device, in a window of its own.
     func inspect(_ what: Inspect) {
         guard let inspector = DeviceInspector.of(web) else { return }
@@ -483,6 +535,7 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
         switch what {
         case .show: break
         case .console: DeviceInspector.send(inspector, "showConsole")
+        case .source: DeviceInspector.send(inspector, "showResources")
         case .pick:
             DeviceInspector.send(inspector, "toggleElementSelection")
             // The device in front again, for the click that picks.

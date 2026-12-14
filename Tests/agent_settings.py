@@ -7,7 +7,7 @@ on; the agent is the bridge inside the app, spoken to over stdio; the
 window's question is answered through the bench's `agents` verb, which only
 a test run has.
 
-Checked: the page sits between Tools and Advanced with its three groups,
+Checked: the page comes last, after Keyboard and mouse, with its three groups,
 and Developer no longer holds the agent rows; Find a setting reaches them
 there. The bridge, Moyur not listening, points the agent at the page. Clear
 empties the agents' shared profile and nothing else; "Fresh each time"
@@ -139,7 +139,7 @@ def main():
         # ---- the page
         s = sv.cmd({"do": "settings"})
         rooms = [r["title"] for r in s["rooms"]]
-        t.ok("Agents is a page of its own, between Tools and Advanced", rooms[-3:] == ["Tools", "Agents", "Advanced"], rooms)
+        t.ok("Agents is a page of its own, the last", rooms[-2:] == ["Keyboard and mouse", "Agents"], rooms)
         parts = next((r["parts"] for r in s["rooms"] if r["id"] == "agents"), [])
         t.ok("…with its three groups", parts == ["agentsin", "agentwork", "agentdoor"], parts)
         on_page = [i["id"] for i in s["items"] if i.get("room") == "agents"]

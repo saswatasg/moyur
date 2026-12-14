@@ -252,8 +252,6 @@ struct MoyurApp: App {
                 Divider()
                 Button("Reload Page") { browser.reload() }
                     .shortcut("view.reload")
-                Button("Reload Page From Origin") { browser.reload(fromOrigin: true) }
-                    .shortcut("view.reloadOrigin")
                 Button("Reading Mode") { browser.toggleReader() }
                     .shortcut("view.reader")
                 Button("Float Video") { browser.toggleFloat() }
@@ -318,35 +316,6 @@ struct MoyurApp: App {
                     .shortcut("view.zoomOut")
                 Button(browser.prefs.actualSizeTitle) { browser.resetZoom() }
                     .shortcut("view.actualSize")
-                Divider()
-                // The Web Inspector, on the keys Chrome and Arc use (see Inspector.swift).
-                // A developer tools package that inspects, when it is the one
-                // View › Developer uses, takes these three keys; Web
-                // Inspector stays here without them (DevToolsPackages.swift).
-                let taken = DevToolsPackages.shared.takenKeys
-                Button("Web Inspector") { browser.toggleWebInspector() }
-                    .shortcut(taken["devtools"] == nil ? "view.inspector" : nil)
-                Button("JavaScript Console") { browser.showWebConsole() }
-                    .shortcut(taken["console"] == nil ? "view.console" : nil)
-                Button("Inspect Element") { browser.inspectWebElement() }
-                    .shortcut(taken["pick"] == nil ? "view.inspect" : nil)
-                // Up to four devices showing this tab (DevicePreview.swift).
-                Button("Device Preview\u{2026}") { DevicePreview.shared.show(from: browser) }
-                    .shortcut("view.devices")
-                Button("Developer Mode") { browser.toggleDeveloperMode() }
-                    .shortcut("view.developerMode")
-                    .disabled(DevMode.host(of: browser.active?.pageAddress) == nil)
-                // Only with a developer tools package installed (Settings ›
-                // About › Developer, see DevToolsPackages.swift).
-                if let package = DevToolsPackages.shared.primary, DevToolsPackages.shared.usable(package.offer.id) {
-                    Menu("Developer") {
-                        ForEach(package.offer.menu, id: \.self) { item in
-                            Button(item.title) { DevToolsPackages.shared.open(item.id, in: browser) }
-                                .shortcut(taken[item.id])
-                        }
-                    }
-                    .disabled(!(browser.active?.isWeb ?? false) || browser.active?.page != nil)
-                }
                 // The system's own item, which replacing the toolbar group
                 // above took with it: ⌃⌘F did nothing (#1176). The key is
                 // the Mac's, never offered in Settings › Advanced › Shortcuts.
@@ -539,6 +508,13 @@ struct MoyurApp: App {
                 Divider()
                 Button("Clear Browsing Data…") { browser.clearBrowsingData() }
                     .shortcut("history.clearData")
+            }
+            // Every tool for building a site, in one menu, on ⌥⌘ keys
+            // (2026-12-14). The keys are Safari's and Chrome's where they
+            // have one; a device of Device Preview in front takes them for
+            // itself.
+            CommandMenu("Develop") {
+                DevelopMenu(browser: browser)
             }
             // Moyur › About Moyur, our own window with a What's New button
             // (About.swift); then Check for Updates…, as in any Mac app, and
@@ -2516,5 +2492,55 @@ private struct Focus: ViewModifier {
 
     func body(content: Content) -> some View {
         content.blur(radius: blur).scaleEffect(scale).opacity(opacity)
+    }
+}
+
+/// The Develop menu: the inspector, the devices, and the cache.
+struct DevelopMenu: View {
+    @ObservedObject var browser: Browser
+
+    var body: some View {
+        let web = browser.active?.isWeb ?? false
+        // A developer tools package that inspects, when it is the one
+        // Develop › Tools uses, takes these three keys; Web Inspector stays
+        // here without them (DevToolsPackages.swift).
+        let taken = DevToolsPackages.shared.takenKeys
+        Button("Web Inspector") { browser.toggleWebInspector() }
+            .shortcut(taken["devtools"] == nil ? "view.inspector" : nil)
+        Button("JavaScript Console") { browser.showWebConsole() }
+            .shortcut(taken["console"] == nil ? "view.console" : nil)
+        Button("Inspect Element") { browser.inspectWebElement() }
+            .shortcut(taken["pick"] == nil ? "view.inspect" : nil)
+        Button("Page Source") { browser.showPageSource() }
+            .shortcut("dev.source")
+        // Only with a developer tools package installed (Settings ›
+        // About › Developer, see DevToolsPackages.swift).
+        if let package = DevToolsPackages.shared.primary, DevToolsPackages.shared.usable(package.offer.id) {
+            Menu(package.offer.name) {
+                ForEach(package.offer.menu, id: \.self) { item in
+                    Button(item.title) { DevToolsPackages.shared.open(item.id, in: browser) }
+                        .shortcut(taken[item.id])
+                }
+            }
+            .disabled(!web || browser.active?.page != nil)
+        }
+        Divider()
+        // Up to four devices showing this tab (DevicePreview.swift).
+        Button("Device Preview\u{2026}") { DevicePreview.shared.show(from: browser) }
+            .shortcut("view.devices")
+        // Never switched off: a menu bar item's state follows the devices
+        // only once the menu is drawn, so its key would stay off after a
+        // device opened. With none open it beeps.
+        Button("Close All Devices") { DevicePreview.shared.closeAll() }
+            .shortcut("dev.closeDevices")
+        Divider()
+        Button("Reload Page From Origin") { browser.reload(fromOrigin: true) }
+            .shortcut("view.reloadOrigin")
+        Button("Empty Caches") { browser.emptyCaches() }
+            .shortcut("dev.emptyCaches")
+        Divider()
+        Button("Developer Mode") { browser.toggleDeveloperMode() }
+            .shortcut("view.developerMode")
+            .disabled(DevMode.host(of: browser.active?.pageAddress) == nil)
     }
 }

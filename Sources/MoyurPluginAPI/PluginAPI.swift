@@ -62,7 +62,7 @@ public protocol MoyurDevToolsPlugin: NSObjectProtocol {
 
     /// The menu's items, as [["id": String, "title": String]]. Three ids
     /// mean an inspector, and take Moyur's own inspector keys while the
-    /// package is the one View › Developer uses: "devtools" (⌥⌘I),
+    /// package is the one the Develop menu uses: "devtools" (⌥⌘I),
     /// "console" (⌥⌘J) and "pick" (⌥⌘C). Moyur reads them from the
     /// package.json it installed, so a menu never loads the package.
     func menuItems() -> [[String: String]]

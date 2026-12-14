@@ -8,8 +8,8 @@ import WebKit
 // Developer). Elements and Styles, Console, Sources and the debugger,
 // Network, Application, Performance, Memory, CSS overview, Coverage and
 // Issues, with Lite's Lighthouse, Recorder and device toolbar (Shared/).
-// With this package the one View › Developer uses, ⌥⌘I, ⌥⌘J and ⌥⌘C open
-// it; View › Web Inspector is still WebKit's own.
+// With this package the one the Develop menu uses, ⌥⌘I, ⌥⌘J and ⌥⌘C open
+// it; Develop › Web Inspector is still WebKit's own.
 //
 // What a page can see of it, and what it can't:
 //   - The panels read the page through WebKit's inspector, the one Web

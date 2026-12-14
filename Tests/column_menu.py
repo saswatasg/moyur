@@ -20,7 +20,7 @@ import split_view as sv  # noqa: E402
 
 sv.use("column-menu")
 t = sv.T()
-COLUMN = ["New Tab", "Hide Sidebar", "Sidebar Settings…"]
+COLUMN = ["New Tab", "Tidy Tabs into Groups", "Close Duplicate Tabs", "Hide Sidebar", "Sidebar Settings…"]
 
 
 def menu(x, y, **f): return sv.cmd({"do": "columnmenu", "x": x, "y": y, **f})

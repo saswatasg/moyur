@@ -80,8 +80,9 @@
                                        renamed, nested, deleted; each answers the lines drawn (kind, depth, title,
                                        folded), the folders and the saved order; drawn: the column drawn off
                                        screen and its lines read back
+    ./bench develop                    the tab's inspector up or not, the last announcement, the devices open
     ./bench hints [reset]               test run: the hint that fits now, shown at once; and the menu bar as it stands
-    ./bench devices [open ID [TAB] | state | mode M | inspect ID [console|pick] | rotate ID | close]
+    ./bench devices [open ID [TAB] | state | mode M | inspect ID [console|pick] | rotate ID | size ID S | front ID | close]
                                        test run: Device Preview's devices, the mode, a device's inspector
     ./bench group [ID new [NAME] | ID NAME | ID none | fold NAME | close NAME]
                                        test run: the tab groups; a tab into a new group, into one by name,
@@ -447,11 +448,13 @@ def main(argv):
         elif len(args) >= 2 and args[1] == "new": request["id"], request["new"], request["name"] = args[0], True, " ".join(args[2:])
         elif len(args) >= 2: request["id"], request["name"] = args[0], " ".join(args[1:])
         elif args: sys.exit("usage: bench group [ID new [NAME] | ID NAME | ID none | fold NAME | close NAME]")
+    elif verb == "develop":
+        pass
     elif verb == "hints":
         if args and args[0] == "reset": request["reset"] = True
         elif args: sys.exit("usage: bench hints [reset]")
     elif verb == "devices":
-        usage = "usage: bench devices [open ID [TAB] | state | mode mirror|follow|own | inspect ID [console|pick] | rotate ID | close]"
+        usage = "usage: bench devices [open ID [TAB] | state | mode mirror|follow|own | inspect ID [console|pick] | rotate ID | size ID fit|bigger|smaller|N | front ID | close]"
         if not args or args[0] == "state": request["action"] = "state"
         elif args[0] == "open" and len(args) in (2, 3):
             request["action"], request["id"] = "open", args[1]
@@ -461,6 +464,8 @@ def main(argv):
             request["action"], request["id"] = "inspect", args[1]
             if len(args) == 3: request[args[2]] = True
         elif args[0] == "rotate" and len(args) == 2: request["action"], request["id"] = "rotate", args[1]
+        elif args[0] == "size" and len(args) == 3: request["action"], request["id"], request["value"] = "size", args[1], args[2]
+        elif args[0] == "front" and len(args) == 2: request["action"], request["id"] = "front", args[1]
         elif args[0] == "close" and len(args) == 1: request["action"] = "close"
         else: sys.exit(usage)
     elif verb == "pinfolder":

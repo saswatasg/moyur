@@ -4515,6 +4515,15 @@ final class Bench {
             browser.move(tab, to: to)
             answer(["at": browser.tabs.firstIndex { $0.id == tab.id } ?? -1])
 
+        case "develop":
+            // The Develop menu's effects on the tab in front: its inspector
+            // up or not, and the line the window last said. Reads only.
+            let inspector = browser.active?.built.flatMap { DeviceInspector.of($0) }
+            answer(["inspectorVisible": inspector.map { DeviceInspector.asks($0, "isVisible") } ?? false,
+                    "announcement": browser.announcement ?? "",
+                    "devices": DevicePreview.shared.stages.map(\.spec.id),
+                    "listShown": DevicePreview.shared.listShown, "listAsked": DevicePreview.shared.listAsked])
+
         case "hints":
             // Hints.swift: the hint that fits this window now, shown at once
             // (the day's limit and the first day skipped). "reset" forgets
@@ -8155,6 +8164,31 @@ extension Bench {
         case "close":
             preview.closeAll()
             answer(["open": preview.stages.count])
+        case "size":
+            // As the size menu and the corner do: fit, bigger, smaller, or
+            // a share of actual size.
+            guard let stage else { answer(["error": "no open device by that id"]); return }
+            switch request["value"] as? String ?? "" {
+            case "fit": stage.fit()
+            case "bigger": stage.step(bigger: true)
+            case "smaller": stage.step(bigger: false)
+            case let text:
+                guard let value = Double(text) else { answer(["error": "size is fit, bigger, smaller or a number such as 0.5"]); return }
+                stage.scale(to: value)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                answer(["scale": stage.scale, "window": stage.window.map { [$0.frame.width, $0.frame.height] } ?? [],
+                        "page": [stage.web.frame.width, stage.web.frame.height], "pageWhole": stage.pageWhole])
+            }
+        case "front":
+            guard let stage else { answer(["error": "no open device by that id"]); return }
+            // A hidden run has no window in front: the device stands in as
+            // the key one, as a click on it would make it.
+            preview.benchKey = stage
+            stage.window?.makeKeyAndOrderFront(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                answer(["key": preview.keyStage?.spec.id ?? ""])
+            }
         case "rotate":
             guard let stage else { answer(["error": "no open device by that id"]); return }
             stage.rotate()
@@ -8190,12 +8224,18 @@ extension Bench {
                     row["zoom"] = stage.web.pageZoom
                     row["frame"] = [stage.web.frame.width, stage.web.frame.height]
                     row["landscape"] = stage.landscape
+                    row["scale"] = stage.scale
+                    row["fitted"] = stage.zoom == nil
+                    row["window"] = stage.window.map { [$0.frame.width, $0.frame.height] } ?? []
+                    row["catchesClicks"] = stage.window.map { !$0.ignoresMouseEvents } ?? false
+                    row["key"] = stage.window?.isKeyWindow ?? false
                     found.append(row)
                     group.leave()
                 }
             }
             group.notify(queue: .main) {
-                answer(["mode": preview.mode.rawValue, "source": preview.sourceTitle, "devices": found])
+                answer(["mode": preview.mode.rawValue, "source": preview.sourceTitle, "devices": found,
+                        "listShown": preview.listShown])
             }
         }
     }
@@ -8212,7 +8252,13 @@ extension Bench {
             menu.update()
             func list(_ menu: NSMenu) -> [String] {
                 menu.items.filter { !$0.isSeparatorItem && !$0.isHidden }.map { item in
-                    let name = item.title + (item.isEnabled ? "" : " [off]")
+                    var name = item.title + (item.isEnabled ? "" : " [off]")
+                    if !item.keyEquivalent.isEmpty {
+                        let mods = item.keyEquivalentModifierMask
+                        let keys = (mods.contains(.control) ? "\u{2303}" : "") + (mods.contains(.option) ? "\u{2325}" : "")
+                            + (mods.contains(.shift) ? "\u{21E7}" : "") + (mods.contains(.command) ? "\u{2318}" : "")
+                        name += " (" + keys + item.keyEquivalent.uppercased() + ")"
+                    }
                     if let sub = item.submenu {
                         sub.update()
                         let inside = list(sub)

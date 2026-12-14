@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Settings as seven plain pages (Moyur 0.3.1; Agents 0.4), in a hidden probe.
+"""Settings as nine plain pages (Moyur 1.4.1), in a hidden probe.
 
 Build first (`./build.sh`), then `python3 Tests/settings_rooms.py`.
 
-- seven pages, in order: General, Look, Tabs and spaces, Privacy, Tools,
-  Agents, Advanced;
+- nine pages, in order: Basics, How it looks, Tabs and windows, Browsing
+  the web, Privacy and passwords, Sync and backup, Tools, Keyboard and
+  mouse, Agents;
 - every setting is on one of them, and every group of settings has a place;
 - what the menu bar sets (each item with a tick, and each choice in a
   submenu of choices) is in Settings by the same words: Find a setting
@@ -19,7 +20,8 @@ import split_view as sv  # noqa: E402
 
 sv.use("settings-rooms")
 
-ROOMS = ["General", "Look", "Tabs and spaces", "Privacy", "Tools", "Agents", "Advanced"]
+ROOMS = ["Basics", "How it looks", "Tabs and windows", "Browsing the web", "Privacy and passwords",
+         "Sync and backup", "Tools", "Keyboard and mouse", "Agents"]
 # Ticks that are not settings: which window, tab, space or profile is in
 # front, and lists of what is open.
 NOT_SETTINGS = re.compile(r"^(Window|History|Bookmarks|Spaces|Profiles|Tab) › |› (Window|Spaces?|Profiles?) › ")
@@ -35,7 +37,7 @@ def main():
         sv.launch()
         s = sv.cmd({"do": "settings"})
         rooms = s["rooms"]
-        t.ok("seven pages, in order", [r["title"] for r in rooms] == ROOMS, [r["title"] for r in rooms])
+        t.ok("nine pages, in order", [r["title"] for r in rooms] == ROOMS, [r["title"] for r in rooms])
         parts = {p for r in rooms for p in r["parts"]}
         items = [i for i in s["items"] if not i.get("findOnly")]
         lost = [i["id"] for i in items if i.get("room") not in [r["id"] for r in rooms]]

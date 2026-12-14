@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.4.2"),
         Release(version: "1.4.1"),
         Release(version: "1.4.0"),
         Release(version: "1.3.0"),
@@ -282,6 +283,21 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.4.2", date: "14 December 2026",
+            headline: "A Develop menu with every developer tool on an easy key, and devices you can scale like a photo.",
+            new: [
+                "A Develop menu in the menu bar holds every developer tool, each on a \u{2325}\u{2318} key: Web Inspector \u{2325}\u{2318}I, JavaScript Console \u{2325}\u{2318}J, Inspect Element \u{2325}\u{2318}C, Page Source \u{2325}\u{2318}U, Device Preview \u{2325}\u{2318}P, Close All Devices \u{21E7}\u{2325}\u{2318}P, Reload Page From Origin \u{2325}\u{2318}R, Empty Caches \u{2325}\u{2318}E and Developer Mode \u{21E7}\u{2325}\u{2318}I.",
+                "Scale a Device Preview device like a photo: drag the handle at its corner, pick Fit to Screen, 50%, 75%, 100% or 150% from the size in its bar, or press \u{2318}+, \u{2318}\u{2212} and \u{2318}0 with the device in front. The page keeps the device\u{2019}s own size.",
+                "Page Source shows the page\u{2019}s files in the Web Inspector, and Empty Caches clears every page\u{2019}s cached files while cookies and sign-ins stay.",
+            ],
+            better: [
+                "\u{2318}R on a device reloads that device, and the developer items left the View menu for the Develop menu, so nothing shows twice. Shortcuts you changed keep working.",
+            ],
+            fixed: [
+                "A device scaled to half size shows its page at the device\u{2019}s full width.",
+            ]
+        ),
         Notes(
             version: "1.4.1", date: "14 December 2026",
             headline: "Simpler Settings and a leaner menu bar, the page\u{2019}s tools in the window, and a hint now and then.",

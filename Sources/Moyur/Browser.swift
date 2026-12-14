@@ -9071,8 +9071,14 @@ final class Browser: NSObject, ObservableObject {
 
     // MARK: - the page
 
-    func zoom(by factor: CGFloat) { active?.magnify(by: factor) }
-    func resetZoom() { active?.resetZoom() }
+    func zoom(by factor: CGFloat) {
+        if DevicePreview.shared.scaleKeyDevice(factor > 1 ? 1 : -1) { return }
+        active?.magnify(by: factor)
+    }
+    func resetZoom() {
+        if DevicePreview.shared.scaleKeyDevice(0) { return }
+        active?.resetZoom()
+    }
 
     /// ⌘⇧R. The article, and nothing that was arranged around it.
     // MARK: - dark pages
@@ -9153,7 +9159,10 @@ final class Browser: NSObject, ObservableObject {
     }
 
     // A peek has the page in front; the tab underneath stays where it was.
-    func reload(fromOrigin: Bool = false) { ((peekInFront ? peekTab : nil) ?? active)?.reload(fromOrigin: fromOrigin) }
+    func reload(fromOrigin: Bool = false) {
+        if DevicePreview.shared.reloadKeyDevice(fromOrigin: fromOrigin) { return }
+        ((peekInFront ? peekTab : nil) ?? active)?.reload(fromOrigin: fromOrigin)
+    }
     func back() { active?.back() }
     func forward() { active?.forward() }
 }

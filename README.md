@@ -26,7 +26,7 @@ The disk images are also attached to each [release](https://github.com/saswatasg
 - **Calm by design.** One dial from Just the Page to Everything. Every action has a button, nothing shows twice, and Settings is nine plain pages, with a hint now and then when there's a quicker way.
 - **Every day.** Today on each new tab, Todo in Apple Reminders, Notes beside the page, downloads that pick up again, focus sessions and Read Aloud.
 - **Tabs that stay tidy.** Tab groups you can fold, save and reopen, tidy by site or make by dropping one tab on another with ⌥; duplicate tabs closed in one go; any site as an app in your Dock.
-- **For building sites.** Device Preview shows a page on up to four phones, tablets and displays at once, each shaped like the device, mirrored or on its own, with the Web Inspector on every one.
+- **For building sites.** Device Preview shows a page on up to four phones, tablets and displays at once, each shaped like the device, mirrored or on its own, scaled by a drag of the corner like a photo, with the Web Inspector on every one. Every developer tool sits in the Develop menu, each on an easy ⌥⌘ key.
 - **Pages to keep.** A whole long page as one picture, the page recorded as a video with its sound, and PDFs highlighted and noted, all on your Mac.
 - **Private by default.** Ads and trackers blocked, cookie banners answered “only necessary”, your own WireGuard VPN, and Touch ID to lock Moyur's windows. No account, and nothing measured.
 - **Yours.** 33 languages, twelve of them Indian, and 20 themes, starting with Mor pankh, plus your own.

@@ -59,7 +59,7 @@ final class Hints: ObservableObject {
              text: { _ in "Mark Up PDF, in the File menu, lets you highlight this PDF and add notes." },
              fits: { $0.active?.showsPDF == true }),
         Hint(id: "localhost",
-             text: { _ in "Device Preview, in the View menu, shows this page on phones and tablets at once." },
+             text: { _ in "Device Preview\(Hints.key("view.devices")), in the Develop menu, shows this page on phones and tablets at once." },
              fits: { Hints.isLocal($0.active?.pageAddress) }),
         Hint(id: "sound",
              text: { _ in "Float Video\(Hints.key("view.float")) keeps a video playing over your other windows." },
@@ -92,11 +92,11 @@ final class Hints: ObservableObject {
     }
 
     /// The hint due in this window now, shown; or nothing. `force` skips
-    /// the waiting (the switch, the day's limit, the first day), for the
-    /// bench.
+    /// the waiting (the day's limit, the first day), for the bench; the
+    /// switch is kept.
     @discardableResult
     func check(_ browser: Browser, force: Bool = false) -> String? {
-        guard force || ready(Date()), quiet(browser) else { return nil }
+        guard force ? on : ready(Date()), quiet(browser) else { return nil }
         let shown = Set(Store.settings.stringArray(forKey: Self.shownKey) ?? [])
         guard let hint = Self.all.first(where: { !shown.contains($0.id) && $0.fits(browser) }) else { return nil }
         Store.settings.set(Array(shown) + [hint.id], forKey: Self.shownKey)

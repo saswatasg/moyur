@@ -5,7 +5,7 @@ import WebKit
 
 // Developer Tools Lite: what Web Inspector doesn't have, as a package
 // Moyur downloads on request (Settings › About › Developer). Three tools,
-// each on the tab in front, from View › Developer:
+// each on the tab in front, from the Develop menu:
 //   - Lighthouse: performance, accessibility, best practices and SEO audits,
 //     Lighthouse's categories and scoring over the package's own checks
 //     (Lighthouse.swift);

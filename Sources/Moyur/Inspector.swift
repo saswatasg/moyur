@@ -28,7 +28,7 @@ extension Browser {
     }
 
     /// Web Inspector itself, even with a developer tools package that
-    /// inspects taking ⌥⌘I (View › Web Inspector).
+    /// inspects taking ⌥⌘I (Develop › Web Inspector).
     func toggleWebInspector() {
         if DevicePreview.shared.inspectKeyDevice(.show) { return }
         guard let inspector = inspector() else { return }
@@ -68,6 +68,45 @@ extension Browser {
         if !asks(inspector, "isVisible") { send(inspector, "show") }
         send(inspector, "toggleElementSelection")
         watch(inspector, tries: 12)
+    }
+
+    /// ⌥⌘U: the page's source, in the inspector's Sources, as Safari and
+    /// Chrome have it on the same key.
+    func showPageSource() {
+        if DevicePreview.shared.inspectKeyDevice(.source) { return }
+        guard let inspector = inspector() else { return }
+        if !asks(inspector, "isVisible") { send(inspector, "show") }
+        send(inspector, "showResources")
+        watch(inspector, tries: 12)
+    }
+
+    /// ⌥⌘E: the caches emptied, memory and disk, for every page Moyur has
+    /// open in any profile, and for the devices; cookies, sign-ins and
+    /// site storage stay.
+    func emptyCaches() {
+        var stores: [ObjectIdentifier: WKWebsiteDataStore] = [:]
+        for browser in Browsers.all {
+            for tab in browser.tabs {
+                guard let web = tab.built else { continue }
+                let store = web.configuration.websiteDataStore
+                stores[ObjectIdentifier(store)] = store
+            }
+        }
+        for stage in DevicePreview.shared.stages {
+            let store = stage.web.configuration.websiteDataStore
+            stores[ObjectIdentifier(store)] = store
+        }
+        let store = WKWebsiteDataStore.default()
+        stores[ObjectIdentifier(store)] = store
+        let kinds: Set<String> = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache]
+        let group = DispatchGroup()
+        for store in stores.values {
+            group.enter()
+            store.removeData(ofTypes: kinds, modifiedSince: .distantPast) { group.leave() }
+        }
+        group.notify(queue: .main) { [weak self] in
+            self?.announce("Caches emptied. Cookies and sign-ins stay")
+        }
     }
 
     /// The page's own Inspect Element. WebKit opens the inspector itself;

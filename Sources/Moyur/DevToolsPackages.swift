@@ -120,7 +120,7 @@ final class DevToolsPackages: ObservableObject {
     /// Bumped when a package asks to be drawn again.
     @Published private(set) var revision = 0
 
-    /// Which package View › Developer uses when there are two.
+    /// Which package the Develop menu uses when there are two.
     var primaryID: String? {
         get { Store.settings.string(forKey: "devtools.primary") }
         set {
@@ -210,7 +210,7 @@ final class DevToolsPackages: ObservableObject {
         return all
     }
 
-    /// The package View › Developer uses: the one picked of two, or else
+    /// The package the Develop menu uses: the one picked of two, or else
     /// the one installed last (its version folder is made at install).
     var primary: Installed? {
         let all = installed
@@ -371,7 +371,7 @@ final class DevToolsPackages: ObservableObject {
     }
 
     /// Moyur's inspector keys a package that inspects takes while it is the
-    /// one View › Developer uses: its menu item id, and Moyur's command for
+    /// one the Develop menu uses: its menu item id, and Moyur's command for
     /// the key. Read from package.json: nothing is loaded for a menu.
     static let inspectorKeys = ["devtools": "view.inspector", "console": "view.console", "pick": "view.inspect"]
 
@@ -831,7 +831,7 @@ struct DevToolsPackageList: View {
         }
         if installed.count > 1 {
             Rule()
-            Line("View › Developer uses", "Its menu and keys") {
+            Line("The Develop menu uses", "Its menu and keys") {
                 Picker("", selection: Binding(get: { packages.primary?.offer.id ?? "" }, set: { packages.primaryID = $0 })) {
                     ForEach(installed.values.map(\.offer).sorted { $0.id < $1.id }) { Text($0.name).tag($0.id) }
                 }

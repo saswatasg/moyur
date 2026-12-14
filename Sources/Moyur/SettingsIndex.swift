@@ -712,7 +712,7 @@ enum SettingsIndex {
               title: "What's new", detail: "Every version's notes, newest first", words: ["release notes", "changelog"]),
         .init(id: "devtools", group: "developer", icon: "hammer",
               title: "Developer Tools", detail: "Optional downloads beside Web Inspector: Lite, or Chrome-style Full",
-              more: "Web Inspector stays in View › Web Inspector; Developer Tools Full, while it is the one View › Developer uses, takes ⌥⌘I, ⌥⌘J and ⌥⌘C. Each package is downloaded only when you ask, checked against its developer's signature before every use, and loaded only when you first open one of its tools. Their scripts run in a world of their own, only on a tab you open them on. Remove deletes every file of it.",
+              more: "Web Inspector stays in Develop › Web Inspector; Developer Tools Full, while it is the one the Develop menu uses, takes ⌥⌘I, ⌥⌘J and ⌥⌘C. Each package is downloaded only when you ask, checked against its developer's signature before every use, and loaded only when you first open one of its tools. Their scripts run in a world of their own, only on a tab you open them on. Remove deletes every file of it.",
               keys: ["devtools.primary"],
               words: ["devtools", "developer tools", "lighthouse", "audit", "accessibility", "seo", "performance", "recorder",
                       "device toolbar", "responsive", "emulation", "sensors", "geolocation", "mobile",
@@ -1071,6 +1071,9 @@ extension SettingsIndex {
     /// value it doesn't know.
     @MainActor static func apply(_ id: String, _ value: Any, to prefs: Preferences) -> Bool {
         switch id {
+        case "hints.on":
+            guard let on = value as? Bool else { return false }
+            Hints.shared.on = on
         case "spaces":
             guard let on = value as? Bool else { return false }
             prefs.usesSpaces = on

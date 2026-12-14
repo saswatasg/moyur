@@ -174,7 +174,7 @@ struct KeyCombo: Codable, Hashable {
 /// A menu command, and the key it has unless you give it another.
 struct Command: Identifiable {
     enum Section: String, CaseIterable {
-        case app = "Moyur", file = "File", edit = "Edit", view = "View", tabs = "Tabs", spaces = "Spaces", profiles = "Profiles", bookmarks = "Bookmarks", history = "History"
+        case app = "Moyur", file = "File", edit = "Edit", view = "View", tabs = "Tabs", spaces = "Spaces", profiles = "Profiles", bookmarks = "Bookmarks", history = "History", develop = "Develop"
     }
 
     let id: String
@@ -263,7 +263,6 @@ struct Command: Identifiable {
         Command("view.foldGroups", "Fold All Groups", .view, KeyCombo("[", option: true)) { $0.foldAllGroups(true) },
         Command("view.unfoldGroups", "Unfold All Groups", .view, KeyCombo("]", option: true)) { $0.foldAllGroups(false) },
         Command("view.reload", "Reload Page", .view, KeyCombo("r")) { $0.reload() },
-        Command("view.reloadOrigin", "Reload Page From Origin", .view, KeyCombo("r", option: true)) { $0.reload(fromOrigin: true) },
         Command("view.reader", "Reading Mode", .view, KeyCombo("r", shift: true)) { $0.toggleReader() },
         Command("view.float", "Float Video", .view, KeyCombo("p", shift: true)) { $0.toggleFloat() },
         Command("view.sitePanel", "Show Side Panel", .view, nil) { $0.toggleSitePanel() },
@@ -274,7 +273,6 @@ struct Command: Identifiable {
         // No key until you give one: Arc's ⇧⌘2 is a shifted digit, which
         // the menus read as a different character on many keyboards.
         Command("view.capture", "Capture…", .view, nil) { $0.toggleSnap() },
-        Command("view.devices", "Device Preview\u{2026}", .view, nil) { DevicePreview.shared.show(from: $0) },
         Command("view.captureWhole", "Capture Whole Page", .view, nil) { $0.captureWholePage() },
         Command("view.record", "Record Page", .view, nil) { PageRecorder.shared.toggle(in: $0) },
         Command("view.hide", "Hide Elements…", .view, KeyCombo("h", shift: true)) { $0.toggleHiding() },
@@ -283,11 +281,19 @@ struct Command: Identifiable {
         Command("view.zoomIn", "Zoom In", .view, KeyCombo("+")) { $0.zoom(by: 1.1) },
         Command("view.zoomOut", "Zoom Out", .view, KeyCombo("-")) { $0.zoom(by: 1 / 1.1) },
         Command("view.actualSize", "Actual Size", .view, KeyCombo("0")) { $0.resetZoom() },
-        Command("view.inspector", "Web Inspector", .view, KeyCombo("i", option: true)) { $0.toggleInspector() },
-        Command("view.console", "JavaScript Console", .view, KeyCombo("j", option: true)) { $0.showConsole() },
-        Command("view.inspect", "Inspect Element", .view, KeyCombo("c", option: true)) { $0.inspectElement() },
+        // The Develop menu (2026-12-14): every key ⌥⌘, the ones Safari and
+        // Chrome use where they have one. The ids keep their old "view."
+        // so keys people changed stay theirs.
+        Command("view.inspector", "Web Inspector", .develop, KeyCombo("i", option: true)) { $0.toggleInspector() },
+        Command("view.console", "JavaScript Console", .develop, KeyCombo("j", option: true)) { $0.showConsole() },
+        Command("view.inspect", "Inspect Element", .develop, KeyCombo("c", option: true)) { $0.inspectElement() },
+        Command("dev.source", "Page Source", .develop, KeyCombo("u", option: true)) { $0.showPageSource() },
+        Command("view.devices", "Device Preview\u{2026}", .develop, KeyCombo("p", option: true)) { DevicePreview.shared.show(from: $0) },
+        Command("dev.closeDevices", "Close All Devices", .develop, KeyCombo("p", shift: true, option: true)) { _ in DevicePreview.shared.closeAll() },
+        Command("view.reloadOrigin", "Reload Page From Origin", .develop, KeyCombo("r", option: true)) { $0.reload(fromOrigin: true) },
+        Command("dev.emptyCaches", "Empty Caches", .develop, KeyCombo("e", option: true)) { $0.emptyCaches() },
         // Not ⌃D, Cra's: in a page's text field that deletes forward.
-        Command("view.developerMode", "Developer Mode", .view, KeyCombo("i", shift: true, option: true)) {
+        Command("view.developerMode", "Developer Mode", .develop, KeyCombo("i", shift: true, option: true)) {
             $0.toggleDeveloperMode()
         },
 
@@ -486,8 +492,18 @@ final class ShortcutStore: ObservableObject {
     /// Changed commands, and Space keys which have no menu to handle their defaults.
     func customCommand(on combo: KeyCombo) -> Command? {
         Command.all.first {
-            (changed[$0.id] != nil || $0.section == .spaces || Command.offMenu.contains($0.id)) && key(for: $0.id) == combo
+            (changed[$0.id] != nil || $0.section == .spaces || Command.offMenu.contains($0.id) || shiftedTwin($0))
+                && key(for: $0.id) == combo
         }
+    }
+
+    /// A Develop command on ⇧ and a key another command has without ⇧
+    /// (Close All Devices ⌥⇧⌘P beside Device Preview ⌥⌘P): the menu bar
+    /// can hand the press to the one without, so it is taken here first.
+    private func shiftedTwin(_ command: Command) -> Bool {
+        guard command.section == .develop, let combo = key(for: command.id), combo.shift else { return false }
+        let bare = KeyCombo(combo.key, command: combo.command, option: combo.option, control: combo.control)
+        return Command.all.contains { $0.id != command.id && key(for: $0.id) == bare }
     }
 
     /// A key an extension may not have: one of the Mac's, or one of

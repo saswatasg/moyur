@@ -16,6 +16,10 @@ struct DeviceStageView: View {
             DeviceShell(spec: stage.spec, landscape: stage.landscape, scale: stage.scale, dark: stage.dark) {
                 DevicePage(stage: stage)
             }
+            // The corner to scale it by, just outside the device's own.
+            .overlay(alignment: .bottomTrailing) {
+                DeviceGrip(stage: stage).offset(x: 14, y: 14)
+            }
         }
         .padding(DeviceStage.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -221,10 +225,15 @@ final class DeviceHolder: NSView {
 
     override func layout() {
         super.layout()
-        guard let web, page.width > 0, bounds.width > 0 else { return }
-        let fit = DeviceHolder.fit(width: bounds.width, page: page, backing: window?.backingScaleFactor ?? 2)
+        guard let web, page.width > 0, bounds.width >= 1 else { return }
+        // WebKit lays its view out on whole points: a screen scaled to 196.5
+        // points wide (393 at half size) gave a page of 392. The page takes
+        // the whole points, centred; the half point beside it is the shell's.
+        let width = bounds.width.rounded(.down)
+        let fit = DeviceHolder.fit(width: width, page: page, backing: window?.backingScaleFactor ?? 2)
         if abs(web.pageZoom - fit.zoom) > 0.000_001 { web.pageZoom = fit.zoom }
-        expected = NSRect(x: 0, y: bounds.height - fit.height, width: bounds.width, height: fit.height)
+        expected = NSRect(x: ((bounds.width - width) / 2 * 2).rounded() / 2, y: bounds.height - fit.height,
+                          width: width, height: fit.height)
         if web.frame != expected { web.frame = expected }
     }
 
@@ -287,13 +296,30 @@ struct DeviceToolbar: View {
             tool("rotate.right", stage.landscape ? "Portrait" : "Landscape") { stage.rotate() }
                 .disabled(stage.spec.isDisplay)
             tool(stage.dark ? "sun.max" : "moon", stage.dark ? "Light Appearance" : "Dark Appearance") { stage.dark.toggle() }
-            Button { stage.toggleZoom() } label: {
-                Text(stage.zoom == nil ? "\(Int((stage.scale * 100).rounded()))%" : "100%")
+            Menu {
+                Button("Fit to Screen") { stage.fit() }
+                Divider()
+                ForEach([0.5, 0.75, 1, 1.5], id: \.self) { size in
+                    Button("\(Int(size * 100))%") { stage.scale(to: size) }
+                }
+                Divider()
+                Button("Bigger") { stage.step(bigger: true) }
+                    .keyboardShortcut("+", modifiers: .command)
+                Button("Smaller") { stage.step(bigger: false) }
+                    .keyboardShortcut("-", modifiers: .command)
+                Button("Actual Size") { stage.scale(to: 1) }
+                    .keyboardShortcut("0", modifiers: .command)
+            } label: {
+                Text("\(Int((stage.scale * 100).rounded()))%")
                     .font(.system(size: 10, weight: .semibold).monospacedDigit())
                     .frame(minWidth: 34, minHeight: 24)
             }
-            .buttonStyle(.plain)
-            .help(stage.zoom == nil ? "Fitted to the screen. Click for actual size" : "Actual size. Click to fit the screen")
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(stage.zoom == nil ? "Size: fitted to the screen. Drag the device\u{2019}s corner, or \u{2318}+ and \u{2318}\u{2212}, to scale it"
+                                    : "Size. Drag the device\u{2019}s corner, or \u{2318}+ and \u{2318}\u{2212}, to scale it")
+            .accessibilityLabel("Size, \(Int((stage.scale * 100).rounded())) percent")
             Menu {
                 Button("With the Device") { stage.screenshot(framed: true) }
                 Button("Screen Only") { stage.screenshot(framed: false) }
@@ -323,6 +349,86 @@ struct DeviceToolbar: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
+    }
+}
+
+/// The device's corner: drag it and the device grows or shrinks as a
+/// photo would, its shape kept. The size menu in the bar does the same with
+/// a click.
+struct DeviceGrip: View {
+    @ObservedObject var stage: DeviceStage
+    @State private var hovering = false
+
+    var body: some View {
+        ZStack {
+            GripArea(stage: stage)
+            // On the toolbar's own ground, so it shows on any wallpaper.
+            Circle().fill(Color(nsColor: .windowBackgroundColor).opacity(0.96))
+                .overlay(Circle().strokeBorder(Color.primary.opacity(0.12)))
+                .shadow(color: .black.opacity(0.18), radius: 4, y: 1)
+                .allowsHitTesting(false)
+            Canvas { context, size in
+                // Three short diagonals in the corner's direction.
+                for step in 0..<3 {
+                    let reach = CGFloat(step) * 3.5 + 4
+                    var line = Path()
+                    line.move(to: CGPoint(x: size.width / 2 + 5, y: size.height / 2 + 5 - reach))
+                    line.addLine(to: CGPoint(x: size.width / 2 + 5 - reach, y: size.height / 2 + 5))
+                    context.stroke(line, with: .color(.primary.opacity(hovering ? 0.9 : 0.6)),
+                                   style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .frame(width: 22, height: 22)
+        .onHover { hovering = $0 }
+        .help("Drag to scale the device")
+        .accessibilityElement()
+        .accessibilityLabel("Scale the device")
+        .accessibilityAdjustableAction { direction in
+            stage.step(bigger: direction == .increment)
+        }
+    }
+
+    /// Takes the drag itself, so the window doesn't move instead.
+    struct GripArea: NSViewRepresentable {
+        let stage: DeviceStage
+
+        final class Area: NSView {
+            weak var stage: DeviceStage?
+            private var start: (mouse: NSPoint, scale: Double)?
+
+            override var mouseDownCanMoveWindow: Bool { false }
+            override func resetCursorRects() {
+                if #available(macOS 15, *) {
+                    addCursorRect(bounds, cursor: .frameResize(position: .bottomRight, directions: .all))
+                } else {
+                    addCursorRect(bounds, cursor: .crosshair)
+                }
+            }
+            override func mouseDown(with event: NSEvent) {
+                guard let stage else { return }
+                start = (NSEvent.mouseLocation, stage.scale)
+            }
+            override func mouseDragged(with event: NSEvent) {
+                guard let stage, let start else { return }
+                let now = NSEvent.mouseLocation
+                let body = stage.spec.body(landscape: stage.landscape)
+                // Right and down make it bigger; the two directions agree
+                // on one size, as the shape is kept.
+                let across = (now.x - start.mouse.x) / max(body.width, 1)
+                let down = (start.mouse.y - now.y) / max(body.height, 1)
+                stage.scale(to: start.scale + Double(across + down) / 2)
+            }
+            override func mouseUp(with event: NSEvent) { start = nil }
+        }
+
+        func makeNSView(context: Context) -> Area {
+            let area = Area()
+            area.stage = stage
+            return area
+        }
+        func updateNSView(_ nsView: Area, context: Context) { nsView.stage = stage }
     }
 }
 
