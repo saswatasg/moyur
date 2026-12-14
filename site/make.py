@@ -29,8 +29,8 @@ ADDRESS = "https://moyur.saswatasg.com"
 
 # What each stage was, and how it was built, beyond the app's own notes.
 STAGES = {
-    "0.1.0": ("The first build", "Released as Pavo, Moyur’s first name. Build 202612031729, signed with a Developer ID and notarised by Apple."),
-    "0.2.0": ("Moyur, and the feather", "Pavo became Moyur, and everything you had came across by itself: tabs, spaces, settings, passwords."),
+    "0.1.0": ("The first build", "The first build to go out. Build 202612031729, signed with a Developer ID and notarised by Apple."),
+    "0.2.0": ("Moyur, and the feather", "The browser took the name Moyur, and everything you had came across by itself: tabs, spaces, settings, passwords."),
     "0.3.0": ("Private by default", "EasyList and EasyPrivacy are turned into WebKit’s own rules when the app is built. The VPN runs in a helper written in Go on wireguard-go."),
     "0.3.1": ("Today", "Build 202612051845, signed with a Developer ID. Downloads became Moyur’s own, written in Swift with nothing from outside."),
     "0.3.2": ("The walk-through", "Build 202612061612. Before it went out, 151 hidden probe suites drove a real Moyur, and 1,633 unit tests ran."),
