@@ -12,7 +12,8 @@ import Foundation
 
 extension L {
     static var laterGroups: [(name: String, keys: [String], words: [String: [String]])] {
-        [("Blocker", shieldKeys, shieldWords), ("VPN", vpnKeys, vpnWords), ("Extras", extraKeys, extraWords)]
+        [("Blocker", shieldKeys, shieldWords), ("VPN", vpnKeys, vpnWords), ("Extras", extraKeys, extraWords),
+         ("Features", featureKeys, featureWords)]
     }
 
     static let shieldKeys = [
@@ -26,7 +27,7 @@ extension L {
         "en": [
             "Block Ads and Trackers", "Ads and trackers are blocked on this site.",
             "Ads are allowed here until you leave this site.",
-            "Ads are always allowed on this site. Settings › Privacy lists it.",
+            "Ads are always allowed on this site. Settings › Privacy and passwords lists it.",
             "Moyur doesn't block here, because blocking breaks this site.",
             "Allow ads on this site:", "For This Visit", "Always", "Is the site working now?", "Yes", "Tell Moyur",
             "Block ads and trackers: on for %@", "Block ads and trackers: off for %@", "Ads allowed, always", "Remove",

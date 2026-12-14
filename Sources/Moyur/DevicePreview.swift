@@ -368,6 +368,10 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
         window.title = spec.name
         window.delegate = self
         window.collectionBehavior = [.fullScreenAuxiliary]
+        // Said outright: a clear window otherwise lets a press on its clear
+        // parts (the margin, beside the bar) through to the window behind,
+        // which came forward over every device as you went to drag one.
+        window.ignoresMouseEvents = false
         window.contentView = NSHostingView(rootView: DeviceStageView(stage: self))
         window.setFrameTopLeftPoint(topLeft)
         self.window = window
@@ -400,6 +404,16 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
 
     func close() {
         window?.close()
+    }
+
+    /// The devices travel together: the one you go to comes in front, and
+    /// the others just under it, not left behind the browser.
+    func windowDidBecomeKey(_ notification: Notification) {
+        guard let window, let preview else { return }
+        for other in preview.stages where other !== self {
+            guard let behind = other.window, behind.isVisible else { continue }
+            behind.order(.below, relativeTo: window.windowNumber)
+        }
     }
 
     func windowWillClose(_ notification: Notification) {

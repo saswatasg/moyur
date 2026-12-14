@@ -55,7 +55,7 @@ struct WelcomePanel: View {
     /// as the welcome is left.
     @State private var bare = false
 
-    private var pages: Int { 7 }
+    private var pages: Int { 8 }
     @ObservedObject private var music = WelcomeMusic.shared
 
     var body: some View {
@@ -71,7 +71,8 @@ struct WelcomePanel: View {
                     case 2: hold
                     case 3: look
                     case 4: tour
-                    case 5: bring
+                    case 5: bigger
+                    case 6: bring
                     default: lastTouches
                     }
                 }
@@ -181,6 +182,27 @@ struct WelcomePanel: View {
         }
     }
 
+    /// The tour's second page: what the browser does for bigger jobs, each
+    /// a line long, with its key where it has one.
+    private var bigger: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            heading(L.t("feat.title"), L.t("feat.line"))
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                Feature(icon: "square.stack.3d.up", title: L.t("feat.groups.title"), line: L.t("feat.groups.line"),
+                        key: ShortcutStore.shared.key(for: "tabs.tidy")?.display)
+                Feature(icon: "iphone", title: L.t("feat.devices.title"), line: L.t("feat.devices.line"),
+                        key: ShortcutStore.shared.key(for: "view.devices")?.display)
+                Feature(icon: "camera.viewfinder", title: L.t("feat.capture.title"), line: L.t("feat.capture.line"),
+                        key: ShortcutStore.shared.key(for: "view.captureWhole")?.display)
+                Feature(icon: "app.dashed", title: L.t("feat.apps.title"), line: L.t("feat.apps.line"), key: nil)
+                Feature(icon: "laptopcomputer.and.arrow.down", title: L.t("feat.send.title"), line: L.t("feat.send.line"), key: nil)
+                Feature(icon: "highlighter", title: L.t("feat.pdf.title"), line: L.t("feat.pdf.line"), key: nil)
+                Feature(icon: "icloud", title: L.t("feat.backup.title"), line: L.t("feat.backup.line"), key: nil)
+                Feature(icon: "shield", title: L.t("feat.shield.title"), line: L.t("feat.shield.line"), key: nil)
+            }
+        }
+    }
+
     /// The last touches: iCloud and Handoff, and the default browser.
     private var lastTouches: some View {
         VStack(alignment: .leading, spacing: 22) {
@@ -246,7 +268,7 @@ struct WelcomePanel: View {
             .padding(.vertical, 14)
             .background(Palette.wash, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             // The step's own line says nothing starts until it is left.
-            Text("Both are in Settings › General.")
+            Text("Both are in Settings › Sync and backup.")
                 .font(.system(size: 11.5))
                 .foregroundStyle(Palette.muted)
                 .padding(.horizontal, 4)

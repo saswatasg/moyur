@@ -46,10 +46,10 @@ final class SettingsTabs {
         if opened.contains(group) { opened.remove(group) } else { opened.insert(group) }
     }
 
-    /// A group's rows that were behind More options: in Advanced now.
+    /// A group with its More open, brought into view.
     func open(_ group: String) {
         opened.insert(group)
-        target = SettingsIndex.room(ofGroup: group) == .advanced ? group : "more." + group
+        target = group == "theme" ? "moyurtheme" : group
     }
 }
 
@@ -134,13 +134,15 @@ extension SettingsIndex {
     /// own, every row that waited behind More options elsewhere, under its
     /// group's name ("more.window").
     static let rooms: [(room: SettingsPanel.Room, parts: [String])] = [
-        (.general, ["language", "browser", "search", "typing", "devices", "downloads", "updates"]),
-        (.look, ["moyurtheme", "window", "tablook", "themes", "motion"]),
-        (.tabs, ["newtabs", "closing", "memory", "tabbar", "tabwindows", "links", "spaces", "pins", "opening"]),
-        (.privacy, ["blocking", "permissions", "clear", "passwords", "apple", "forms"]),
-        (.tools, ["dial", "moyurtools", "focus", "ai", "reading", "video", "pages", "extensions"]),
+        (.general, ["language", "browser", "downloads", "updates"]),
+        (.look, ["moyurtheme", "dial", "window", "tablook", "themes", "motion"]),
+        (.tabs, ["newtabs", "closing", "memory", "tabbar", "tabwindows", "spaces", "pins", "opening"]),
+        (.browsing, ["search", "links", "reading", "video", "pages", "typing"]),
+        (.privacy, ["blocking", "permissions", "clear", "passwords", "apple", "forms", "proxy"]),
+        (.sync, ["devices"]),
+        (.tools, ["moyurtools", "focus", "ai", "extensions", "developer"]),
+        (.keyboard, ["mouse", "anywhere", "shortcuts"]),
         (.agents, ["agentsin", "agentwork", "agentdoor"]),
-        (.advanced, ["mouse", "anywhere", "shortcuts", "proxy", "developer"]),
     ]
 
     /// The page a group is on. Light and dark is drawn with the theme.
@@ -150,20 +152,12 @@ extension SettingsIndex {
         return group(id).map { SettingsPanel.Room.of($0.page) } ?? .general
     }
 
-    /// The page a row is on: its group's, or Advanced for a row that was
-    /// behind More options.
-    static func room(of item: SettingsItem) -> SettingsPanel.Room {
-        let home = room(ofGroup: item.group)
-        return home != .advanced && isMore(item) ? .advanced : home
-    }
+    /// The page a row is on: its group's.
+    static func room(of item: SettingsItem) -> SettingsPanel.Room { room(ofGroup: item.group) }
 
     /// A page's parts, in order.
     static func parts(of room: SettingsPanel.Room) -> [String] {
-        let own = rooms.first { $0.room == room }?.parts ?? []
-        guard room == .advanced else { return own }
-        let elsewhere = rooms.filter { $0.room != .advanced }.flatMap(\.parts)
-        let withTheme = elsewhere.flatMap { $0 == "moyurtheme" ? ["theme"] : [$0] }
-        return own + withTheme.filter { id in items(in: id).contains(where: isMore) }.map { "more." + $0 }
+        rooms.first { $0.room == room }?.parts ?? []
     }
 
     /// A part's heading: its group's name, the page it came from before an
@@ -572,5 +566,40 @@ struct SettingsTabBar: View {
         }
         .padding(2)
         .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    }
+}
+
+/// The last line of a group's card: More, and how many rows wait under it.
+/// Clicked, they open in the card below it; clicked again, they fold away.
+struct MoreFold: View {
+    let open: Bool
+    let count: Int
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            HStack(spacing: 6) {
+                Text(open ? "Fewer" : "More")
+                    .font(.system(size: 12, weight: .medium))
+                if !open {
+                    Text("\(count)")
+                        .font(.system(size: 10.5, weight: .semibold).monospacedDigit())
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Palette.muted.opacity(0.14)))
+                }
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .rotationEffect(.degrees(open ? 180 : 0))
+            }
+            .foregroundStyle(Palette.muted)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(open ? "Fold these settings away" : "\(count) more setting\(count == 1 ? "" : "s") here")
+        .accessibilityLabel(open ? "Fewer settings" : "\(count) more settings")
     }
 }

@@ -67,7 +67,7 @@ final class Passkeys: NSObject {
         if let last = lastRefusalSaid, Date().timeIntervalSince(last) < 60 { return }
         lastRefusalSaid = Date()
         let words = Preferences.entitledToPasskeys
-            ? "Passkeys are off in Settings › Privacy. Sign in with your password, or turn them on there."
+            ? "Passkeys are off in Settings › Privacy and passwords. Sign in with your password, or turn them on there."
             : "Moyur can't use your Mac's passkeys until Apple approves it. Sign in with your password for now."
         if Store.testing { refusalsSaid.append(words) }
         browser.announce(words, stays: 5)

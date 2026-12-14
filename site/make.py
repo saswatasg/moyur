@@ -239,20 +239,27 @@ TOOLS = [
     ("Today", "Each new tab: your sites, today’s to-dos and what was blocked this week", "sunrise"),
     ("Spaces", "Work, home and the rest, each with its own tabs; ⌘1 to ⌘9", "layers"),
     ("Split view", "Two pages side by side in one tab", "columns"),
-    ("Tab groups", "Fold them, save them for later, or tidy loose tabs by site", "group"),
-    ("Web apps", "Any site as an app in your Dock, signed in as in Moyur", "app-window"),
     ("Reading Mode", "The article alone, in type you choose", "book-open-text"),
     ("Read Aloud", "Any page, in the Mac’s own voices", "volume-2"),
+    ("Float video", "A video keeps playing over your other windows", "picture-in-picture-2"),
     ("Focus timer", "The sites you choose wait until the session ends", "timer"),
     ("Notes", "Beside the page, synced through your iCloud", "sticky-note"),
     ("Todo", "Kept in Apple Reminders, so it’s on your iPhone too", "list-todo"),
     ("Downloads", "Several connections, resumed after a dropped line", "download"),
-    ("Capture and record", "A whole page as one picture, or the page as a video, on your Mac", "video"),
-    ("PDF markup", "Highlight and note a PDF, then save a copy", "highlighter"),
-    ("Device Preview", "Up to four phones, tablets and displays at once, with the inspector on each", "smartphone"),
     ("Touch ID lock", "Lock Moyur’s windows when you step away", "fingerprint"),
     ("Keyboard shortcuts", "⌘/ shows every one, and any can be changed", "keyboard"),
-    ("Sync and backup", "Your own iCloud, or one file you keep, for a new Mac", "refresh-cw"),
+]
+
+# What came in the latest releases, under Device Preview in "New in Moyur":
+# an icon, a name and two short lines. Kept out of TOOLS, so nothing is
+# listed twice.
+NEWS = [
+    ("Tab groups", "Save a group and close it, bring it back from the Tabs menu, or tidy loose tabs into groups by site.", "group"),
+    ("Sites as apps", "Add to Dock gives any site an app of its own, in its own window, signed in as it is in Moyur.", "app-window"),
+    ("Capture and record", "A whole long page as one picture, or the page as a video with its sound. Both stay on your Mac.", "video"),
+    ("PDF markup", "Highlight, underline and add notes to a PDF, then save a copy.", "highlighter"),
+    ("Send Tab", "The page you’re on, sent to your other Mac through your own iCloud.", "send"),
+    ("Sync and backup", "Your spaces, history and settings come back on a new Mac, from iCloud or one file you keep.", "refresh-cw"),
 ]
 
 # The browsers Moyur brings things over from (Import.swift).
@@ -373,6 +380,8 @@ def scenes(found):
         for row in (spoken[:half], spoken[half:]))
     out["language_count"] = str(len(spoken))
     out["tools"] = "\n".join(f'      <li>{icon(mark)}<div><h3>{e(name)}</h3><p>{e(line)}</p></div></li>' for name, line, mark in TOOLS)
+    out["news"] = "\n".join(f'      <li>{icon(mark)}<h3>{e(name)}</h3><p>{e(line)}</p></li>' for name, line, mark in NEWS)
+    out["smartphone_icon"] = icon("smartphone")
     out["browsers"] = "".join(f"<span>{e(name)}</span>" for name in BROWSERS)
     return out
 

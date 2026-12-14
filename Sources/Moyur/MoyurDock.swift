@@ -449,6 +449,7 @@ struct ToolsMenuDoor: View {
                 case .settings: Button(tool.title) { browser.show(InternalPage(.settings)) }
                 }
             }
+            PageToolsSection(browser: browser)
         } label: {
             Image(systemName: store.focusEnds != nil ? "timer" : "square.grid.2x2")
                 .font(.system(size: 11, weight: .medium))
@@ -706,5 +707,29 @@ struct ThemePicker: View {
         Divider()
         Button("Make a Theme…") { ThemeGallery.makeNew() }
         Button("All Themes…") { ThemeGallery.open() }
+    }
+}
+
+
+/// What can be done with the page in front, at the foot of the Tools menu
+/// in the window: the browser's own home for what the menu bar's View and
+/// File menus hold too (2026-12-14).
+struct PageToolsSection: View {
+    @ObservedObject var browser: Browser
+
+    var body: some View {
+        if let tab = browser.active, tab.isWeb, !browser.isPopup {
+            Section("This Page") {
+                if browser.prefs.capturesPages {
+                    Button("Capture Whole Page") { browser.captureWholePage() }
+                }
+                RecordPageItem(browser: browser)
+                Button("Device Preview\u{2026}") { DevicePreview.shared.show(from: browser) }
+                Button("Add to Dock\u{2026}") { WebApps.add(tab, in: browser) }
+                if tab.showsPDF {
+                    Button("Mark Up PDF\u{2026}") { PDFMarkup.open(tab, in: browser) }
+                }
+            }
+        }
     }
 }

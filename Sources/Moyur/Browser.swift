@@ -1748,7 +1748,7 @@ final class Browser: NSObject, ObservableObject {
         case .failure(Chromium.Trouble.noPassphrase):
             announce("\(name) didn't give up its keychain key")
         case .failure(Mozilla.Trouble.primaryPassword):
-            announce("\(name) has a primary password — export your passwords from it (Settings › Privacy › Passwords › ⋯ › Export) and bring in the CSV file")
+            announce("\(name) has a primary password — export your passwords from it (Settings › Privacy and passwords › Passwords › ⋯ › Export) and bring in the CSV file")
         case .failure:
             announce("Nothing readable in \(name)")
         }
@@ -2890,6 +2890,22 @@ final class Browser: NSObject, ObservableObject {
 
     /// A line that rises from the bottom, says one thing, and leaves.
     @Published private(set) var announcement: String?
+    /// A hint at the foot of the window (Hints.swift), while it stays.
+    @Published private(set) var tip: String?
+    private var tipGoes: DispatchWorkItem?
+
+    func showTip(_ text: String) {
+        withAnimation(Browser.lineMotion) { tip = text }
+        tipGoes?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.hideTip() }
+        tipGoes = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Hints.stays, execute: work)
+    }
+
+    func hideTip() {
+        tipGoes?.cancel()
+        withAnimation(Browser.lineMotion) { tip = nil }
+    }
     /// The file a "Saved …" line is about: clicked, the line shows it in
     /// the Finder, and it stays long enough to be clicked.
     @Published private(set) var announcedFile: URL?

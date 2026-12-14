@@ -485,7 +485,9 @@ final class ShortcutStore: ObservableObject {
 
     /// Changed commands, and Space keys which have no menu to handle their defaults.
     func customCommand(on combo: KeyCombo) -> Command? {
-        Command.all.first { (changed[$0.id] != nil || $0.section == .spaces) && key(for: $0.id) == combo }
+        Command.all.first {
+            (changed[$0.id] != nil || $0.section == .spaces || Command.offMenu.contains($0.id)) && key(for: $0.id) == combo
+        }
     }
 
     /// A key an extension may not have: one of the Mac's, or one of
@@ -690,4 +692,12 @@ extension Command {
     /// Edit Site Style…: with Your own style for a site off, not listed,
     /// and its key goes on to the page.
     static let styles: Set<String> = ["view.style"]
+    /// Commands kept out of the menu bar (2026-12-14): they live in the
+    /// browser itself, the site's menu, Settings, or the address field
+    /// (type their name). Their keys, the default or one you chose, still
+    /// work, from here rather than from a menu item.
+    static let offMenu: Set<String> = [
+        "file.exportSpaces", "history.clear", "view.siteAds", "view.hide", "view.hidden", "view.style",
+        "view.foldGroups", "view.unfoldGroups",
+    ]
 }

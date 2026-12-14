@@ -437,6 +437,7 @@ struct SiteCard: View {
             Row("Print…", keys: ShortcutStore.shared.key(for: "file.print")?.display ?? "") { after { browser.printPage() } }
             zoom
             blocker
+            siteTools
             VPNLine(host: tab.pageAddress.flatMap { ["http", "https"].contains($0.scheme?.lowercased() ?? "") ? $0.host() : nil }) { tab.reload() }
             if let url = tab.pageAddress, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
                 Row("Site Permissions", submenu: true) { showingPermissions = true }
@@ -494,7 +495,7 @@ struct SiteCard: View {
                         }.padding(.horizontal, MenuMetrics.text).frame(height: MenuMetrics.row)
                     }
                     if !prefs.siteNotifications {
-                        Text("Notifications are off in Settings › Privacy.")
+                        Text("Notifications are off in Settings › Privacy and passwords.")
                             .font(.system(size: 11)).foregroundStyle(Color(nsColor: .secondaryLabelColor))
                             .frame(width: 230, alignment: .leading)
                             .padding(.horizontal, MenuMetrics.text).padding(.vertical, 6)
@@ -583,6 +584,24 @@ struct SiteCard: View {
     /// won't show until ads are allowed needs a way through there as well.
     /// The page reloads, as the blocker is decided for a page as it starts
     /// (#861).
+    /// The site's own tools: parts of it hidden, and its style. They left
+    /// the menu bar for here, where the site is (2026-12-14).
+    @ViewBuilder private var siteTools: some View {
+        if tab.isWeb, !browser.isPopup {
+            Row("Hide Elements\u{2026}", keys: ShortcutStore.shared.key(for: "view.hide")?.display ?? "") {
+                after { browser.toggleHiding() }
+            }
+            Row("Hidden on This Site\u{2026}", keys: ShortcutStore.shared.key(for: "view.hidden")?.display ?? "") {
+                after { browser.reviewing.toggle() }
+            }
+            if prefs.sitesStyles, !tab.shy {
+                Row("Edit Site Style\u{2026}", keys: ShortcutStore.shared.key(for: "view.style")?.display ?? "") {
+                    after { browser.editSiteStyle() }
+                }
+            }
+        }
+    }
+
     @ViewBuilder private var blocker: some View {
         if let host = Self.blockerHost(tab, browser) {
             Blocker(tab: tab, host: host) { tab.reload() }

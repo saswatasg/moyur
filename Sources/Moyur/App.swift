@@ -126,10 +126,6 @@ struct MoyurApp: App {
                 // other way in opens too.
                 Button("Bring Things Over…") { browser.bringingIn = "" }
                     .shortcut("file.import")
-                // Every space, its pins and its tabs, to a file any browser
-                // imports, or Moyur's own (SpacesExport.swift).
-                Button("Export Spaces…") { browser.exportSpaces() }
-                    .shortcut("file.exportSpaces")
                 Divider()
                 Button("Close Tab") { browser.closeFront() }
                     .shortcut("file.closeTab")
@@ -171,9 +167,19 @@ struct MoyurApp: App {
                 // in the menu (idea 814).
                 Button("Paste and Match Style") { Browser.pasteMatchingStyle() }
                     .shortcut("edit.pasteMatchStyle")
+                // The page's address, three ways, and an address pasted to
+                // go to: together here, as in Safari's Edit menu.
+                Button("Copy Address") { browser.copyAddress() }
+                    .shortcut("tabs.copyAddress")
+                    .disabled(!(browser.active?.isWeb ?? false))
                 Button("Copy Clean Link") { browser.copyCleanLink() }
                     .shortcut("edit.copyCleanLink")
                     .disabled(browser.active?.isBlank ?? true)
+                Button("Copy as Markdown Link") { browser.copyMarkdownLink() }
+                    .shortcut("tabs.copyMarkdown")
+                    .disabled(!(browser.active?.isWeb ?? false))
+                Button("Paste and Go") { browser.pasteAndGo() }
+                    .shortcut("tabs.pasteAndGo")
                 Button("Clip Selection to a Note") { browser.clipToNote() }
                     .shortcut("edit.clipToNote")
                     .disabled(!(browser.active?.isWeb ?? false) || browser.isPopup)
@@ -229,9 +235,6 @@ struct MoyurApp: App {
                        ? (browser.folded ? "Show Sidebar" : "Hide Sidebar")
                        : (browser.folded ? "Show Tab Bar" : "Hide Tab Bar")) { browser.toggleFold() }
                     .shortcut("view.fold")
-                // Moyur: every shortcut at once, over the window.
-                Button("Keyboard Shortcuts") { MoyurShortcuts.toggle(browser) }
-                    .shortcut("view.shortcuts")
                 // Moyur's desk, in the side panel (MoyurDesk.swift).
                 Toggle("Todo", isOn: Binding(get: { browser.deskShown(.todo) }, set: { _ in browser.toggleDesk(.todo) }))
                     .shortcut("view.todo")
@@ -239,30 +242,13 @@ struct MoyurApp: App {
                 Toggle("Notes", isOn: Binding(get: { browser.deskShown(.notes) }, set: { _ in browser.toggleDesk(.notes) }))
                     .shortcut("view.notes")
                     .disabled(browser.isPopup)
-                Button("Ads on This Site…") { browser.showAdsOnThisSite() }
-                    .shortcut("view.siteAds")
-                    .disabled(!browser.canShowAdsOnThisSite)
-                Picker("Tabs Wear", selection: Binding(
-                    get: { browser.prefs.glyph },
-                    set: { browser.prefs.glyph = $0 }
-                )) {
-                    ForEach(Glyph.allCases) { glyph in
-                        Text(glyph.title).tag(glyph)
-                    }
-                }
-                // Moyur: the theme and the Dock (MoyurTheme.swift, MoyurDock.swift).
+                // Moyur: how much shows, and a focus session. The theme, what
+                // tabs wear, which tools show and the language are settings:
+                // Settings › How it looks and Tools. The site's own tools
+                // (hidden parts, its style) are in the site's menu in the
+                // address field; Command.offMenu keeps their keys.
                 Menu("How Much Shows") { DialMenu(browser: browser) }
-                Menu("Theme") { ThemePicker() }
-                Menu("Tools") { ToolsMenu() }
                 Menu("Focus") { FocusMenu(browser: browser) }
-                Menu("Language") { LanguageMenu() }
-                // Every group of the space on screen, folded or opened at once.
-                Button("Fold All Groups") { browser.foldAllGroups(true) }
-                    .shortcut("view.foldGroups")
-                    .disabled(!browser.canFoldAllGroups)
-                Button("Unfold All Groups") { browser.foldAllGroups(false) }
-                    .shortcut("view.unfoldGroups")
-                    .disabled(!browser.canUnfoldAllGroups)
                 Divider()
                 Button("Reload Page") { browser.reload() }
                     .shortcut("view.reload")
@@ -325,16 +311,6 @@ struct MoyurApp: App {
                         .disabled(!(browser.active?.isWeb ?? false))
                 }
                 RecordPageItem(browser: browser)
-                Button("Hide Elements…") { browser.toggleHiding() }
-                    .shortcut("view.hide")
-                Button("Hidden on This Site…") { browser.reviewing.toggle() }
-                    .shortcut("view.hidden")
-                // Only once it is on (Settings › Tools › Pages).
-                if browser.prefs.sitesStyles {
-                    Button("Edit Site Style…") { browser.editSiteStyle() }
-                        .shortcut("view.style")
-                        .disabled(!(browser.active?.isWeb ?? false) || browser.active?.shy == true)
-                }
                 Divider()
                 Button("Zoom In") { browser.zoom(by: 1.1) }
                     .shortcut("view.zoomIn")
@@ -465,14 +441,6 @@ struct MoyurApp: App {
                     }
                         .disabled(!(browser.active.map(browser.liftable) ?? false))
                 }
-                Button("Copy Address") { browser.copyAddress() }
-                    .shortcut("tabs.copyAddress")
-                    .disabled(!(browser.active?.isWeb ?? false))
-                Button("Copy as Markdown Link") { browser.copyMarkdownLink() }
-                    .shortcut("tabs.copyMarkdown")
-                    .disabled(!(browser.active?.isWeb ?? false))
-                Button("Paste and Go") { browser.pasteAndGo() }
-                    .shortcut("tabs.pasteAndGo")
                 Divider()
                 Button("Close Other Tabs") { if let tab = browser.active { browser.closeOthers(but: tab) } }
                     .shortcut("tabs.closeOthers")
@@ -571,8 +539,6 @@ struct MoyurApp: App {
                 Divider()
                 Button("Clear Browsing Data…") { browser.clearBrowsingData() }
                     .shortcut("history.clearData")
-                Button("Clear History") { browser.clearHistory() }
-                    .shortcut("history.clear")
             }
             // Moyur › About Moyur, our own window with a What's New button
             // (About.swift); then Check for Updates…, as in any Mac app, and
@@ -606,6 +572,7 @@ private struct QuitAndHelp: Commands {
         }
         CommandGroup(replacing: .help) {
             Button("Keyboard Shortcuts") { MoyurShortcuts.toggle(Browsers.frontBrowser) }
+                .shortcut("view.shortcuts")
             // Moyur's setup again, from its first step (Welcome.swift).
             Button("Welcome Tour…") { Browsers.frontBrowser.welcoming = true }
                 .shortcut("app.welcome")
@@ -1070,6 +1037,12 @@ struct ContentView: View {
     private var bars: some View {
         VStack(spacing: 8) {
             announcement
+            if let tip = browser.tip, browser.announcement == nil {
+                TipLine(text: tip) { browser.hideTip() }
+                    .transition(Motion.reduced ? .opacity
+                                : .modifier(active: Focus(blur: 8, scale: 0.9, opacity: 0),
+                                            identity: Focus(blur: 0, scale: 1, opacity: 1)))
+            }
             // A coding agent's question; never anything over the page once
             // it is answered (AgentBanner).
             AgentBar(browser: browser)
@@ -2180,9 +2153,10 @@ struct ContentView: View {
             return true
         }
 
-        // Space keys have no menu; other commands arrive here when rebound.
-        // A key taken off a command goes back to the page.
-        if ShortcutStore.shared.anyChanged || browser.prefs.usesSpaces, let combo = KeyCombo(event: event) {
+        // Space keys have no menu, nor the commands kept out of the menu bar
+        // (Command.offMenu); other commands arrive here when rebound. A key
+        // taken off a command goes back to the page.
+        if let combo = KeyCombo(event: event), !event.modifierFlags.intersection([.command, .option, .control]).isEmpty {
             if let command = ShortcutStore.shared.customCommand(on: combo) {
                 if command.section == .spaces, !browser.prefs.usesSpaces { return false }
                 if command.section == .profiles, !Profiles.shared.several { return false }

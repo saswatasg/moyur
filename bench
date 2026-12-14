@@ -80,6 +80,7 @@
                                        renamed, nested, deleted; each answers the lines drawn (kind, depth, title,
                                        folded), the folders and the saved order; drawn: the column drawn off
                                        screen and its lines read back
+    ./bench hints [reset]               test run: the hint that fits now, shown at once; and the menu bar as it stands
     ./bench devices [open ID [TAB] | state | mode M | inspect ID [console|pick] | rotate ID | close]
                                        test run: Device Preview's devices, the mode, a device's inspector
     ./bench group [ID new [NAME] | ID NAME | ID none | fold NAME | close NAME]
@@ -446,6 +447,9 @@ def main(argv):
         elif len(args) >= 2 and args[1] == "new": request["id"], request["new"], request["name"] = args[0], True, " ".join(args[2:])
         elif len(args) >= 2: request["id"], request["name"] = args[0], " ".join(args[1:])
         elif args: sys.exit("usage: bench group [ID new [NAME] | ID NAME | ID none | fold NAME | close NAME]")
+    elif verb == "hints":
+        if args and args[0] == "reset": request["reset"] = True
+        elif args: sys.exit("usage: bench hints [reset]")
     elif verb == "devices":
         usage = "usage: bench devices [open ID [TAB] | state | mode mirror|follow|own | inspect ID [console|pick] | rotate ID | close]"
         if not args or args[0] == "state": request["action"] = "state"

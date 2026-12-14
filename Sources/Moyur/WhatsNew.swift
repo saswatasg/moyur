@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.4.1"),
         Release(version: "1.4.0"),
         Release(version: "1.3.0"),
         Release(version: "1.2.0"),
@@ -281,6 +282,24 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.4.1", date: "14 December 2026",
+            headline: "Simpler Settings and a leaner menu bar, the page\u{2019}s tools in the window, and a hint now and then.",
+            new: [
+                "Settings has nine pages named for what they hold: Basics, How it looks, Tabs and windows, Browsing the web, Privacy and passwords, Sync and backup, Tools, Keyboard and mouse, and Agents. The settings few people change wait under More in each card.",
+                "The Tools menu in the window has This Page: Capture Whole Page, Record Page, Device Preview, Add to Dock and Mark Up PDF. The site\u{2019}s menu, from its icon in the address field, has Hide Elements, Hidden on This Site and Edit Site Style.",
+                "A hint now and then: one line at the foot of the window when what you\u{2019}re doing has a quicker way, such as two tabs on the same page. Never in your first day, at most one a day, never the same one twice. Settings \u{203A} Basics \u{203A} Show hints now and then turns them off.",
+                "The welcome has a page for bigger jobs: tab groups, Device Preview, capture and record, sites as apps, Send Tab, PDF markup, backup and sync, and the blocker, each in a line.",
+            ],
+            better: [
+                "A leaner menu bar: items that were there twice, or that now live in the window, are gone. Copy Address, Copy Clean Link, Copy as Markdown Link and Paste and Go sit together in Edit. Every shortcut still works.",
+                "Sync with iCloud, Handoff and Back up and restore have a page of their own, Sync and backup.",
+            ],
+            fixed: [
+                "Dragging a Device Preview window no longer sends it, and the other devices, behind the browser.",
+                "The icon beside Connections for each download shows again.",
+            ]
+        ),
         Notes(
             version: "1.4.0", date: "14 December 2026",
             headline: "Device Preview, tab groups you can save and tidy, web apps in the Dock, and pages you can record.",

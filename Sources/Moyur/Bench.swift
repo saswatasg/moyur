@@ -4515,6 +4515,16 @@ final class Bench {
             browser.move(tab, to: to)
             answer(["at": browser.tabs.firstIndex { $0.id == tab.id } ?? -1])
 
+        case "hints":
+            // Hints.swift: the hint that fits this window now, shown at once
+            // (the day's limit and the first day skipped). "reset" forgets
+            // the ones already shown. Test runs only.
+            guard Store.testing else { answer(["error": "hints only works on a --test run"]); return }
+            if request["reset"] as? Bool == true { Store.settings.removeObject(forKey: Hints.shownKey) }
+            let id = Hints.shared.check(browser, force: true)
+            answer(["shown": id ?? "", "tip": browser.tip ?? "", "on": Hints.shared.on,
+                    "menubar": Bench.menuBar()])
+
         case "devices":
             // Device Preview (DevicePreview.swift): devices opened for a tab,
             // the mode, the inspector, and what each device's page sees.
@@ -6588,10 +6598,10 @@ final class Bench {
                 if var page = parts.first.flatMap(SettingsPanel.Page.named) {
                     if parts.count > 1 {
                         SettingsTabs.shared.choose(parts[1], on: page)
-                        // Its More options are in Advanced now.
+                        // Its More, opened in its own card.
                         if more {
                             SettingsTabs.shared.open(parts[1])
-                            page = SettingsPanel.Room.advanced.home
+                            page = SettingsPanel.Room.of(page).home
                         }
                     }
                     browser.settingsPage = page
@@ -8187,6 +8197,31 @@ extension Bench {
             group.notify(queue: .main) {
                 answer(["mode": preview.mode.rawValue, "source": preview.sourceTitle, "devices": found])
             }
+        }
+    }
+}
+
+extension Bench {
+    /// The menu bar as it stands: each menu's items, an item marked "off"
+    /// when it can't be chosen now, and any menu with nothing in it.
+    @MainActor
+    static func menuBar() -> [[String: Any]] {
+        guard let main = NSApp.mainMenu else { return [] }
+        return main.items.compactMap { top in
+            guard let menu = top.submenu else { return nil }
+            menu.update()
+            func list(_ menu: NSMenu) -> [String] {
+                menu.items.filter { !$0.isSeparatorItem && !$0.isHidden }.map { item in
+                    let name = item.title + (item.isEnabled ? "" : " [off]")
+                    if let sub = item.submenu {
+                        sub.update()
+                        let inside = list(sub)
+                        return inside.isEmpty ? name + " [empty]" : name + " \u{203A} {" + inside.joined(separator: "; ") + "}"
+                    }
+                    return name
+                }
+            }
+            return ["menu": top.title, "items": list(menu)]
         }
     }
 }

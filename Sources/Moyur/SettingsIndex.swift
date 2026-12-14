@@ -61,7 +61,7 @@ enum SettingsIndex {
     static let groups: [SettingsGroup] = [
         .init(id: "language", page: .general, title: "Language", icon: "character.bubble"),
         .init(id: "browser", page: .general, title: "Your browser", icon: "globe.desk"),
-        .init(id: "devices", page: .general, title: "Sync and other devices", icon: "icloud"),
+        .init(id: "devices", page: .sync, title: "Sync and other devices", icon: "icloud"),
         .init(id: "downloads", page: .general, title: "Downloads", icon: "arrow.down.circle"),
         // Edit › Spelling and Grammar and Substitutions, as rows too. Their
         // controls are Browsing's, where the first two always were.
@@ -74,7 +74,7 @@ enum SettingsIndex {
         .init(id: "themes", page: .appearance, title: "New tab", icon: "photo.artframe"),
         .init(id: "motion", page: .appearance, title: "Motion", icon: "wind"),
 
-        .init(id: "dial", page: .tools, title: "How much shows", icon: "dial.medium"),
+        .init(id: "dial", page: .appearance, title: "How much shows", icon: "dial.medium"),
         .init(id: "moyurtools", page: .tools, title: "Tools", icon: "square.grid.2x2"),
         .init(id: "focus", page: .tools, title: "Focus", icon: "timer"),
 
@@ -169,12 +169,16 @@ enum SettingsIndex {
               title: "Back up and restore", detail: "Everything in Moyur, in one file, for a new Mac",
               more: "Back Up… makes one file with your spaces, pins and their folders, bookmarks, all your history, Notes, open tabs, themes, profiles, extensions and settings. A password is optional: with one, the file is encrypted and nobody can open it without it; forgotten, it can't be got back. Restore… puts a backup in place of what Moyur has on this Mac, keeps what was here in a folder beside Moyur's, and restarts. Never in a backup: passwords (Apple Passwords keeps them, through iCloud Keychain), cookies, sign-ins and downloads.",
               words: ["backup", "back up", "restore", "new mac", "recover", "export", "file", "password", "encrypt", "move", "migrate", "everything"]),
+        .init(id: "hints.on", group: "browser", icon: "lightbulb",
+              title: "Show hints now and then", detail: "One line when what you're doing has a quicker way. At most one a day",
+              more: "A hint shows only when it fits what is on screen, such as two tabs with the same page, never the same one twice, never in your first day, and goes by itself after a few seconds.",
+              keys: [Hints.onKey], words: ["hints", "tips", "help", "suggestions", "learn"]),
         .init(id: "quit.confirm", group: "browser", icon: "power",
               title: "Confirm before quitting", detail: "Ask before ⌘Q or Quit Moyur closes the browser",
               keys: ["quit.confirm"], words: ["quit", "cmd q"]),
         .init(id: "downloads.folder", group: "downloads", icon: "folder",
               title: "Save to", detail: "", keys: ["downloads"], words: ["download folder"]),
-        .init(id: "downloads.lanes", group: "downloads", icon: "arrow.down.left.arrow.down.right",
+        .init(id: "downloads.lanes", group: "downloads", icon: "arrow.down.circle.dotted",
               title: "Connections for each download", detail: "Big files come in over several at once, and pick up where they stopped",
               more: "For a file of 1 MB or more from a site that serves files in pieces, Moyur asks for several pieces at once and puts them together. Pause and Resume go on from where it was, after a dropped connection, a night asleep or quitting Moyur, and Downloads shows the speed and the time left. Three files come in at a time; the rest wait their turn, and Start Now moves one ahead. It asks with the tab\u{2019}s own sign-in and goes through your VPN or proxy. Private tabs\u{2019} downloads stay as they were. 1 still gets you Pause and Resume across quits; Off leaves every download as WebKit makes it.",
               keys: [Lanes.connectionsKey], words: ["download manager", "accelerator", "connections", "segments", "threads", "resume", "pause", "queue", "speed", "idm", "parallel"]),
@@ -689,7 +693,7 @@ enum SettingsIndex {
               keys: ["launcher.key"], words: ["hotkey", "global shortcut", "shift command space"], parent: "launcher.on"),
         .init(id: "launcher.little", group: "anywhere", icon: "macwindow",
               title: "Open in a small window", detail: "Return opens the page in a small window over the app you're in, not in Moyur's window",
-              more: "As links from other apps can (Settings › General): a small window with the page and Open in Moyur, to read and close or to keep. A page already open in a tab, picked from the list, still goes to its tab.",
+              more: "As links from other apps can (Settings › Browsing the web › Links): a small window with the page and Open in Moyur, to read and close or to keep. A page already open in a tab, picked from the list, still goes to its tab.",
               keys: ["launcher.little"], words: ["little arc", "little window", "small window", "quick look", "option command n"], parent: "launcher.on"),
 
         // About

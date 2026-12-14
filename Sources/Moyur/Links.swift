@@ -173,6 +173,8 @@ final class Links: NSObject, NSApplicationDelegate {
             Shared.prefs.followFile()
             // The address field from any app, once asked for (Launcher.swift).
             Launcher.shared.start()
+            // A hint now and then, when it fits (Hints.swift).
+            Hints.shared.start()
             // Live folders fetched, and kept fresh (LiveFolders.swift).
             LiveFolders.start()
             // Back to a page's full screen after ⌘Tab (FullScreenReturn.swift).

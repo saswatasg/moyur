@@ -42,10 +42,10 @@ struct ShortcutsPage: View {
 
     private var numbersNote: String {
         if prefs.usesSpaces && prefs.spacesOnCommand {
-            return "The ninth is the last. ⌘1–⌘9 switch spaces: Settings › Tabs and spaces"
+            return "The ninth is the last. ⌘1–⌘9 switch spaces: Settings › Tabs and windows"
         }
         return prefs.usesSpaces
-            ? "The ninth is the last. To switch spaces with them instead: Settings › Tabs and spaces"
+            ? "The ninth is the last. To switch spaces with them instead: Settings › Tabs and windows"
             : "The ninth is the last. With spaces on, they can switch spaces instead"
     }
 
@@ -143,7 +143,7 @@ private struct FixedKey: View {
                 RoundedRectangle(cornerRadius: 7, style: .continuous)
                     .strokeBorder(Palette.hairline, lineWidth: 1)
             )
-            .help("Set in Settings › Tabs and spaces")
+            .help("Set in Settings › Tabs and windows")
     }
 }
 

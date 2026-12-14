@@ -45,7 +45,7 @@ struct SettingsPanel: View {
     @State private var lit: String?
 
     enum Page: String, CaseIterable, Identifiable {
-        case general, appearance, tools, tabs, browsing, spaces, passwords, privacy, ai, extensions, keyboard, agents, about
+        case general, appearance, tools, tabs, browsing, spaces, passwords, privacy, sync, ai, extensions, keyboard, agents, about
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -57,6 +57,7 @@ struct SettingsPanel: View {
             case .spaces: return "Spaces & Pins"
             case .passwords: return "Passwords"
             case .privacy: return "Privacy"
+            case .sync: return "Sync and backup"
             case .ai: return "AI"
             case .extensions: return "Extensions"
             case .keyboard: return "Keyboard & Mouse"
@@ -74,6 +75,7 @@ struct SettingsPanel: View {
             case .spaces: return "square.stack"
             case .passwords: return "key"
             case .privacy: return "hand.raised"
+            case .sync: return "icloud"
             case .ai: return "text.bubble"
             case .extensions: return "puzzlepiece.extension"
             case .keyboard: return "keyboard"
@@ -90,14 +92,17 @@ struct SettingsPanel: View {
             case "shortcuts", "mouse": return .keyboard
             // Moyur: Themes went into Appearance; the tools and focus have a section.
             case "themes", "theme": return .appearance
-            case "focus", "dock", "dial": return .tools
+            case "dial": return .appearance
+            case "focus", "dock": return .tools
+            case "icloud", "backup", "devices": return .sync
+            case "proxy", "vpn": return .privacy
             default: return Page(rawValue: name.lowercased())
             }
         }
         /// The rail's three blocks: the browser, your data and tools, About.
         static var blocks: [[Page]] {
             [[.general, .appearance, .tools, .tabs, .browsing, .spaces],
-             [.passwords, .privacy] + (AI.shipped ? [.ai] : []) + [.extensions, .keyboard, .agents],
+             [.passwords, .privacy, .sync] + (AI.shipped ? [.ai] : []) + [.extensions, .keyboard, .agents],
              [.about]]
         }
     }
@@ -108,18 +113,24 @@ struct SettingsPanel: View {
     /// in Advanced. The
     /// sections still name a row's family (its control) and the page asked
     /// for by name (moyur://settings/passwords opens Privacy).
+    /// Each page is named for what it is about, in plain words, and holds
+    /// everything on that and nothing else (2026-12-14). A group's rows most
+    /// people never need wait under More in the group's own card, not on a
+    /// page of leftovers.
     enum Room: String, CaseIterable, Identifiable {
-        case general, look, tabs, privacy, tools, agents, advanced
+        case general, look, tabs, browsing, privacy, sync, tools, keyboard, agents
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .general: return "General"
-            case .look: return "Look"
-            case .tabs: return "Tabs and spaces"
-            case .privacy: return "Privacy"
+            case .general: return "Basics"
+            case .look: return "How it looks"
+            case .tabs: return "Tabs and windows"
+            case .browsing: return "Browsing the web"
+            case .privacy: return "Privacy and passwords"
+            case .sync: return "Sync and backup"
             case .tools: return "Tools"
+            case .keyboard: return "Keyboard and mouse"
             case .agents: return "Agents"
-            case .advanced: return "Advanced"
             }
         }
         var icon: String {
@@ -127,10 +138,12 @@ struct SettingsPanel: View {
             case .general: return "gearshape"
             case .look: return "paintbrush"
             case .tabs: return "square.on.square"
+            case .browsing: return "globe"
             case .privacy: return "hand.raised"
+            case .sync: return "icloud"
             case .tools: return "slider.horizontal.3"
+            case .keyboard: return "keyboard"
             case .agents: return "cursorarrow.rays"
-            case .advanced: return "wrench.and.screwdriver"
             }
         }
         /// The section that stands for it, kept as the page Settings is on.
@@ -139,10 +152,12 @@ struct SettingsPanel: View {
             case .general: return .general
             case .look: return .appearance
             case .tabs: return .tabs
+            case .browsing: return .browsing
             case .privacy: return .privacy
+            case .sync: return .sync
             case .tools: return .tools
+            case .keyboard: return .keyboard
             case .agents: return .agents
-            case .advanced: return .keyboard
             }
         }
         /// Where a section asked for by name is.
@@ -151,21 +166,23 @@ struct SettingsPanel: View {
             case .general, .about: return .general
             case .appearance: return .look
             case .tabs, .spaces: return .tabs
+            case .browsing: return .browsing
             case .passwords, .privacy: return .privacy
-            case .tools, .browsing, .ai, .extensions: return .tools
+            case .sync: return .sync
+            case .tools, .ai, .extensions: return .tools
+            case .keyboard: return .keyboard
             case .agents: return .agents
-            case .keyboard: return .advanced
             }
         }
-        /// The rail's two blocks: the five most open, then Agents (0.4)
-        /// and Advanced.
-        static let blocks: [[Room]] = [[.general, .look, .tabs, .privacy, .tools], [.agents, .advanced]]
+        /// The rail's two blocks: the everyday pages, then the ones for
+        /// tools, keys and agents.
+        static let blocks: [[Room]] = [[.general, .look, .tabs, .browsing, .privacy, .sync], [.tools, .keyboard, .agents]]
     }
 
     /// The page on screen.
     private var room: Room { Room.of(page) }
 
-    private static let rail: CGFloat = 196
+    private static let rail: CGFloat = 232
     private static let column: CGFloat = 600
     private static let width: CGFloat = 720
     private static let height: CGFloat = 540
@@ -508,17 +525,31 @@ struct SettingsPanel: View {
         .id("part." + id)
     }
 
-    /// A group's rows on this page: the ones most people want on its own
-    /// page, the rest in Advanced; Advanced's own groups whole there.
+    /// A group's rows: every one of them, on the group's own page.
     private func rows(of group: String, in room: Room) -> [SettingsItem] {
-        let all = SettingsIndex.items(in: group).filter(shown)
-        guard room == .advanced else { return all.filter { !SettingsIndex.isMore($0) } }
-        return SettingsIndex.room(ofGroup: group) == .advanced ? all : all.filter(SettingsIndex.isMore)
+        SettingsIndex.items(in: group).filter(shown)
     }
 
-    /// One group's card.
+    /// One group's card: the rows most people want, then More, which opens
+    /// on the rest in the same card.
     private func card(_ group: SettingsGroup, in room: Room) -> some View {
-        Card { rows(rows(of: group.id, in: room), searched: false) }
+        let all = rows(of: group.id, in: room)
+        let main = all.filter { !SettingsIndex.isMore($0) }
+        let extra = all.filter(SettingsIndex.isMore)
+        let open = SettingsTabs.shared.isOpen(group.id)
+        return Card {
+            rows(main, searched: false)
+            if !extra.isEmpty {
+                if !main.isEmpty { Rule() }
+                MoreFold(open: open, count: extra.count) {
+                    withAnimation(Motion.quick) { SettingsTabs.shared.toggle(group.id) }
+                }
+                if open {
+                    Rule()
+                    rows(extra, searched: false)
+                }
+            }
+        }
     }
 
     /// In its section, a dependent row is there only while it counts.
@@ -572,8 +603,8 @@ struct SettingsPanel: View {
                     let there = first.map(SettingsIndex.room(of:)) ?? SettingsIndex.room(ofGroup: group.id)
                     query = ""
                     page = there.home
-                    SettingsTabs.shared.target = there == .advanced && SettingsIndex.room(ofGroup: group.id) != .advanced
-                        ? "more." + group.id : (group.id == "theme" ? "moyurtheme" : group.id)
+                    if let first, SettingsIndex.isMore(first) { SettingsTabs.shared.open(group.id) }
+                    SettingsTabs.shared.target = group.id == "theme" ? "moyurtheme" : group.id
                     lit = first?.findOnly == false ? first?.id : nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { withAnimation(Motion.quick) { lit = nil } }
                 } label: {
@@ -759,6 +790,7 @@ struct SettingsPanel: View {
                 Pill("Back Up…", filled: true) { BackupPanel.backUp(browser) }
             }
         case "quit.confirm": Switch(on: $prefs.confirmsQuit)
+        case "hints.on": Switch(on: Binding(get: { Hints.shared.on }, set: { Hints.shared.on = $0 }))
         case "downloads.folder": Pill("Change…") { chooseFolder() }
         case "downloads.lanes": LanesPicker()
         case "downloads.ask": Switch(on: $prefs.asksWhereToSave)
