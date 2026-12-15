@@ -5,17 +5,16 @@ import Foundation
 // nothing to license and nothing to download. "Bansuri dawn": a bamboo
 // flute's few long notes in Raag Bhupali (Sa Re Ga Pa Dha, five calm notes),
 // sliding into one another as a bansuri's do (meend), its breath audible
-// under the tone, over a shruti box's soft drone of Sa and Pa breathing in
-// slow strokes. Drawn once into a buffer of about a minute, off the main
-// thread, its tail folded back into its start so it loops without a seam,
-// then played quietly through a hall's reverb, fading in and out.
+// under the tone. The flute alone: the shruti box's low drone under it
+// (1.0 to 1.4) sounded like a gust of air, and went in 1.5. Drawn once into
+// a buffer of about a minute, off the main thread, its tail folded back
+// into its start so it loops without a seam, then played quietly through a
+// hall's reverb, fading in and out.
 
 enum MoyurMusic {
     static let sampleRate: Double = 44_100
-    /// One loop: nine of the drone's strokes, seven seconds apart.
-    static let stroke: Double = 7
-    static let strokes = 9
-    static var length: Double { stroke * Double(strokes) }
+    /// One loop, the flute's four phrases and the rest after them.
+    static let length: Double = 63
 
     /// Sa, the tonic: middle C, a medium bansuri's.
     static let sa: Double = 261.63
@@ -41,19 +40,6 @@ enum MoyurMusic {
         var left = [Swift.Float](repeating: 0, count: total + tail)
         var right = [Swift.Float](repeating: 0, count: total + tail)
 
-        // The drone: one stroke of the shruti box's bellows, drawn once per
-        // side (each a hair apart in tune, for width) and laid down again
-        // every seven seconds, the strokes overlapping so it never stops.
-        let strokeL = bellows(detune: -0.12), strokeR = bellows(detune: 0.12)
-        for n in 0..<strokes {
-            let start = Int(Double(n) * stroke * rate)
-            let count = min(strokeL.count, left.count - start)
-            for k in 0..<count {
-                left[start + k] += strokeL[k]
-                right[start + k] += strokeR[k]
-            }
-        }
-
         // The flute, a little right of centre.
         for phrase in phrases {
             flute(&left, &right, at: phrase.start, notes: phrase.notes.map { (sa * (swara[$0.0] ?? 1), $0.1) }, pan: 0.12)
@@ -75,39 +61,6 @@ enum MoyurMusic {
             right[i] *= gain
         }
         return (left, right)
-    }
-
-    /// One stroke of a shruti box: low Sa, the Pa below Sa and the Sa below
-    /// that, each a reed's row of harmonics softened above 900 Hz, swelling
-    /// in over two seconds and dying away over three. Mono, 9.5 seconds.
-    private static func bellows(detune: Double) -> [Swift.Float] {
-        let rate = sampleRate
-        let seconds = 9.5
-        let count = Int(seconds * rate)
-        var out = [Swift.Float](repeating: 0, count: count)
-        let reeds: [(freq: Double, level: Double)] = [(sa / 2, 0.5), (sa * 3 / 4, 0.3), (sa / 4, 0.35)]
-        for reed in reeds {
-            for k in 1...8 {
-                let f = (reed.freq + detune) * Double(k)
-                let amp = reed.level / pow(Double(k), 1.6) / (1 + (f / 900) * (f / 900))
-                let w = 2 * Double.pi * f / rate
-                let (cw, sw) = (cos(w), sin(w))
-                var (c, sn) = (cos(Double(k) * 0.71), sin(Double(k) * 0.71))
-                for i in 0..<count {
-                    out[i] += Swift.Float(amp * sn)
-                    (c, sn) = (c * cw - sn * sw, sn * cw + c * sw)
-                }
-            }
-        }
-        // The bellows: a smooth rise, a long hold, a smooth fall.
-        let rise = 2.2 * rate, fall = 2.8 * rate
-        for i in 0..<count {
-            let t = Double(i)
-            let up = min(1, t / rise), down = min(1, Double(count - i) / fall)
-            let e = up * up * (3 - 2 * up) * down * down * (3 - 2 * down)
-            out[i] *= Swift.Float(0.1 * e)
-        }
-        return out
     }
 
     /// One breath of the flute: its notes in a row, each sliding into the

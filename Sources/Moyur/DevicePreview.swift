@@ -413,8 +413,9 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
     /// Room round the device for its shadow, and the bar above it.
     static let margin: CGFloat = 22
     static let bar: CGFloat = 40
-    /// What a device needs beside its body: the margins, the bar, the gaps.
-    static let extra = CGSize(width: margin * 2 + 12, height: margin * 2 + bar + 10)
+    /// What a device needs beside its body: the margins, the bar, the size
+    /// switch under it, the gaps.
+    static let extra = CGSize(width: margin * 2 + 12, height: margin * 2 + bar + 10 + 18 + DeviceSizes.height)
 
     init(spec: DeviceSpec, store: WKWebsiteDataStore?, preview: DevicePreview) {
         self.spec = spec
@@ -462,7 +463,11 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
     /// The scale it is drawn at: as asked, or to fit its room.
     private func refit() {
         let body = spec.body(landscape: landscape)
-        let fitted = room.width > 0 ? DeviceFit.scale(body: body, extra: Self.extra, in: room, zoom: zoom) : (zoom ?? 1)
+        // Fitting never goes below the least that draws the page truly: the
+        // pane scrolls to the rest of a device that needs more room.
+        let fitted = room.width > 0
+            ? max(DeviceFit.scale(body: body, extra: Self.extra, in: room, zoom: zoom), zoom == nil ? least : 0)
+            : (zoom ?? 1)
         if abs(fitted - scale) > 0.0001 { scale = fitted }
         resizeWindow()
     }
@@ -471,7 +476,7 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
     private func size(for scale: Double) -> NSSize {
         let body = spec.body(landscape: landscape)
         let width = max(body.width * scale + 12, DeviceToolbar.minWidth)
-        return NSSize(width: width + Self.margin * 2, height: body.height * scale + Self.bar + 10 + Self.margin * 2)
+        return NSSize(width: width + Self.margin * 2, height: body.height * scale + Self.extra.height)
     }
 
     // MARK: popped out
@@ -695,15 +700,28 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
 
     // MARK: size, as a photo is scaled
 
-    /// The sizes ⌘+ and ⌘− step through, and the size menu offers.
+    /// The sizes ⌘+ and ⌘− step through, from the least the device takes.
     static let sizes: [Double] = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 1.75, 2]
-    static let smallest = 0.2, largest = 2.0
+    static let largest = 2.0
+
+    /// The least this device is drawn at, its page still true to it
+    /// (DeviceSpec.leastScale), rounded as sizes are.
+    var least: Double { (spec.leastScale(landscape: landscape) * 100).rounded(.up) / 100 }
+
+    /// What the size switch under the device shows as chosen.
+    enum Sizing { case smallest, fit, actual, other }
+    var sizing: Sizing {
+        guard let zoom else { return .fit }
+        if abs(zoom - 1) < 0.001 { return .actual }
+        if abs(zoom - least) < 0.001 { return .smallest }
+        return .other
+    }
 
     /// The device drawn at `value` of its size, its shape kept: the page in
     /// it stays the device's size in CSS pixels, only drawn larger or
-    /// smaller.
+    /// smaller. Never below its least.
     func scale(to value: Double) {
-        let clamped = min(max(value, Self.smallest), Self.largest)
+        let clamped = min(max(value, least), Self.largest)
         zoom = (clamped * 100).rounded() / 100
         flashBadge()
     }
@@ -724,7 +742,7 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
     func step(bigger: Bool) {
         let now = scale
         let next = bigger ? Self.sizes.first { $0 > now + 0.004 } ?? Self.largest
-                          : Self.sizes.last { $0 < now - 0.004 } ?? Self.smallest
+                          : Self.sizes.last { $0 < now - 0.004 && $0 >= least } ?? least
         scale(to: next)
     }
 

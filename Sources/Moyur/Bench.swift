@@ -8207,6 +8207,7 @@ extension Bench {
             guard let stage else { answer(["error": "no open device by that id"]); return }
             switch request["value"] as? String ?? "" {
             case "fit": stage.fit()
+            case "least": stage.scale(to: stage.least)
             case "bigger": stage.step(bigger: true)
             case "smaller": stage.step(bigger: false)
             case let text:
@@ -8328,6 +8329,7 @@ extension Bench {
                     row["landscape"] = stage.landscape
                     row["scale"] = stage.scale
                     row["fitted"] = stage.zoom == nil
+                    row["least"] = stage.least
                     row["window"] = stage.window.map { [$0.frame.width, $0.frame.height] } ?? []
                     row["poppedOut"] = stage.poppedOut
                     row["room"] = [stage.room.width, stage.room.height]

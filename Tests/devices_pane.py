@@ -13,7 +13,9 @@ removed afterwards.
 - a device's inspector docks along the bottom of the pane, in the window,
   the page left whole; one device's at a time;
 - a tab's inspector docks in its window too;
-- a device scales as a photo does, within a fifth and twice;
+- a device scales as a photo does, within half size and twice; Smallest,
+  Fit and 100% under it; fitting an iPad into a narrow pane stops at half
+  size, the pane scrolling to the rest;
 - a device popped out has a window of its own that stays with the
   browser's (a child of it, in its full screen), and so does its
   inspector's; put back, it is in the pane again;
@@ -135,8 +137,17 @@ def main():
         t.ok("a step bigger, a step smaller", abs(up["scale"] - 0.67) < 0.001 and abs(down["scale"] - 0.5) < 0.001, (up, down))
         size("fit")
         t.ok("fit to its room", device("iphone-16")["fitted"], device("iphone-16"))
-        t.ok("no smaller than a fifth", abs(size("0.01")["scale"] - 0.2) < 0.001)
+        t.ok("no smaller than half, where a phone's page still draws true", abs(size("0.01")["scale"] - 0.5) < 0.001)
+        least = size("least")
+        t.ok("Smallest: half size", abs(least["scale"] - 0.5) < 0.001 and least["pageWhole"], least)
         t.ok("no bigger than twice", abs(size("9")["scale"] - 2) < 0.001)
+        sv.cmd({"do": "devices", "action": "width", "value": 320})
+        act("size", "ipad-mini", value="fit")
+        time.sleep(1)
+        tablet = device("ipad-mini")
+        t.ok("an iPad fitted to a narrow pane stops at half size", tablet["fitted"] and abs(tablet["scale"] - 0.5) < 0.001
+             and tablet["least"] == 0.5, tablet)
+        t.ok("its page still the iPad's size", tablet["w"] == 744, tablet)
         size("fit")
         front = act("front", "iphone-16")
         press(EQUAL, "+", "cmd", "shift")

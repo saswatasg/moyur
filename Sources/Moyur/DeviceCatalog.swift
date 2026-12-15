@@ -126,6 +126,19 @@ struct DeviceSpec: Codable, Equatable, Identifiable, Hashable {
     }
 
     var sizeText: String { "\(Int(width)) \u{00D7} \(Int(height))" }
+
+    /// The least it is drawn at, so that its page still looks as it does on
+    /// the device. WebKit draws no text smaller than about 9 points on the
+    /// screen, so below half size a page's 16-pixel text comes out larger
+    /// than the page laid out for, and runs into what is beside it: an iPad
+    /// at a fifth showed its menu over its status bar. Half size for phones
+    /// and tablets; a display wider than 1920 is never drawn narrower than
+    /// 960 points, where its page is a desktop's and its text larger.
+    func leastScale(landscape: Bool) -> Double {
+        let across = screen(landscape: landscape).width
+        guard isDisplay, across > 1920 else { return 0.5 }
+        return max(0.2, 960 / across)
+    }
 }
 
 extension DeviceSpec {

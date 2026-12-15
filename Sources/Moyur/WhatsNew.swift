@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.5.1"),
         Release(version: "1.5.0"),
         Release(version: "1.4.2"),
         Release(version: "1.4.1"),
@@ -284,6 +285,20 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.5.1", date: "15 December 2026",
+            headline: "Smallest, Fit and 100% under every device, and a welcome tune that is the flute alone.",
+            new: [
+                "Under every Device Preview device: Smallest, Fit and 100%, one press each. Fit fills the pane, or the screen for a device in a window of its own.",
+            ],
+            better: [
+                "A device is never drawn so small that its page comes out wrong: phones and tablets stop at half size, where text still draws as on the device, and the pane scrolls to a device that needs more room.",
+                "The welcome\u{2019}s music is the bansuri\u{2019}s tune alone, without the low drone under it.",
+            ],
+            fixed: [
+                "An iPad fitted into a narrow pane no longer shows its menu over its status bar, its text too large for its page.",
+            ]
+        ),
         Notes(
             version: "1.5.0", date: "15 December 2026",
             headline: "Devices and the Web Inspector in the window, splits from a link\u{2019}s drag, and a welcome that shows the everyday moves.",

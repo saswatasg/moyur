@@ -224,7 +224,7 @@ def page(path, title, description, body, home=False, data=""):
       <p class="small">A calm browser for the Mac, free for personal use. <span class="bn">ময়ূর</span>, Moyur, is the peacock in Bengali.</p>
       <p class="small">© 2026 Moyur · PolyForm Noncommercial licence</p>
     </div>
-    <div><h2 class="foot">Moyur</h2><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#features">Features</a></li><li><a href="/#questions">Questions</a></li></ul></div>
+    <div><h2 class="foot">Moyur</h2><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#features">Every day</a></li><li><a href="/#questions">Questions</a></li></ul></div>
     <div><h2 class="foot">For agents</h2><ul><li><a href="/agents">Connect an agent</a></li><li><a href="/agents#safety">What waits for you</a></li><li><a href="/agents#tools">The tools</a></li></ul></div>
     <div><h2 class="foot">About</h2><ul><li><a href="{SOURCE}">Source on GitHub</a></li><li><a href="/feedback">Feedback</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/credits">Credits and licences</a></li></ul></div>
   </div>
@@ -234,32 +234,35 @@ def page(path, title, description, body, home=False, data=""):
 """
 
 
-# The small tools under the chapters: an icon, a name and one line.
-TOOLS = [
-    ("Today", "Each new tab: your sites, today’s to-dos and what was blocked this week", "sunrise"),
-    ("Spaces", "Work, home and the rest, each with its own tabs; ⌘1 to ⌘9", "layers"),
-    ("Split view", "Two pages side by side in one tab", "columns"),
-    ("Reading Mode", "The article alone, in type you choose", "book-open-text"),
-    ("Read Aloud", "Any page, in the Mac’s own voices", "volume-2"),
-    ("Float video", "A video keeps playing over your other windows", "picture-in-picture-2"),
-    ("Focus timer", "The sites you choose wait until the session ends", "timer"),
-    ("Notes", "Beside the page, synced through your iCloud", "sticky-note"),
-    ("Todo", "Kept in Apple Reminders, so it’s on your iPhone too", "list-todo"),
-    ("Downloads", "Several connections, resumed after a dropped line", "download"),
-    ("Touch ID lock", "Lock Moyur’s windows when you step away", "fingerprint"),
-    ("Keyboard shortcuts", "⌘/ shows every one, and any can be changed", "keyboard"),
-]
-
-# What came in the latest releases, under Device Preview in "New in Moyur":
-# an icon, a name and two short lines. Kept out of TOOLS, so nothing is
-# listed twice.
-NEWS = [
-    ("Tab groups", "Save a group and close it, bring it back from the Tabs menu, or tidy loose tabs into groups by site.", "group"),
-    ("Sites as apps", "Add to Dock gives any site an app of its own, in its own window, signed in as it is in Moyur.", "app-window"),
-    ("Capture and record", "A whole long page as one picture, or the page as a video with its sound. Both stay on your Mac.", "video"),
-    ("PDF markup", "Highlight, underline and add notes to a PDF, then save a copy.", "highlighter"),
-    ("Send Tab", "The page you’re on, sent to your other Mac through your own iCloud.", "send"),
-    ("Sync and backup", "Your spaces, history and settings come back on a new Mac, from iCloud or one file you keep.", "refresh-cw"),
+# Every day: each tool in Moyur, once, in four groups of what it is for:
+# a group's name, then each tool's name, one line and its icon.
+TOOLSET = [
+    ("Your day", [
+        ("Today", "Each new tab: your sites, today’s to-dos and what was blocked this week", "sunrise"),
+        ("Todo", "Kept in Apple Reminders, so it’s on your iPhone too", "list-todo"),
+        ("Notes", "Beside the page, synced through your iCloud", "sticky-note"),
+        ("Focus timer", "The sites you choose wait until the session ends", "timer"),
+    ]),
+    ("Tabs and sites", [
+        ("Spaces", "Work, home and the rest, each with its own tabs; ⌘1 to ⌘9", "layers"),
+        ("Tab groups", "Fold, save and reopen them, or tidy loose tabs by site", "group"),
+        ("Split view", "Drag a tab or a link to the page’s edge: two pages side by side", "columns"),
+        ("Sites as apps", "Any site in your Dock, in a window of its own", "app-window"),
+        ("Send Tab", "The page you’re on, sent to your other Mac", "send"),
+    ]),
+    ("Reading and keeping", [
+        ("Reading Mode", "The article alone, in type you choose", "book-open-text"),
+        ("Read Aloud", "Any page, in the Mac’s own voices", "volume-2"),
+        ("Float video", "A video keeps playing over your other windows", "picture-in-picture-2"),
+        ("Capture and record", "A whole page as one picture, or as a video with its sound", "video"),
+        ("PDF markup", "Highlight, underline and note a PDF, then save a copy", "highlighter"),
+    ]),
+    ("Your Mac", [
+        ("Downloads", "Several connections, resumed after a dropped line", "download"),
+        ("Sync and backup", "Spaces, history and settings back on a new Mac", "refresh-cw"),
+        ("Touch ID lock", "Lock Moyur’s windows when you step away", "fingerprint"),
+        ("Keyboard shortcuts", "⌘/ shows every one, and any can be changed", "keyboard"),
+    ]),
 ]
 
 # The browsers Moyur brings things over from (Import.swift).
@@ -379,8 +382,11 @@ def scenes(found):
         "    <p>" + "".join(f'<span lang="{e(id)}">{e(native)}</span>' for id, native, _ in row) + "</p>"
         for row in (spoken[:half], spoken[half:]))
     out["language_count"] = str(len(spoken))
-    out["tools"] = "\n".join(f'      <li>{icon(mark)}<div><h3>{e(name)}</h3><p>{e(line)}</p></div></li>' for name, line, mark in TOOLS)
-    out["news"] = "\n".join(f'      <li>{icon(mark)}<h3>{e(name)}</h3><p>{e(line)}</p></li>' for name, line, mark in NEWS)
+    out["toolset"] = "\n".join(
+        f'      <div class="set"><h3>{e(group)}</h3><ul>'
+        + "".join(f'<li>{icon(mark)}<div><h4>{e(name)}</h4><p>{e(line)}</p></div></li>' for name, line, mark in tools)
+        + '</ul></div>'
+        for group, tools in TOOLSET)
     out["smartphone_icon"] = icon("smartphone")
     out["browsers"] = "".join(f"<span>{e(name)}</span>" for name in BROWSERS)
     return out

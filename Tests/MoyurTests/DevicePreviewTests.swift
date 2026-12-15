@@ -41,6 +41,19 @@ final class DevicePreviewTests: XCTestCase {
         XCTAssertEqual(DeviceFit.scale(body: body, extra: .zero, in: CGSize(width: 100, height: 100), zoom: 1), 1)
     }
 
+    func testTheLeastSizeKeepsPagesTrue() {
+        let all = DeviceSpec.presets
+        for spec in all where !spec.isDisplay {
+            XCTAssertEqual(spec.leastScale(landscape: false), 0.5, spec.id)
+            XCTAssertEqual(spec.leastScale(landscape: true), 0.5, spec.id)
+        }
+        for spec in all where spec.isDisplay {
+            let least = spec.leastScale(landscape: false)
+            XCTAssertGreaterThanOrEqual(spec.width * least, min(spec.width, 960) * 0.5 - 0.5, spec.id)
+            XCTAssertLessThanOrEqual(least, 0.5, spec.id)
+        }
+    }
+
     func testCustomDevicesAreKeptInBounds() {
         var spec = DeviceSpec.blank()
         spec.name = "   "

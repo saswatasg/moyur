@@ -379,7 +379,7 @@
   // the train that opens there. It moves only when the page does.
   document.querySelectorAll('canvas[data-fall]').forEach(function (cv) {
     if (!cv.getContext || still) return;
-    var marks = ['#tour', '#quiet', '#agents', '#themes', '#dial', '#more', '#switching', '#source', '#questions'].map(function (id) { return document.querySelector(id); }).filter(Boolean);
+    var marks = ['#tour', '#tabs', '#quiet', '#features', '#themes', '#agents', '#switching', '#questions'].map(function (id) { return document.querySelector(id); }).filter(Boolean);
     var foot = document.querySelector('canvas[data-train]');
     var W = 0, H = 0, fh = 0, fw = 0, rest = 0, dim = 1, tops = [];
     var cur = null, running = false;

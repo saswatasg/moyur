@@ -37,6 +37,8 @@ struct DeviceStageView: View {
                 }
             }
             .animation(Motion.reduced ? nil : .easeOut(duration: 0.15), value: stage.badge)
+            // Clear of the corners' grips.
+            DeviceSizes(stage: stage).padding(.top, 8)
         }
         .padding(DeviceStage.margin)
         if stage.poppedOut {
@@ -595,9 +597,6 @@ struct DeviceToolbar: View {
                 Button("Screenshot With the Device") { stage.screenshot(framed: true) }
                 Button("Screenshot of the Screen Only") { stage.screenshot(framed: false) }
                 Divider()
-                Button("Fit (double-click a corner)") { stage.fit() }
-                Button("Actual Size (\u{2318}0)") { stage.scale(to: 1) }
-                Divider()
                 if stage.poppedOut {
                     Button("Put Back in the Pane") { stage.putBack() }
                 } else {
@@ -629,6 +628,51 @@ struct DeviceToolbar: View {
         .buttonStyle(.plain)
         .help(title)
         .accessibilityLabel(title)
+    }
+}
+
+/// Under the device, between its corners: the sizes it is most often
+/// wanted at, one press away. Smallest is the least it is drawn at with its
+/// page still true to it (half size for phones and tablets), Fit the most
+/// of the pane, or of the screen when it has a window of its own, and 100%
+/// its actual size. A size dragged to shows none of them chosen.
+struct DeviceSizes: View {
+    @ObservedObject var stage: DeviceStage
+
+    static let height: CGFloat = 26
+
+    var body: some View {
+        let fitHelp = stage.poppedOut ? "As large as the screen allows" : "As large as the pane allows"
+        HStack(spacing: 2) {
+            choice("Smallest", .smallest, "\(Int((stage.least * 100).rounded()))%, the least that shows the page as the device does") {
+                stage.scale(to: stage.least)
+            }
+            choice("Fit", .fit, fitHelp + " (double-click a corner)") { stage.fit() }
+            choice("100%", .actual, "Actual size (\u{2318}0)") { stage.scale(to: 1) }
+        }
+        .padding(2)
+        .frame(height: Self.height)
+        .background(Capsule().fill(Color(nsColor: .windowBackgroundColor).opacity(0.96)))
+        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.12)).allowsHitTesting(false))
+        .shadow(color: .black.opacity(0.14), radius: 4, y: 1)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Size of \(stage.spec.name)")
+    }
+
+    private func choice(_ title: String, _ sizing: DeviceStage.Sizing, _ help: String, _ run: @escaping () -> Void) -> some View {
+        let chosen = stage.sizing == sizing
+        return Button(action: run) {
+            Text(title)
+                .font(.system(size: 11, weight: chosen ? .semibold : .medium))
+                .foregroundStyle(chosen ? Color.primary : Color.secondary)
+                .padding(.horizontal, 10)
+                .frame(height: Self.height - 4)
+                .background(Capsule().fill(Color.primary.opacity(chosen ? 0.12 : 0)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 

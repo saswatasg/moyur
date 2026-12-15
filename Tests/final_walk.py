@@ -107,7 +107,7 @@ def main():
         t.ok("one step smaller: back to 50%", abs(down["scale"] - 0.5) < 0.001, down)
         fit = size("iphone-16", "fit")
         t.ok("fit to the screen", device("iphone-16")["fitted"] and fit["pageWhole"], fit)
-        t.ok("no smaller than a fifth", abs(size("iphone-16", "0.01")["scale"] - 0.2) < 0.001)
+        t.ok("no smaller than half", abs(size("iphone-16", "0.01")["scale"] - 0.5) < 0.001)
         t.ok("no bigger than twice", abs(size("iphone-16", "9")["scale"] - 2) < 0.001)
         size("iphone-16", "1")
 
