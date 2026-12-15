@@ -275,6 +275,12 @@ section[id]:not([data-scene]) { scroll-margin-top: 80px; }
 .drift span:nth-child(even) { color: var(--muted); }
 .moves .drift p { flex-wrap: nowrap; justify-content: flex-start; width: max-content; white-space: nowrap; will-change: transform; }
 
+/* No two scenes that hold the screen meet: between any two, at least a
+   screen of the page scrolling as pages do, its words in the middle. */
+.moves .plain, .moves .stat { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
+.moves .say { padding-top: 32vh; }
+.moves .drift { padding-bottom: 44vh; }
+
 /* The sections after the scenes: the same headline, then what they list. */
 .plain .title + * { margin-top: var(--gap); }
 /* A chapter's second part, after its scene and its number: a smaller
