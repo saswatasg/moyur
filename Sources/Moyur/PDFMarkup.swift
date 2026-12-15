@@ -14,6 +14,7 @@ enum PDFMarkup {
 
     /// File › Mark Up PDF…: for the tab in front, when it shows a PDF.
     static func open(_ tab: Tab, in browser: Browser) {
+        UsageReports.note("pdfMarkup")
         guard tab.showsPDF else { browser.announce("Mark Up works on a PDF"); return }
         Task {
             guard let data = await data(of: tab), let document = PDFDocument(data: data) else {

@@ -59,7 +59,7 @@ FAQ = [
     ("What happens when I get a new Mac?",
      "Everything can come back. Turn on Sync with iCloud and a new Mac signed in to the same iCloud gets your spaces, pins, bookmarks, notes, saved tab groups, themes, settings and the last 90 days of history. Or use Back Up in Settings for one file with all of it, locked with a password if you like, and Restore it on the new Mac. Passwords come back through Apple Passwords."),
     ("Does Moyur collect anything about me?",
-     "No. There is no account and nothing is measured. This site sets no cookies and keeps nothing; the feedback form sends only what you write on it."),
+     "Nothing about you, and nothing you browse. Once a week Moyur sends an anonymous usage report (the kind of Mac, its settings, which features were used) and crash reports as they happen, so it’s clear what to fix and make better. There is no account and no identifier that lasts past a month, and Settings › Privacy and passwords turns the reports off. This site sets no cookies; the feedback form sends only what you write on it."),
     ("Is there a version for iPhone or Android?",
      "Not yet. Moyur is for the Mac today, and a mobile version is coming soon."),
 ]
@@ -574,9 +574,12 @@ def main():
                                      + "".join(f"  <url><loc>{ADDRESS}{path}</loc></url>\n" for path in listed)
                                      + "</urlset>\n")
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {ADDRESS}/sitemap.xml\n")
-    # The site's one function: the feedback form's, run by Vercel.
+    # The site's functions, run by Vercel: the feedback form's, and Moyur's
+    # usage reports (usage.js takes them, stats.js is the dashboard, and
+    # _store.js, not a function of its own, keeps them).
     (OUT / "api").mkdir(exist_ok=True)
-    shutil.copy(SITE / "api" / "feedback.js", OUT / "api" / "feedback.js")
+    for name in ("feedback.js", "usage.js", "stats.js", "_store.js"):
+        shutil.copy(SITE / "api" / name, OUT / "api" / name)
     shutil.copy(SITE / "vercel.json", OUT / "vercel.json")
     # Never sent to Vercel: what its CLI leaves when it links the folder
     # (.env.local holds an access token) and this script's own leftovers.

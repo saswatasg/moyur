@@ -26,6 +26,7 @@ struct SettingsPanel: View {
     @ObservedObject private var shield = Shield.shared
     @ObservedObject private var sync = Sync.shared
     @ObservedObject private var icloud = ICloudSync.shared
+    @ObservedObject private var usage = UsageReports.shared
     /// The keys rows name, as Settings › Advanced › Shortcuts has them now.
     @ObservedObject private var shortcuts = ShortcutStore.shared
     @State private var isDefault = Links.isDefault
@@ -1092,6 +1093,11 @@ struct SettingsPanel: View {
         case "sites.keep": Switch(on: Binding(get: { !prefs.keepsSignIns }, set: { prefs.keepsSignIns = !$0 }))
         case "privacy.clickIDs": Switch(on: $prefs.removesClickIDs)
         case "privacy.gpc": Switch(on: $prefs.sendsPrivacySignal)
+        case "usage.reports":
+            HStack(spacing: 10) {
+                Pill("See what's sent") { UsageReports.shared.showReport() }
+                Switch(on: $usage.on)
+            }
         case "privacy.cookieBanners": Switch(on: $prefs.answersCookieBanners)
         case "privacy.lock": Switch(on: Binding(get: { AppLock.shared.enabled }, set: { AppLock.shared.set($0) }))
         case "privacy.httpsFirst": Switch(on: $prefs.triesHTTPSFirst)

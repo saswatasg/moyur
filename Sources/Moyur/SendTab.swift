@@ -48,6 +48,7 @@ extension ICloudSync {
 extension Browser {
     /// The tab's page, to the device with this id.
     func send(_ tab: Tab, to device: String, named name: String) {
+        UsageReports.note("sendTab")
         guard !tab.shy, let url = tab.pending ?? tab.address, ["http", "https"].contains(url.scheme?.lowercased() ?? "")
         else { announce("Only a website can be sent"); return }
         ICloudSync.shared.send(SentTab(id: UUID().uuidString, to: device, url: url.absoluteString,

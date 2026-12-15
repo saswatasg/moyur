@@ -697,6 +697,7 @@ final class Browser: NSObject, ObservableObject {
     @Published var settingsFind = 0
 
     func openFind() {
+        UsageReports.note("find")
         if active?.page?.kind == .settings {
             settingsFind += 1
             return
@@ -3319,13 +3320,18 @@ final class Browser: NSObject, ObservableObject {
             // The first time, and once after an update that brings a new
             // welcome (WelcomePanel.edition).
             welcoming = !prefs.welcomed || WelcomePanel.editionDue()
-            newsShowing = WhatsNew.due(prefs: prefs, welcoming: welcoming)
+            // The card also says, once, that usage reports now go
+            // (UsageReports.swift), to everyone who had Moyur before them.
+            let tellsUsage = UsageReports.shared.needsTelling(welcoming: welcoming)
+            newsShowing = WhatsNew.due(prefs: prefs, welcoming: welcoming) || tellsUsage
             // Once a day, quietly: is there a newer one?
             Updater.shared.checkIfDue { [weak self] line in self?.announce(line) }
             // With your other Macs, if that is on (see Sync.swift).
             Sync.shared.start()
             // With iCloud, if that is on instead (see ICloudSync.swift).
             ICloudSync.shared.start()
+            // Anonymous usage and crash reports, once told (UsageReports.swift).
+            UsageReports.shared.start()
             // An icon that arrives is looked for again by every tab showing
             // that site, in every window, not only the one that asked for it:
             // each puts on its own page's, or its nearest neighbour's.
@@ -4804,6 +4810,7 @@ final class Browser: NSObject, ObservableObject {
     /// split puts it away, as ⌘T, ⌘L and ⌘K each put away what they raised
     /// (#912). It used to go to the right-hand page, which ⌃⌘→ already does.
     func splitKey() {
+        UsageReports.note("split")
         if pickedSplit == nil, activeSplit != nil, let tab = active { return detachSplit(tab) }
         startSplit()
     }
@@ -4964,6 +4971,7 @@ final class Browser: NSObject, ObservableObject {
     /// A tab's menu › Open in Split View: that tab beside the page on
     /// screen. Asked of the page on screen itself, an empty page beside it.
     func openInSplit(_ tab: Tab) {
+        UsageReports.note("split")
         guard prefs.splitView, let current = active else { return }
         if tab.id == current.id { return startSplit() }
         guard split(for: tab)?.contains(current.id) != true else { return focusPane(tab) }
@@ -5276,6 +5284,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     func newTab() {
+        UsageReports.note("newTab")
         if websitePopup {
             if active?.shy == true { tabDestination.newShyTab() } else { tabDestination.newTab() }
             return
@@ -6492,6 +6501,7 @@ final class Browser: NSObject, ObservableObject {
     /// the page as it is, beside this window. Open in Moyur puts it back.
     /// A pin stays: it is the row's. A bench tab only on a test run.
     func openInLittleWindow(_ tab: Tab) {
+        UsageReports.note("littleWindow")
         guard liftable(tab) else { return }
         // A tab asleep, or not yet woken since launch, has only its address:
         // the small window draws the page, so the page is loaded first.
@@ -7861,6 +7871,7 @@ final class Browser: NSObject, ObservableObject {
 
     /// ⌘⇧P, for lifting one out by hand.
     func toggleFloat() {
+        UsageReports.note("float")
         guard spaceFloat.pending == nil else { return }
         if floater.showing {
             land()
@@ -9157,6 +9168,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     func toggleReader() {
+        UsageReports.note("reader")
         guard let tab = active else { return }
         tab.toggleReader { [weak self] worked in
             guard !worked else { return }

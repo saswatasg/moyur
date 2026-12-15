@@ -84,7 +84,7 @@ Not sure where to start? [Tell us what you found](https://moyur.saswatasg.com/fe
 
 ## Privacy
 
-Moyur fetches nothing about you. What it does fetch, and why, is on [moyur.saswatasg.com/privacy](https://moyur.saswatasg.com/privacy).
+Moyur never sends what you browse. Once a week it sends an anonymous usage report, and crash reports as they happen, which can be turned off in Settings › Privacy and passwords. What it sends and fetches, and why, is on [moyur.saswatasg.com/privacy](https://moyur.saswatasg.com/privacy).
 
 ## Licence and credits
 

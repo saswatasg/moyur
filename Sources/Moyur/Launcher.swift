@@ -180,6 +180,7 @@ final class Launcher: NSObject, ObservableObject, NSWindowDelegate {
     func toggle() { up ? dismiss() : show() }
 
     func show() {
+        UsageReports.note("launcher")
         guard Shared.prefs.launcher, !up else { return }
         target = Browsers.front.flatMap { $0.isPopup ? nil : $0 } ?? Browsers.primary ?? SceneSlot.shared.browser
         up = true

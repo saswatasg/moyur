@@ -387,6 +387,7 @@ final class TabSwitcher: ObservableObject {
     }
 
     private func show() {
+        UsageReports.note("tabSwitcher")
         guard active, !visible else { return }
         reveal?.cancel()
         reveal = nil

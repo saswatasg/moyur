@@ -241,7 +241,28 @@ struct WelcomePanel: View {
             Text(L.t("wiz.replay"))
                 .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)
+            reports
         }
+    }
+
+    /// Usage reports, said before anything goes (UsageReports.swift):
+    /// Start Browsing accepts; Settings › Privacy turns them off.
+    private var reports: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Moyur sends anonymous usage and crash reports once a week: your Mac's kind, its settings, which features you use. Never pages, addresses or anything you type.")
+                .fixedSize(horizontal: false, vertical: true)
+            // One sentence, the policy a link in it, opened in a tab.
+            Text("By continuing you accept the [Privacy Policy](https://moyur.saswatasg.com/privacy#usage). Off in Settings › Privacy and passwords.")
+                .tint(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .environment(\.openURL, OpenURLAction { url in
+                    _ = browser.open(url, foreground: true)
+                    return .handled
+                })
+        }
+        .font(.system(size: 11.5))
+        .foregroundStyle(Palette.muted)
+        .frame(maxWidth: 440, alignment: .leading)
     }
 
     /// Moyur: the language of Moyur's own words, from the first page.
@@ -506,6 +527,8 @@ struct WelcomePanel: View {
 
     private func finish() {
         WelcomeMusic.shared.stop()
+        // Told on the last page only: skipped, the card after tells instead.
+        if page == pages - 1 { UsageReports.shared.markTold() }
         SyncDefault.welcomeLeft(sync: syncs, handoff: handsOff, prefs: prefs, icloud: ICloudSync.shared)
         prefs.welcomed = true
         Self.editionSeen()

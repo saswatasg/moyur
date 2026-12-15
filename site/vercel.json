@@ -98,6 +98,18 @@
   "functions": {
     "api/feedback.js": {
       "maxDuration": 30
+    },
+    "api/usage.js": {
+      "maxDuration": 10
+    },
+    "api/stats.js": {
+      "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/stats",
+      "destination": "/api/stats"
+    }
+  ]
 }

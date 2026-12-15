@@ -182,7 +182,10 @@ enum AIAssist {
 
 extension Browser {
     func summarizePage() { startAssistant(summary: true) }
-    func askAboutPage() { startAssistant(summary: false) }
+    func askAboutPage() {
+        UsageReports.note("askAboutPage")
+        startAssistant(summary: false)
+    }
 
     private func startAssistant(summary: Bool) {
         guard AI.shipped || Store.testing, let tab = active, tab.isWeb else { return }

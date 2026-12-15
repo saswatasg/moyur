@@ -269,6 +269,7 @@ final class DockStore {
 
     /// Starts a session, or stops the one that is running.
     func toggleFocus() {
+        UsageReports.note("focus")
         if focusEnds == nil {
             focusTotal = TimeInterval(focusLength * 60)
             focusEnds = Date().addingTimeInterval(focusTotal)

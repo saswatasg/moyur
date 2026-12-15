@@ -1197,6 +1197,21 @@ final class Bench {
             browser.moveToWindow(tab, target)
             answer(["windows": Browsers.all.count])
 
+        case "usage":
+            // Usage reports (UsageReports.swift), test runs only: the report
+            // as it would go. "note" counts a use, "told" marks Moyur as having
+            // said so, "on" sets the switch, and "send" sends now, to the
+            // probe's own MOYUR_USAGE_URL (a test world sends nowhere else).
+            guard Store.testing else { answer(["error": "usage only works on a --test run"]); return }
+            let usage = UsageReports.shared
+            if let name = request["note"] as? String { usage.note(name) }
+            if let client = request["agent"] as? String { usage.agent(client) }
+            if request["told"] as? Bool == true { usage.markTold() }
+            if let on = request["on"] as? Bool { usage.on = on }
+            if request["send"] as? Bool == true { usage.sendIfDue(force: true) }
+            answer(["on": usage.on, "told": usage.told, "endpoint": UsageReports.endpoint?.absoluteString ?? "none",
+                    "report": usage.report()])
+
         case "news":
             // The card after an update (see WhatsNew.swift), drawn off screen
             // to a PNG — the newest release's, whatever this build's version —

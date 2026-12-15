@@ -1,7 +1,7 @@
 <div class="page-head"><div class="narrow">
   <p class="kicker">Privacy</p>
   <h1>What Moyur keeps, and what it sends</h1>
-  <p class="lead">Short version: Moyur has no account, measures nothing, and sends nothing about you anywhere. What it fetches on its own is listed below, every item of it.</p>
+  <p class="lead">Short version: Moyur has no account and never sends what you browse. Once a week it sends an anonymous usage report, and crash reports as they happen, which you can turn off. Everything it sends and fetches on its own is listed below, every item of it.</p>
 </div></div>
 
 <div class="narrow prose" style="padding:24px 0 96px">
@@ -19,6 +19,25 @@
 <p>Neither carries anything about you: no identifier, no history, no settings. Like any web request, it reaches the server from your internet address; this site is hosted by Vercel, whose servers keep the usual short logs of requests.</p>
 <p>Your search engine’s suggestions as you type are off unless you turn them on in Settings. The optional developer tools are downloaded only when you ask for them.</p>
 
+<h2 id="usage">Usage and crash reports</h2>
+<p>From Moyur 1.6, Moyur sends a short report once a week, to help decide what to make better and to find what breaks. It’s on unless you turn it off, and nothing goes until Moyur has told you: on the welcome’s last page, or on the card after the update.</p>
+<p><strong>What the weekly report holds:</strong></p>
+<ul>
+  <li>Moyur’s version and language, and macOS’s version.</li>
+  <li>The kind of Mac: its model name (say, MacBook Air (M2, 2022)), chip, memory and disk size rounded to what Apple sells, and how many screens and the main one’s size.</li>
+  <li>How many tabs, pinned tabs, tab groups, windows and spaces there are, as ranges (“20–49”), never exact.</li>
+  <li>How Moyur is set up: the dial’s stop, where the tabs are, light or dark, the theme (a theme you made counts only as “custom”), the search engine, and which settings you changed from how Moyur came, as on or off or one of Moyur’s own choices, never anything you typed.</li>
+  <li>Which features were used that week and how many times, such as Reading Mode, split view, Device Preview or a keyboard command; and on how many days Moyur was open.</li>
+  <li>Which coding agents connected, by kind only (“claude”, “codex”, “other”), and which of Device Preview’s devices were last shown (one you made counts as “custom”).</li>
+  <li>macOS’s own figures for Moyur: how long it takes to open, how much memory it used, how often it hung.</li>
+</ul>
+<p><strong>Crash and hang reports</strong> come from macOS (MetricKit), usually a day after the crash, and go as they come: what kind of crash it was and where in Moyur’s code, as addresses in the program. Any message text in them is taken out before they’re kept or sent.</p>
+<p><strong>Never sent:</strong> a web address, a page, its title or its words, a search, anything you type, a file’s name, your name, your email, an account, your passwords, your history, your bookmarks.</p>
+<p><strong>Not tied to you.</strong> A report carries a random identifier that Moyur makes again every month, so one month’s reports can’t be linked to the next. The server keeps the day a report came, not the time, and doesn’t keep the internet address it came from. Counts are in ranges so no report describes one Mac exactly.</p>
+<p><strong>Who sees it.</strong> Only the person who makes Moyur, on a dashboard behind a password. The reports are kept for 13 months in a database run by <a href="https://upstash.com">Upstash</a> for this site’s host, Vercel, then deleted. They’re never sold, never shared for advertising and never used to show you anything. Totals, such as how many people use split view, may be told publicly.</p>
+<p><strong>Why it’s allowed.</strong> Under the GDPR and the laws like it, Moyur relies on its legitimate interest in keeping the browser working and making it better, with reports built so they can’t tell who you are, and a switch to stop them.</p>
+<p><strong>Turning it off.</strong> Settings › Privacy and passwords › Usage reports. Turned off, what had been counted on your Mac is thrown away and nothing more is counted or sent. <em>See what’s sent</em>, beside the switch, shows this week’s report exactly as it would go.</p>
+
 <h2>Only if you turn it on</h2>
 <ul>
   <li><strong>Sync with iCloud</strong> sends your tabs, pins, spaces, bookmarks, notes, themes, settings and the last 90 days of your history to your own iCloud, end-to-end encrypted, for your other Macs and your iPhone. Moyur’s developer can’t read them. Passwords, cookies and sign-ins never go.</li>
@@ -34,7 +53,7 @@
 
 {{pay_privacy}}
 <h2>This site</h2>
-<p>moyur.saswatasg.com sets no cookies, runs no analytics and loads nothing from anywhere else: its fonts are your Mac’s own. Its only moving part is the feedback form.</p>
+<p>moyur.saswatasg.com sets no cookies, runs no analytics on its visitors and loads nothing from anywhere else: its fonts are your Mac’s own. Its moving parts are the feedback form and the address Moyur’s usage reports go to.</p>
 
 <p class="note">Last changed with Moyur {{version}}.</p>
 </div>

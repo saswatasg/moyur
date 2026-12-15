@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.6.0"),
         Release(version: "1.5.1"),
         Release(version: "1.5.0"),
         Release(version: "1.4.2"),
@@ -285,6 +286,16 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.6.0", date: "16 December 2026",
+            headline: "Anonymous usage and crash reports, so it\u{2019}s clear what to fix and make better.",
+            new: [
+                "Once a week Moyur sends an anonymous usage report: its version and macOS\u{2019}s, the kind of Mac, how many tabs and windows (in ranges), how it\u{2019}s set up, and which features were used. Crash and hang reports from macOS go as they come. Never pages, addresses or anything you type, and no identifier that lasts past a month.",
+                "Settings \u{203A} Privacy and passwords \u{203A} Usage reports turns them off, and See what\u{2019}s sent shows this week\u{2019}s report exactly as it would go. moyur.saswatasg.com/privacy lists all of it.",
+            ],
+            better: [],
+            fixed: []
+        ),
         Notes(
             version: "1.5.1", date: "15 December 2026",
             headline: "Smallest, Fit and 100% under every device, and a welcome tune that is the flute alone.",
@@ -574,18 +585,23 @@ struct WhatsNewCard: View {
     @State private var listed: (leading: [WhatsNew.Toggle], own: [WhatsNew.Toggle], earlier: [WhatsNew.Toggle])?
     /// Sync with iCloud's switch is its own, not a preference's.
     @ObservedObject private var icloud = ICloudSync.shared
+    /// Whether this card is the one that says usage reports now go: read as
+    /// it opens, and said once (UsageReports.swift).
+    @State private var tellsUsage: Bool?
 
     var body: some View {
         Plate("New in Moyur \(release.version)", width: 460, close: close) {
             VStack(alignment: .leading, spacing: 14) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
+                        let tellingUsage = tellsUsage ?? !UsageReports.shared.told
+                        if tellingUsage { usage }
                         // A version with no switches of its own says what
                         // it brought instead, in its notes' words: what's
                         // new, or for a version of fixes alone, what's better.
                         let own = WhatsNew.rows(for: release, prefs: prefs).own
                         let note = WhatsNew.notes.first(where: { $0.version == release.version })
-                        if own.isEmpty, let brought = note.map({ $0.new.isEmpty ? $0.better : $0.new }), !brought.isEmpty {
+                        if own.isEmpty, !(tellingUsage && release.version == UsageReports.since), let brought = note.map({ $0.new.isEmpty ? $0.better : $0.new }), !brought.isEmpty {
                             Card {
                                 ForEach(Array(brought.enumerated()), id: \.offset) { index, line in
                                     if index > 0 { Rule() }
@@ -626,6 +642,39 @@ struct WhatsNewCard: View {
         }
         .onAppear {
             if listed == nil { listed = WhatsNew.rows(for: release, prefs: prefs) }
+            if tellsUsage == nil {
+                tellsUsage = !UsageReports.shared.told
+                UsageReports.shared.markTold()
+            }
+        }
+    }
+
+    /// Usage reports, said once to everyone who had Moyur before them.
+    private var usage: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("Anonymous usage reports")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.ink)
+                Text("Moyur now sends anonymous usage and crash reports once a week, to help make it better: your Mac's kind, its settings, which features you use. Never pages, addresses or anything you type.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 4) {
+                    Button("Privacy Policy") {
+                        if let url = URL(string: "https://moyur.saswatasg.com/privacy#usage") { open(url) }
+                    }
+                    .buttonStyle(.plain)
+                    .underline()
+                    .foregroundStyle(Palette.ink)
+                    Text("· Off in Settings › Privacy and passwords.")
+                        .foregroundStyle(Palette.muted)
+                }
+                .font(.system(size: 11.5))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
         }
     }
 

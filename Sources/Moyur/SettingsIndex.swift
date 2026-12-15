@@ -101,6 +101,7 @@ enum SettingsIndex {
         .init(id: "blocking", page: .privacy, title: "Blocking", icon: "shield"),
         .init(id: "permissions", page: .privacy, title: "Site permissions", icon: "checkmark.shield"),
         .init(id: "clear", page: .privacy, title: "Clear", icon: "trash"),
+        .init(id: "usage", page: .privacy, title: "Usage reports", icon: "chart.bar"),
 
         .init(id: "mouse", page: .keyboard, title: "Mouse and trackpad", icon: "computermouse"),
         .init(id: "anywhere", page: .keyboard, title: "From any app", icon: "macwindow.on.rectangle"),
@@ -620,6 +621,10 @@ enum SettingsIndex {
               title: "Remove click trackers from links", detail: "gclid, fbclid and the like go before the page loads. Private tabs always",
               more: "The IDs an ad network adds to a link so the site can tell whose click it was. Campaign tags (utm_) stay, as in Safari.",
               keys: ["privacy.clickIDs"], words: ["gclid", "fbclid", "click id", "link tracking", "tracking parameters"]),
+        .init(id: "usage.reports", group: "usage", icon: "chart.bar",
+              title: "Send anonymous usage and crash reports", detail: "Once a week: your Mac's kind, settings, features used. Never pages or addresses",
+              more: "Helps decide what to make better. No identifier that lasts past a month, no internet address kept. Crash and hang reports come from macOS. See what's sent shows this week's report.",
+              keys: [UsageReports.key], words: ["usage", "analytics", "telemetry", "statistics", "crash", "hang", "diagnostics", "reports", "data", "tracking"]),
         .init(id: "privacy.gpc", group: "blocking", icon: "hand.raised",
               title: "Tell sites not to sell or share your data", detail: "Global Privacy Control, with every request. Private tabs always",
               more: "Sends Sec-GPC: 1, which some laws make a site honour.",

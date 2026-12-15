@@ -189,7 +189,13 @@ struct Command: Identifiable {
         self.title = title
         self.section = section
         self.baseKey = key
-        self.run = run
+        // Each command run, by its own name: by key, the command bar or the
+        // launcher (UsageReports.swift). The menus' own items count where
+        // the feature starts.
+        self.run = { browser in
+            UsageReports.note("command.\(id)")
+            run(browser)
+        }
     }
 
     /// Its key unless you give it another: a space's ⌃N is ⌘N while

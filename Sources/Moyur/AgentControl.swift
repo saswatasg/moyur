@@ -1798,6 +1798,7 @@ final class AgentControl: ObservableObject {
         if verb == "hello" {
             session.greeted = true
             session.client = AgentRules.clientName(request["client"])
+            UsageReports.shared.agent(session.client)
             // A bridge AgentHTTP started says so; believed only of Moyur's own child.
             if request["via"] as? String == "http", let token = session.token,
                AgentIdentity.process(AgentIdentity.pid(token))?.parent == getpid() {

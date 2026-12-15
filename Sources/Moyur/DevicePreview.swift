@@ -123,6 +123,7 @@ final class DevicePreview: ObservableObject {
     /// Develop › Device Preview (⌥⌘P): the pane, or put away if it is up
     /// here. Shown in another window, it moves to this one.
     func show(from browser: Browser) {
+        UsageReports.note("devicePreview")
         listAsked += 1
         if shown(in: browser) { hide(); return }
         if let old = host, old !== browser { hide() }

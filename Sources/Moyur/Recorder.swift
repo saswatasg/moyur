@@ -27,6 +27,7 @@ final class PageRecorder: ObservableObject {
 
     /// View › Record Page / Stop Recording.
     func toggle(in browser: Browser) {
+        UsageReports.note("record")
         if recording { stop() } else { start(in: browser) }
     }
 
@@ -197,6 +198,7 @@ extension Browser {
     /// View › Capture Whole Page: all of the page in front, top to bottom,
     /// as Capture's Whole Page button takes it — to Downloads and the clipboard.
     func captureWholePage() {
+        UsageReports.note("capturePage")
         guard let tab = active, tab.isWeb else { return }
         tab.web.callInSearch("""
         return { x: window.scrollX, y: window.scrollY,

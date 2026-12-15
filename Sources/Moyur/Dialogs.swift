@@ -393,6 +393,7 @@ extension Browser {
     /// one below, which stays for a WebKit that doesn't know this one.
     @objc(_webView:webContentProcessDidTerminateWithReason:)
     func webView(_ webView: WKWebView, webContentProcessDidTerminateWithReason reason: Int) {
+        UsageReports.note("error.webContent.\(reason)")
         pageProcessEnded(webView, PageEnd(webKit: reason))
     }
 

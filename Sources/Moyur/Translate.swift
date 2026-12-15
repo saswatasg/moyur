@@ -923,6 +923,7 @@ final class TranslateRelay: NSObject, WKScriptMessageHandler {
 extension Tab {
     /// Translate Page, or Show Original, as the page's menu and the sign do.
     func toggleTranslation() {
+        UsageReports.note("translate")
         if let translator, translation?.failed != true {
             translator.end(restore: true)
         } else {

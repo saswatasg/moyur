@@ -101,6 +101,7 @@ enum WebApps {
     /// left alone and the new one numbered.
     @discardableResult
     static func make(name: String, url: URL, icon: NSImage?, in folder: URL = WebApps.folder) throws -> URL {
+        UsageReports.note("webApp")
         let files = FileManager.default
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         let base = fileName(name)
