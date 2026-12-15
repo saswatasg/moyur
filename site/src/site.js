@@ -1,8 +1,8 @@
 // moyur.saswatasg.com. The peacock's train on the first screen is laid
 // out here and drawn by train.js; one more falls beside the page as it is
 // scrolled; each scene holds Moyur's window still and changes it by as much
-// as the page has been scrolled, never at a threshold; the dial's window is
-// drawn, and its tools take their places one by one; numbers count up and
+// as the page has been scrolled, never at a threshold; the dial's pictures
+// of one page take each other's place where they stand; numbers count up and
 // rows of words cross as they come into view;
 // code can be copied; the feedback form sends in
 // place. No cookies, no analytics, and nothing sent anywhere but a message
@@ -165,19 +165,6 @@
     var frames = steps.map(function (el) { return el.querySelector('.frame'); });
     var mask = scene.querySelector('.mask'), masked = mask && mask.querySelector('img');
     var close = kind === 'zoom' && frames[0] && frames[0].querySelector('img');
-    // The dial's window is drawn, not pictured: its tools, by the stop
-    // each one arrives at and its turn among those that arrive with it.
-    var win = scene.querySelector('[data-dial]');
-    var tools = win ? Array.prototype.slice.call(win.querySelectorAll('[data-from]')) : [], turns = [];
-    (function () {
-      var seen = {};
-      tools.forEach(function (el) {
-        var from = +el.getAttribute('data-from');
-        turns.push({ from: from, turn: seen[from] = (seen[from] || 0), of: 1 });
-        seen[from]++;
-      });
-      turns.forEach(function (t) { t.of = seen[t.from]; });
-    })();
     var near = -1, was = -1, primed = false, top = 0, span = 1, tall = 1, intro = 0.5, travel = 0;
     function measure() {
       tall = pin.offsetHeight;
@@ -228,6 +215,9 @@
           frames[k].style.opacity = unit(2 - 2 * Math.abs(s - k)).toFixed(3);
           frames[k].style.transform = 'translate3d(' + ((k - s) * 106).toFixed(3) + '%,0,0)';
         }
+        // The dial's pictures are of one window: each stop comes in over
+        // the one before where it stands, so only what changes moves.
+        if (kind === 'dial' && frames[k]) frames[k].style.opacity = unit(1 + s - k).toFixed(3);
       }
       if (kind === 'wipe' && mask) {
         var over = ((1 - unit(s)) * 100.5).toFixed(3);
@@ -238,19 +228,6 @@
       if (close) {
         close.style.transform = 'scale(' + (1 + 1.15 * smooth(s / 0.72)).toFixed(4) + ')';
         if (frames[1]) frames[1].style.opacity = smooth((s - 0.6) / 0.4).toFixed(3);
-      }
-      if (win) {
-        win.style.setProperty('--c', smooth(s).toFixed(4));
-        win.style.setProperty('--b', smooth(s - 3).toFixed(4));
-        // Each tool takes its place from below, and those above it make room.
-        for (var t = tools.length - 1, under = 0; t >= 0; t--) {
-          var it = turns[t], v = smooth((unit(s - it.from + 1) - it.turn * 0.5 / it.of) / 0.5);
-          tools[t].style.opacity = v.toFixed(3);
-          // The ones that came at this stop are lit until the next.
-          tools[t].style.setProperty('--new', (v * unit(1 - (s - it.from))).toFixed(3));
-          tools[t].style.transform = 'translate3d(' + ((v - 1) * 14).toFixed(2) + '%,' + (-under * 100).toFixed(2) + '%,0)';
-          under += v;
-        }
       }
     }
     // How fast the scene may play, in the page's pixels a second. While a

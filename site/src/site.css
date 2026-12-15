@@ -207,45 +207,9 @@ section[id]:not([data-scene]) { scroll-margin-top: 80px; }
 .moves .scene[data-kind=zoom] .step:first-child > .frame { opacity: 1; }
 .moves .scene[data-kind=zoom] .step:first-child img { transform-origin: 50% 100%; will-change: transform; }
 
-/* The dial. Moyur's window is drawn here rather than pictured, in the
-   page's own colours, so that each tool can take its place as the dial is
-   turned: the column of tabs, the tools at its foot, the bookmarks bar.
-   Its sizes are shares of its own width (cqw), so it is the same drawing
-   at any size; on a narrow screen it is cut off at the right, and the
-   column, which is the point of it, keeps its size. Standing still it
-   shows everything. */
-.frame.ghost { display: none; }
-.moves .frame.ghost { display: block; visibility: hidden; }
-.moves .scene[data-kind=dial] .step:last-child > .frame { opacity: 1; }
-.frame.drawn { background: #091512; }
-.win { --c: 1; --b: 1; --col: 23cqw; --row: 2.75cqw; --type: 1.14cqw; position: absolute; inset: 0 auto 0 0; height: 100%; aspect-ratio: 16 / 10; container-type: inline-size; overflow: hidden; color: var(--soft); text-align: left; }
-.win ul { list-style: none; margin: 0; padding: 0; }
-.win-col { position: absolute; inset: 0 auto 0 0; width: var(--col); padding: 1.5cqw 1cqw 1.1cqw; display: flex; flex-direction: column;
-  opacity: var(--c); transform: translate3d(calc((var(--c) - 1) * 60%), 0, 0); will-change: transform, opacity; }
-.win-lights { display: flex; gap: .65cqw; padding: 0 .5cqw 1.7cqw; }
-.win-lights i { width: .95cqw; height: .95cqw; border-radius: 50%; background: rgba(233, 243, 239, .16); }
-.win-tabs li, .win-tools li { display: flex; align-items: center; gap: .8cqw; height: var(--row); padding: 0 .7cqw; font-size: var(--type); line-height: 1; white-space: nowrap; border-radius: .7cqw; }
-.win-tabs i { flex: none; width: 1.25cqw; height: 1.25cqw; border-radius: .32cqw; background: var(--dot, var(--muted)); }
-.win-tabs .here { background: rgba(233, 243, 239, .08); color: var(--text); }
-.win .win-tools { position: relative; margin-top: auto; height: calc(var(--row) * 10); }
-.win-tools li { position: absolute; inset: auto 0 0; will-change: transform, opacity; }
-.win-tools li::before { content: ""; position: absolute; inset: .2cqw 0; z-index: -1; border-radius: .7cqw; background: rgba(60, 194, 168, .13); opacity: var(--new, 0); }
-.win-tools svg { flex: none; width: calc(var(--type) * 1.15); height: calc(var(--type) * 1.15); color: var(--teal); }
-.win-stage { position: absolute; inset: .8cqw; overflow: hidden; border-radius: 1.1cqw; }
-.win-bar { position: absolute; inset: 0 0 auto var(--col); height: 3.3cqw; display: flex; align-items: center; gap: 2.1cqw; padding: 0 1cqw .5cqw; font-size: calc(var(--type) * .95); line-height: 1; white-space: nowrap;
-  opacity: var(--b); transform: translate3d(0, calc((var(--b) - 1) * 100%), 0); will-change: transform, opacity; }
-.win-bar span { display: flex; align-items: center; gap: .6cqw; }
-.win-bar i { width: 1.1cqw; height: 1.1cqw; border-radius: .3cqw; background: var(--dot, var(--muted)); }
-.win-page { position: absolute; inset: 0; border-radius: 1.1cqw; background: #10211d; box-shadow: inset 0 0 0 1px var(--hair);
-  transform: translate3d(calc(var(--c) * (var(--col) - .8cqw)), calc(var(--b) * 3.3cqw), 0); will-change: transform; }
-.win-doc { position: absolute; inset: 7.5cqw 0 0; width: 44cqw; margin: 0 auto; transform: translate3d(calc(var(--c) * (var(--col) - .8cqw) / -2), 0, 0); will-change: transform; }
-.win-doc small { display: block; font-size: 1.05cqw; line-height: 1; color: var(--teal); letter-spacing: .02em; }
-.win-doc b { display: block; margin: 1.3cqw 0 2.2cqw; font: 400 3.5cqw/1.12 var(--serif); letter-spacing: -.02em; color: var(--text); text-wrap: balance; }
-.win-doc u { display: block; height: .75cqw; margin-top: 1.25cqw; border-radius: .4cqw; background: rgba(233, 243, 239, .1); width: var(--len, 100%); }
-.win-doc s { display: block; aspect-ratio: 16 / 6.4; margin: 2.6cqw 0 2.2cqw; border-radius: .9cqw;
-  background: radial-gradient(ellipse 46% 78% at 22% 118%, #0c2420 0 99%, transparent 100%), radial-gradient(ellipse 58% 70% at 74% 124%, #11322b 0 99%, transparent 100%),
-    radial-gradient(ellipse 80% 60% at 46% 130%, #17443a 0 99%, transparent 100%),
-    radial-gradient(circle at 70% 40%, #e3bd6a 0 4.2%, rgba(212, 168, 75, .28) 4.8% 13%, transparent 34%), linear-gradient(#0c2526, #1b5246); }
+/* The dial: one window at each stop, pictured, each over the last. */
+.moves .scene[data-kind=dial] .step > .frame { opacity: 0; }
+.moves .scene[data-kind=dial] .step:first-child > .frame { opacity: 1; }
 
 /* Themes: the new tabs pass in a row as the page is scrolled. */
 .moves .scene[data-kind=strip] .show { align-items: stretch; }
@@ -290,9 +254,6 @@ section[id]:not([data-scene]) { scroll-margin-top: 80px; }
 .sub { text-align: center; margin-bottom: var(--block); }
 .sub h3 { font: 400 var(--fs-sub)/1.15 var(--serif); letter-spacing: -.02em; max-width: 18em; margin-inline: auto; text-wrap: balance; }
 .sub > p:last-child { margin: 16px auto 0; max-width: 34rem; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--soft); text-wrap: pretty; }
-/* Device Preview, drawn as three devices showing one page, laid out for
-   each width. Drawn in boxes of fixed proportion, so nothing moves as it
-   arrives. */
 /* Device Preview as it is: Moyur's own window, then what it says beside
    the Web Inspector docked under the devices. */
 .shot { aspect-ratio: 16 / 10; box-shadow: 0 0 0 1px var(--hair-strong), 0 40px 80px -32px rgba(0, 0, 0, .7); }
@@ -497,9 +458,6 @@ section.last + footer, footer { border-top: 0; }
   .pill > div { flex: 1; justify-content: space-between; }
   html.far .pill .away .pill-meta { display: none; }
   html.far .pill .button { flex: 1; }
-  .scene[data-kind=dial] .frame { aspect-ratio: 5 / 6; }
-  .moves .scene[data-kind=dial] .frame { aspect-ratio: auto; height: min(calc(var(--w) * 1.2), calc(100svh - 350px)); }
-  .win { --col: 31cqw; --row: 3.5cqw; --type: 1.6cqw; }
   .stat { padding: 12vh 24px 16vh; }
   .say { padding-top: 12vh; }
   .lead { font-size: 17px; line-height: 26px; }

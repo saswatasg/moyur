@@ -285,45 +285,15 @@ SCENES = {
         ("In tabs of its own", "Own tabs", "w-agent", "An agent works in its own group of tabs, with sign-ins of its own"),
         ("It asks before it presses", "Asks first", "w-agent-ask", "Anything that could pay, send, post or delete waits for your yes"),
     ],
-    "dial": [("Just the page", "Page", None, "No tabs and no tools: the page has the whole window"),
-             ("Calm", "Calm", None, "Bookmarks, history, the focus timer, themes and shortcuts beside your tabs"),
-             ("Balanced", "Balanced", None, "Reading Mode and Read Aloud join them"),
-             ("Power", "Power", None, "Todo, Notes and Settings too: every tool beside the tabs"),
-             ("Everything", "Everything", None, "And your bookmarks in a bar across the top")],
+    "dial": [("Just the page", "Page", "w-dial-page", "No tabs and no tools: the page has the whole window"),
+             ("Calm", "Calm", "w-dial-calm", "Bookmarks, history, the focus timer, themes and shortcuts beside your tabs"),
+             ("Balanced", "Balanced", "w-dial-balanced", "Reading Mode and Read Aloud join them"),
+             ("Power", "Power", "w-dial-power", "Todo, Notes and Settings too: every tool beside the tabs"),
+             ("Everything", "Everything", "w-dial-everything", "And your bookmarks in a bar across the top")],
 }
 CURRENT = ' aria-current="step"'
 # The pictures' widths: the large one and the small one (name-s).
 WIDE = {"w-agent-ask": 1340}
-# The dial's window is drawn on the page, not pictured. The tools beside
-# the tabs, top to bottom as Moyur lists them, each with its icon and the
-# stop of the dial it arrives at (1 Calm, 2 Balanced, 3 Power).
-DIAL_TOOLS = [("Bookmarks", "bookmark", 1), ("History", "history", 1), ("Todo", "list-todo", 3), ("Notes", "sticky-note", 3),
-              ("Focus Timer", "timer", 1), ("Theme", "palette", 1), ("Reading Mode", "book-open-text", 2),
-              ("Read Aloud", "volume-2", 2), ("Keyboard Shortcuts", "keyboard", 1), ("Settings", "settings", 3)]
-# Its tabs and its bookmarks: made-up names, each with a dot of colour.
-DIAL_TABS = [("Morning paper", "#d4a84b"), ("Train times", "#5b8def"), ("Dal, slow-cooked", "#e0795a"),
-             ("Trip to the hills", "#3cc2a8"), ("Field notes", "#b58ad9")]
-DIAL_MARKS = [("News", "#d4a84b"), ("Mail", "#5b8def"), ("Maps", "#3cc2a8"), ("Recipes", "#e0795a"), ("Reading list", "#b58ad9")]
-
-
-def dial_window():
-    """Moyur's window, drawn: the column of tabs with the tools at its foot,
-    the bookmarks bar, and a page. As it stands it shows everything; the
-    page's script turns it back and brings each part in with the scroll."""
-    here = ' class="here"'
-    tabs = "".join(f'<li{here if n == len(DIAL_TABS) - 1 else ""}><i style="--dot:{dot}"></i>{e(name)}</li>'
-                   for n, (name, dot) in enumerate(DIAL_TABS))
-    tools = "".join(f'<li data-from="{start}">{icon(mark)}{e(name)}</li>' for name, mark, start in DIAL_TOOLS)
-    marks = "".join(f'<span><i style="--dot:{dot}"></i>{e(name)}</span>' for name, dot in DIAL_MARKS)
-    lines = "".join(f'<u style="--len:{n}%"></u>' for n in (100, 94, 62))
-    more = "".join(f'<u style="--len:{n}%"></u>' for n in (97, 100, 88, 45))
-    return ('<figure class="frame drawn" role="img" aria-label="Moyur’s window with all ten tools beside the tabs '
-            'and the bookmarks bar across the top."><div class="win" data-dial aria-hidden="true">'
-            f'<div class="win-col"><div class="win-lights"><i></i><i></i><i></i></div><ul class="win-tabs">{tabs}</ul>'
-            f'<ul class="win-tools">{tools}</ul></div>'
-            f'<div class="win-stage"><div class="win-bar">{marks}</div><div class="win-page"><div class="win-doc">'
-            f'<small>Field notes</small><b>The morning the rain reached the hills</b>{lines}<s></s>{more}'
-            '</div></div></div></div></figure>')
 # The themes with art, in the order they pass.
 THEMED = ["moyur", "warli", "kolam", "ajrakh", "shanta", "karuna", "hasya", "neem",
           "adbhuta", "chai", "holi", "midnight", "monsoon", "neon", "shringara", "veera"]
@@ -354,15 +324,10 @@ def scenes(found):
     for key, steps in SCENES.items():
         items = []
         for n, (name, _, shot, line) in enumerate(steps):
-            if shot is None:
-                # The dial: one drawn window, kept in the last step, where
-                # it shows what it is drawn as; the others hold its place.
-                shown = dial_window() if n == len(steps) - 1 else '<div class="frame ghost" aria-hidden="true"></div>'
-            else:
-                img = picture(shot, f"{name}. {line}.", WIDE.get(shot, 2000), 1100, window)
-                if key == "quiet" and n:
-                    img = f'<span class="mask">{img}</span>'
-                shown = f'<figure class="frame">{img}</figure>'
+            img = picture(shot, f"{name}. {line}.", WIDE.get(shot, 2000), 1100, window)
+            if key == "quiet" and n:
+                img = f'<span class="mask">{img}</span>'
+            shown = f'<figure class="frame">{img}</figure>'
             items.append(f'          <li class="step"><h3>{e(name)}</h3>{shown}<p>{e(line)}</p></li>')
         out[f"steps_{key}"] = "\n".join(items)
         out[f"rail_{key}"] = "\n".join(
@@ -383,9 +348,9 @@ def scenes(found):
         for row in (spoken[:half], spoken[half:]))
     out["language_count"] = str(len(spoken))
     # Device Preview as it is: pictures of Moyur's own window from a
-    # hidden test run, the live Agents page drawn by each device.
+    # hidden test run, swift.org drawn by each device.
     out["devices_shot"] = picture(
-        "d-pane", "Moyur with Device Preview open: the Agents page in the window, and beside it the same page on an iPhone 16 "
+        "d-pane", "Moyur with Device Preview open: swift.org in the window, and beside it the same page on an iPhone 16 "
         "and an iPad mini, each laid out for its own screen, with Smallest, Fit and 100% under each.",
         2240, 1100, "(min-width: 1168px) 1120px, calc(100vw - 48px)")
     out["inspect_shot"] = (

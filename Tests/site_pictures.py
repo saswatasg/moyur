@@ -7,11 +7,11 @@ site/src/img). A test world of its own, so nothing of anybody's own
 browsing is in the pictures and nothing shows on a screen while they're
 taken. The pages are real ones, fetched as the pictures are taken:
 
-  lay-HOW-apple.png Apple's Mac page in front, in each way Moyur lays out
+  lay-HOW-eo.png    NASA's Earth Observatory in front, in each way Moyur lays out
                     its tabs: side (a column), icons (a column of icons
                     only), top (across the top) and page (the column folded
                     away)
-  dial-STOP.png     the same page at each stop of the dial
+  dial-STOP.png     Wikipedia's Indian peafowl at each stop of the dial
   plain.png         a new tab in Plain, dark: Today on Moyur's own greys,
                     for the site's first screen
   night.png         a new tab in Mor pankh, dark: its art and Today
@@ -127,12 +127,20 @@ def picture(name, page=True, settle=2.5):
     return path, out
 
 
-# The tabs the column shows, first to last: public pages, nobody's own.
-# Apple's Mac page is the one in front of the window's pictures.
-TABS = [("nasa", "https://www.nasa.gov/"), ("mdn", "https://developer.mozilla.org/en-US/docs/Web/HTML"),
-        ("github", "https://github.com/saswatasg/moyur"), ("guardian", "https://www.theguardian.com/international"),
-        ("apple", "https://www.apple.com/in/mac/")]
-FRONT = "apple"
+# The tabs the column shows, first to last: public pages, nobody's own,
+# chosen to look well and to differ. NASA's Earth Observatory is in front
+# of the pictures of the tabs; Wikipedia's Indian peafowl, the bird Moyur
+# is named for, is read at each stop of the dial.
+TABS = [("peafowl", "https://en.wikipedia.org/wiki/Indian_peafowl"), ("eo", "https://earthobservatory.nasa.gov/"),
+        ("swift", "https://www.swift.org/"), ("mdn", "https://developer.mozilla.org/en-US/docs/Web/HTML"),
+        ("github", "https://github.com/saswatasg/moyur")]
+FRONT = "eo"
+DIAL_FRONT = "peafowl"
+# Wikipedia as it reads: its search box let go of (focused, it opens its
+# suggestions) and its Appearance panel kept in the toolbar, as its own
+# Hide sets it, then the top.
+READING = ("document.activeElement && document.activeElement.blur();"
+           "window.mw && mw.user.clientPrefs.set('vector-feature-appearance-pinned', '0'); window.scrollTo(0, 0)")
 STOPS = ["page", "calm", "balanced", "power", "everything"]
 # The ways Moyur lays out its tabs, and what the bench is told for each.
 # "page" is the row across the top folded away with ⌘S: only its chevron shows.
@@ -241,19 +249,31 @@ def newtabs(t, tabs):
 
 
 def dial(t, tabs):
-    """Apple's Mac page at each stop of the dial, then back to Balanced.
+    """Wikipedia's Indian peafowl at each stop of the dial, then back to Balanced.
     The open pages are bookmarked first, so that the bookmarks bar, which
     Everything adds, has something on it."""
     for name, _ in TABS:
         sv.sp("focus", id=tabs[name])
         time.sleep(0.8)
         sv.cmd({"do": "keeppage"})
-    sv.sp("focus", id=tabs[FRONT])
+    sv.sp("focus", id=tabs[DIAL_FRONT])
     time.sleep(1.5)
+    # Its preference set once and the page loaded again with it.
+    sv.ev(tabs[DIAL_FRONT], READING)
+    time.sleep(2.0)
+    sv.ev(tabs[DIAL_FRONT], "location.reload()")
+    time.sleep(1.0)
+    loaded(tabs[DIAL_FRONT], 30)
+    # Its icons come after the page: down it and back, and time for them.
+    sv.ev(tabs[DIAL_FRONT], "window.scrollTo(0, 1600)")
+    time.sleep(3.0)
+    sv.ev(tabs[DIAL_FRONT], "window.scrollTo(0, 0)")
+    time.sleep(6.0)
     for stop in STOPS:
         ui(dial=stop)
         time.sleep(1.2)
-        sv.ev(tabs[FRONT], "window.scrollTo(0, 0)")
+        sv.ev(tabs[DIAL_FRONT], READING)
+        time.sleep(2.5)
         path, out = picture(f"dial-{stop}")
         t.ok(f"the dial at {stop}", "saved" in out, out)
     ui(dial="balanced")
