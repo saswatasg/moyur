@@ -6,26 +6,314 @@ import WebKit
 // bar in code, the page set into it, the bar of tools above it, and the
 // list the devices are picked from. See DevicePreview.swift.
 
-/// A device's whole window: its tools, and the device.
+/// A device with its tools: in the pane, or the whole of its own window.
 struct DeviceStageView: View {
     @ObservedObject var stage: DeviceStage
 
     var body: some View {
-        VStack(spacing: 10) {
+        let shaped = VStack(spacing: 10) {
             DeviceToolbar(stage: stage)
             DeviceShell(spec: stage.spec, landscape: stage.landscape, scale: stage.scale, dark: stage.dark) {
                 DevicePage(stage: stage)
             }
-            // The corner to scale it by, just outside the device's own.
+            // The corners to scale it by, just outside the device's own.
             .overlay(alignment: .bottomTrailing) {
-                DeviceGrip(stage: stage).offset(x: 14, y: 14)
+                DeviceGrip(stage: stage, corner: .right).offset(x: 14, y: 14)
             }
+            .overlay(alignment: .bottomLeading) {
+                DeviceGrip(stage: stage, corner: .left).offset(x: -14, y: 14)
+            }
+            // Its size as it changes, then gone.
+            .overlay {
+                if stage.badge {
+                    Text("\(Int((stage.scale * 100).rounded()))%")
+                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(Capsule().fill(.regularMaterial))
+                        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.12)))
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .animation(Motion.reduced ? nil : .easeOut(duration: 0.15), value: stage.badge)
         }
         .padding(DeviceStage.margin)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        // The window moves from anywhere that isn't the page or a button.
-        .background(WindowDragArea())
+        if stage.poppedOut {
+            shaped
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                // The window moves from anywhere that isn't the page or a button.
+                .background(WindowDragArea())
+        } else {
+            shaped
+        }
     }
+}
+
+// MARK: - the pane
+
+/// Device Preview's pane, beside the page: its bar, and the devices side
+/// by side under it, the inspector docked along its bottom.
+struct DevicesPane: View {
+    @ObservedObject var preview: DevicePreview
+    @ObservedObject var browser: Browser
+    @ObservedObject var customs = CustomDevices.shared
+
+    var body: some View {
+        VStack(spacing: 0) {
+            bar
+            let out = preview.stages.filter(\.poppedOut)
+            if !out.isEmpty {
+                VStack(spacing: 4) {
+                    ForEach(out, id: \.self) { stage in
+                        HStack(spacing: 6) {
+                            Image(systemName: "macwindow").foregroundStyle(.secondary)
+                            Text("\(stage.spec.name) is in a window of its own").lineLimit(1)
+                            Spacer(minLength: 4)
+                            Button("Put Back") { stage.putBack() }.controlSize(.small)
+                        }
+                        .font(.system(size: 11))
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+            }
+            Divider()
+            DevicesDockView(preview: preview)
+        }
+        .onChange(of: browser.activeID) { _, _ in preview.frontChanged(in: browser) }
+    }
+
+    private var bar: some View {
+        HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Devices").font(.system(size: 12, weight: .semibold))
+                Text(preview.sourceTitle.isEmpty ? "No page yet" : preview.sourceTitle)
+                    .font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .padding(.leading, 4)
+            Spacer(minLength: 6)
+            Button { preview.picking.toggle() } label: {
+                Label("Add", systemImage: "plus").labelStyle(.titleAndIcon).font(.system(size: 11, weight: .medium))
+            }
+            .buttonStyle(.borderless)
+            .help("Add or remove devices (up to \(DevicePreview.limit))")
+            .popover(isPresented: $preview.picking, arrowEdge: .bottom) {
+                DeviceListView(preview: preview, customs: customs).frame(width: 320, height: 520)
+            }
+            Menu {
+                Picker("Mode", selection: $preview.mode) {
+                    ForEach(DevicePreview.Mode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.inline)
+                Divider()
+                Text(preview.mode.detail)
+            } label: {
+                Text(preview.mode.title).font(.system(size: 11, weight: .medium))
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("How the devices follow the tab: \(preview.mode.detail)")
+            paneTool("arrow.clockwise", "Reload All Devices") { preview.reloadAll() }
+                .disabled(preview.stages.isEmpty)
+            paneTool("xmark", "Close Device Preview (\u{2325}\u{2318}P)") { preview.hide() }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 40)
+    }
+
+    private func paneTool(_ symbol: String, _ title: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Image(systemName: symbol).font(.system(size: 12, weight: .medium)).frame(width: 26, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityLabel(title)
+    }
+}
+
+/// The pane in its place in the window, with the edge that widens it, as
+/// the side panel's (SidePanelBeside).
+struct DevicesBeside: View {
+    @ObservedObject var browser: Browser
+    @ObservedObject var preview = DevicePreview.shared
+    let onLeft: Bool
+    let card: Bool
+    let width: CGFloat
+    var onDrag: (CGFloat?) -> Void = { _ in }
+
+    @State private var start: CGFloat?
+    @State private var over = false
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if !onLeft { edge }
+            DevicesPane(preview: preview, browser: browser)
+                .background(Palette.ground)
+                .modifier(CardEdge(on: card))
+                .frame(width: width)
+            if onLeft { edge }
+        }
+    }
+
+    @ViewBuilder private var edge: some View {
+        if card {
+            handle.frame(width: Metrics.cardGap)
+        } else {
+            Rectangle().fill(Palette.hairline).frame(width: 1)
+                .overlay { handle.frame(width: 7) }
+        }
+    }
+
+    private var handle: some View {
+        EdgeGrip(lit: over || start != nil)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onHover { inside in
+                guard inside != over else { return }
+                over = inside
+                if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { drag in
+                        let from = start ?? width
+                        if start == nil { start = from }
+                        let moved = drag.translation.width
+                        let wanted = from + (onLeft ? moved : -moved)
+                        let kept = DevicePreview.widths
+                        onDrag(min(max(wanted, kept.lowerBound), kept.upperBound))
+                    }
+                    .onEnded { drag in
+                        if let from = start {
+                            let moved = drag.translation.width
+                            let kept = DevicePreview.widths
+                            preview.width = min(max(from + (onLeft ? moved : -moved), kept.lowerBound), kept.upperBound)
+                        }
+                        start = nil
+                        onDrag(nil)
+                    }
+            )
+            .onDisappear {
+                guard start != nil else { return }
+                start = nil
+                onDrag(nil)
+            }
+    }
+}
+
+/// The devices, side by side, in a dock the inspector can join.
+struct DevicesDockView: NSViewRepresentable {
+    @ObservedObject var preview: DevicePreview
+
+    func makeNSView(context: Context) -> DeviceDock {
+        DeviceDock(content: NSHostingView(rootView: DevicesRow(preview: preview)))
+    }
+
+    func updateNSView(_ dock: DeviceDock, context: Context) {
+        for stage in preview.stages { stage.attach(to: dock) }
+    }
+}
+
+/// Each device fits its share of the room at first; dragged bigger, the
+/// row scrolls.
+struct DevicesRow: View {
+    @ObservedObject var preview: DevicePreview
+
+    var body: some View {
+        GeometryReader { geo in
+            let stages = preview.inPane
+            Group {
+                if stages.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "iphone.gen3").font(.system(size: 34, weight: .light)).foregroundStyle(.secondary)
+                        Text("No devices showing").font(.system(size: 13, weight: .medium))
+                        Button("Add a Device") { preview.picking = true }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    ScrollView([.horizontal, .vertical]) {
+                        HStack(alignment: .top, spacing: 0) {
+                            ForEach(stages, id: \.self) { DeviceStageView(stage: $0) }
+                        }
+                        .frame(minWidth: geo.size.width, minHeight: geo.size.height, alignment: .top)
+                    }
+                }
+            }
+            .onAppear { share(geo.size, stages) }
+            .onChange(of: geo.size) { _, size in share(size, preview.inPane) }
+            .onChange(of: stages.count) { _, _ in share(geo.size, preview.inPane) }
+        }
+    }
+
+    /// Each device's room: an even share of the width, the whole height.
+    private func share(_ size: CGSize, _ stages: [DeviceStage]) {
+        guard !stages.isEmpty, size.width > 0 else { return }
+        let each = CGSize(width: size.width / CGFloat(stages.count), height: size.height)
+        for stage in stages { stage.room = each }
+    }
+}
+
+/// A view the device inspector docks along the bottom of: `content` fills
+/// it until WebKit puts the inspector under it, taking the room from it
+/// (see DeviceInspector.attachment).
+final class DeviceDock: NSView {
+    let content: NSView
+
+    init(content: NSView) {
+        self.content = content
+        super.init(frame: NSRect(x: 0, y: 0, width: 400, height: 600))
+        content.autoresizingMask = [.width, .height]
+        content.frame = bounds
+        addSubview(content)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    /// The docked inspector's height; 0 with none.
+    var inspectorHeight: CGFloat {
+        subviews.filter { $0 !== content && !$0.isHidden }.map(\.frame.height).max() ?? 0
+    }
+
+    override func didAddSubview(_ subview: NSView) {
+        super.didAddSubview(subview)
+        needsLayout = true
+    }
+
+    // Nothing is captured here: this runs as the dock itself is freed,
+    // when no reference to it can be taken.
+    override func willRemoveSubview(_ subview: NSView) {
+        super.willRemoveSubview(subview)
+        needsLayout = true
+    }
+
+    /// The inspector last given its first height.
+    private weak var sized: NSView?
+
+    override func layout() {
+        super.layout()
+        // The inspector gone: the devices take the whole of it back.
+        guard subviews.count > 1 else {
+            if content.frame != bounds { content.frame = bounds }
+            return
+        }
+        // Just docked: WebKit gives it the height it keeps for every
+        // inspector, most of a short pane. It starts at two-fifths of the
+        // pane instead (no less than WebKit's least), the devices keeping
+        // the rest; its edge can still be dragged. WebKit goes by the
+        // inspector's height from then on.
+        guard let inspector = subviews.first(where: { $0 !== content && !$0.isHidden }), inspector !== sized,
+              bounds.height > 0 else { return }
+        sized = inspector
+        let height = min(inspector.frame.height, max(Self.leastInspector, (bounds.height * 0.4).rounded()))
+        inspector.frame = NSRect(x: 0, y: 0, width: bounds.width, height: height)
+        content.frame = NSRect(x: 0, y: height, width: bounds.width, height: bounds.height - height)
+    }
+
+    /// WebKit's least height for a docked inspector.
+    static let leastInspector: CGFloat = 250
 }
 
 /// The device, drawn: body, bezel, buttons, camera, status bar, and the
@@ -275,9 +563,10 @@ final class DeviceHolder: NSView {
     var pageWhole: Bool { web.map { $0.frame == expected } ?? false }
 }
 
-/// The bar above a device: its name and size, and its tools.
+/// The bar above a device: its name and size, and its tools. Its size is
+/// set by dragging its corners (see DeviceGrip), not here.
 struct DeviceToolbar: View {
-    static let minWidth: CGFloat = 372
+    static let minWidth: CGFloat = 300
     @ObservedObject var stage: DeviceStage
 
     var body: some View {
@@ -285,52 +574,43 @@ struct DeviceToolbar: View {
         HStack(spacing: 2) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(stage.spec.name).font(.system(size: 12, weight: .semibold)).lineLimit(1)
-                Text("\(Int(size.width)) \u{00D7} \(Int(size.height))").font(.system(size: 10).monospacedDigit())
+                Text("\(Int(size.width)) \u{00D7} \(Int(size.height)) \u{00B7} \(Int((stage.scale * 100).rounded()))%")
+                    .font(.system(size: 10).monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
             .padding(.leading, 6)
             .allowsHitTesting(false)
-            Spacer(minLength: 6)
+            Spacer(minLength: 4)
             tool("chevron.left", "Back") { stage.web.goBack() }.disabled(!stage.canGoBack)
-            tool("arrow.clockwise", "Reload") { stage.web.reload() }
+            tool("arrow.clockwise", "Reload (\u{2318}R)") { stage.web.reload() }
             tool("rotate.right", stage.landscape ? "Portrait" : "Landscape") { stage.rotate() }
                 .disabled(stage.spec.isDisplay)
-            tool(stage.dark ? "sun.max" : "moon", stage.dark ? "Light Appearance" : "Dark Appearance") { stage.dark.toggle() }
+            tool("chevron.left.forwardslash.chevron.right", "Web Inspector (\u{2325}\u{2318}I)") { stage.inspect(.show) }
             Menu {
-                Button("Fit to Screen") { stage.fit() }
+                Button("Inspect an Element (\u{2325}\u{2318}C)") { stage.inspect(.pick) }
+                Button("JavaScript Console (\u{2325}\u{2318}J)") { stage.inspect(.console) }
                 Divider()
-                ForEach([0.5, 0.75, 1, 1.5], id: \.self) { size in
-                    Button("\(Int(size * 100))%") { stage.scale(to: size) }
+                Button(stage.dark ? "Light Appearance" : "Dark Appearance") { stage.dark.toggle() }
+                Button("Screenshot With the Device") { stage.screenshot(framed: true) }
+                Button("Screenshot of the Screen Only") { stage.screenshot(framed: false) }
+                Divider()
+                Button("Fit (double-click a corner)") { stage.fit() }
+                Button("Actual Size (\u{2318}0)") { stage.scale(to: 1) }
+                Divider()
+                if stage.poppedOut {
+                    Button("Put Back in the Pane") { stage.putBack() }
+                } else {
+                    Button("Pop Out to a Window") { stage.popOut() }
                 }
-                Divider()
-                Button("Bigger") { stage.step(bigger: true) }
-                    .keyboardShortcut("+", modifiers: .command)
-                Button("Smaller") { stage.step(bigger: false) }
-                    .keyboardShortcut("-", modifiers: .command)
-                Button("Actual Size") { stage.scale(to: 1) }
-                    .keyboardShortcut("0", modifiers: .command)
             } label: {
-                Text("\(Int((stage.scale * 100).rounded()))%")
-                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                    .frame(minWidth: 34, minHeight: 24)
+                Image(systemName: "ellipsis.circle").font(.system(size: 12, weight: .medium))
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
-            .fixedSize()
-            .help(stage.zoom == nil ? "Size: fitted to the screen. Drag the device\u{2019}s corner, or \u{2318}+ and \u{2318}\u{2212}, to scale it"
-                                    : "Size. Drag the device\u{2019}s corner, or \u{2318}+ and \u{2318}\u{2212}, to scale it")
-            .accessibilityLabel("Size, \(Int((stage.scale * 100).rounded())) percent")
-            Menu {
-                Button("With the Device") { stage.screenshot(framed: true) }
-                Button("Screen Only") { stage.screenshot(framed: false) }
-            } label: { Image(systemName: "camera") }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .frame(width: 26, height: 24)
-                .help("Screenshot to Downloads")
-                .accessibilityLabel("Screenshot")
-            tool("chevron.left.forwardslash.chevron.right", "Web Inspector (\u{2325}\u{2318}I)") { stage.inspect(.show) }
-            tool("cursorarrow.rays", "Inspect an Element (\u{2325}\u{2318}C): click one on the device") { stage.inspect(.pick) }
+            .frame(width: 26, height: 24)
+            .help("More for \(stage.spec.name)")
+            .accessibilityLabel("More for \(stage.spec.name)")
             tool("xmark", "Close Device") { stage.close() }
         }
         .padding(.horizontal, 6)
@@ -352,17 +632,19 @@ struct DeviceToolbar: View {
     }
 }
 
-/// The device's corner: drag it and the device grows or shrinks as a
-/// photo would, its shape kept. The size menu in the bar does the same with
-/// a click.
+/// A bottom corner of the device: drag it and the device grows or shrinks
+/// as a photo would, its shape kept. Double-click: back to the size that
+/// fits. Its size shows while it changes.
 struct DeviceGrip: View {
+    enum Corner { case left, right }
     @ObservedObject var stage: DeviceStage
+    let corner: Corner
     @State private var hovering = false
 
     var body: some View {
         ZStack {
-            GripArea(stage: stage)
-            // On the toolbar's own ground, so it shows on any wallpaper.
+            GripArea(stage: stage, corner: corner)
+            // On the toolbar's own ground, so it shows on any background.
             Circle().fill(Color(nsColor: .windowBackgroundColor).opacity(0.96))
                 .overlay(Circle().strokeBorder(Color.primary.opacity(0.12)))
                 .shadow(color: .black.opacity(0.18), radius: 4, y: 1)
@@ -378,11 +660,12 @@ struct DeviceGrip: View {
                                    style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
                 }
             }
+            .scaleEffect(x: corner == .left ? -1 : 1, y: 1)
             .allowsHitTesting(false)
         }
         .frame(width: 22, height: 22)
         .onHover { hovering = $0 }
-        .help("Drag to scale the device")
+        .help("Drag to scale the device; double-click to fit")
         .accessibilityElement()
         .accessibilityLabel("Scale the device")
         .accessibilityAdjustableAction { direction in
@@ -393,32 +676,40 @@ struct DeviceGrip: View {
     /// Takes the drag itself, so the window doesn't move instead.
     struct GripArea: NSViewRepresentable {
         let stage: DeviceStage
+        let corner: Corner
 
         final class Area: NSView {
             weak var stage: DeviceStage?
+            var corner: Corner = .right
             private var start: (mouse: NSPoint, scale: Double)?
 
             override var mouseDownCanMoveWindow: Bool { false }
             override func resetCursorRects() {
                 if #available(macOS 15, *) {
-                    addCursorRect(bounds, cursor: .frameResize(position: .bottomRight, directions: .all))
+                    addCursorRect(bounds, cursor: .frameResize(position: corner == .left ? .bottomLeft : .bottomRight,
+                                                                directions: .all))
                 } else {
                     addCursorRect(bounds, cursor: .crosshair)
                 }
             }
             override func mouseDown(with event: NSEvent) {
                 guard let stage else { return }
+                if event.clickCount == 2 {
+                    start = nil
+                    stage.fit()
+                    return
+                }
                 start = (NSEvent.mouseLocation, stage.scale)
             }
             override func mouseDragged(with event: NSEvent) {
                 guard let stage, let start else { return }
                 let now = NSEvent.mouseLocation
                 let body = stage.spec.body(landscape: stage.landscape)
-                // Right and down make it bigger; the two directions agree
+                // Outward and down make it bigger; the two directions agree
                 // on one size, as the shape is kept.
-                let across = (now.x - start.mouse.x) / max(body.width, 1)
+                let outward = (corner == .right ? now.x - start.mouse.x : start.mouse.x - now.x) / max(body.width, 1)
                 let down = (start.mouse.y - now.y) / max(body.height, 1)
-                stage.scale(to: start.scale + Double(across + down) / 2)
+                stage.scale(to: start.scale + Double(outward + down) / 2)
             }
             override func mouseUp(with event: NSEvent) { start = nil }
         }
@@ -426,9 +717,13 @@ struct DeviceGrip: View {
         func makeNSView(context: Context) -> Area {
             let area = Area()
             area.stage = stage
+            area.corner = corner
             return area
         }
-        func updateNSView(_ nsView: Area, context: Context) { nsView.stage = stage }
+        func updateNSView(_ nsView: Area, context: Context) {
+            nsView.stage = stage
+            nsView.corner = corner
+        }
     }
 }
 
@@ -452,34 +747,13 @@ struct DeviceListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Showing").font(.caption).foregroundStyle(.secondary)
-                        Text(preview.sourceTitle.isEmpty ? "No page yet" : preview.sourceTitle)
-                            .font(.system(size: 13, weight: .medium)).lineLimit(1)
-                    }
-                    Spacer()
-                    Button("Use Tab in Front") { preview.useTabInFront() }
-                        .controlSize(.small)
-                }
-                Picker("Mode", selection: $preview.mode) {
-                    ForEach(DevicePreview.Mode.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                Text(preview.mode.detail).font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Text("\(preview.stages.count) of \(DevicePreview.limit) open").font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Reload All") { preview.reloadAll() }.disabled(preview.stages.isEmpty)
-                    Button("Close All") { preview.closeAll() }.disabled(preview.stages.isEmpty)
-                }
-                .controlSize(.small)
+            HStack {
+                Text("Pick up to \(DevicePreview.limit)").font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Text("\(preview.stages.count) of \(DevicePreview.limit) showing").font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
-            .padding(14)
+            .padding(12)
             Divider()
             List {
                 ForEach(DeviceSpec.Family.allCases.filter { $0 != .custom }, id: \.self) { family in
@@ -529,7 +803,7 @@ struct DeviceListView: View {
         }
         .buttonStyle(.plain)
         .disabled(preview.full && !open)
-        .help(open ? "Close \(spec.name)" : "Open \(spec.name) in a window of its own")
+        .help(open ? "Remove \(spec.name)" : "Show \(spec.name) in the pane")
         .accessibilityValue(open ? "Open" : "Closed")
     }
 

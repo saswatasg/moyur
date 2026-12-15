@@ -702,8 +702,8 @@ struct ContentView: View {
                             .padding(.horizontal, cardCorner)
                     }
                 }
-                .padding(.leading, sideOnRight ? laidFar + panelRoom : 0)
-                .padding(.trailing, sideOnRight ? 0 : laidFar + panelRoom)
+                .padding(.leading, sideOnRight ? laidFar + panelRoom + devicesRoom : 0)
+                .padding(.trailing, sideOnRight ? 0 : laidFar + panelRoom + devicesRoom)
                 .padding(.bottom, laidFar)
                 .padding(.leading, sideOnRight ? 0 : roomed.width)
                 .padding(.trailing, sideOnRight ? roomed.width : 0)
@@ -722,6 +722,9 @@ struct ContentView: View {
             // An extension's side panel, on the side away from the column
             // (see SidePanel.swift); two pages in Split View share what's left.
             if panelRoom > 0 { sidePanel }
+            // Device Preview's pane, between the page and the side panel
+            // (DevicePreview.swift).
+            if devicesRoom > 0 { devicesPane }
 
             // The column of tabs is Fold's, in its place beside the page or
             // folded away (see Fold.swift).
@@ -873,7 +876,7 @@ struct ContentView: View {
     /// Where the card lies in the window, animated with the column: what
     /// the column and the strip take, and the gaps beyond.
     private var cardInsets: EdgeInsets {
-        let far = farGap + panelRoom
+        let far = farGap + panelRoom + devicesRoom
         return EdgeInsets(top: chrome.height, leading: sideOnRight ? far : chrome.width,
                           bottom: farGap, trailing: sideOnRight ? chrome.width : far)
     }
@@ -918,6 +921,34 @@ struct ContentView: View {
 
     /// The side panel as a card: as the page is.
     private var panelCard: Bool { cards && !edgeToEdge }
+
+    /// Device Preview's pane is up in this window, and no page fills the screen.
+    private var devicesUp: Bool { browser.devicesShown && fullscreenTab == nil }
+
+    /// The pane's width as drawn: as you left it, or narrower in a window
+    /// too narrow to keep 360 points of page beside it.
+    private var devicesWidth: CGFloat {
+        let asked = edges.devices ?? browser.devicesWidth
+        guard across > 0 else { return asked }
+        let left = across - chrome.width - farGap * 2 - panelRoom - 360
+        return max(280, min(asked, left))
+    }
+
+    /// What the pane takes from the page, with its gap or hairline.
+    private var devicesRoom: CGFloat {
+        devicesUp ? devicesWidth + (panelCard ? Metrics.cardGap : 1) : 0
+    }
+
+    private var devicesPane: some View {
+        DevicesBeside(browser: browser, onLeft: sideOnRight, card: panelCard, width: devicesWidth,
+                      onDrag: { [edges] in edges.devices = $0 })
+            .padding(.top, chrome.height)
+            .padding(.bottom, farGap)
+            .padding(sideOnRight ? .leading : .trailing, farGap + panelRoom)
+            .frame(maxWidth: .infinity, maxHeight: .infinity,
+                   alignment: sideOnRight ? .topLeading : .topTrailing)
+            .transition(.opacity)
+    }
 
     private var sidePanel: some View {
         SidePanelBeside(browser: browser, prefs: browser.prefs, onLeft: sideOnRight,
@@ -2525,8 +2556,10 @@ struct DevelopMenu: View {
             .disabled(!web || browser.active?.page != nil)
         }
         Divider()
-        // Up to four devices showing this tab (DevicePreview.swift).
-        Button("Device Preview\u{2026}") { DevicePreview.shared.show(from: browser) }
+        // Up to four devices showing this tab, in a pane beside it
+        // (DevicePreview.swift). Ticked while the pane is up here.
+        Toggle("Device Preview", isOn: Binding(get: { browser.devicesShown },
+                                               set: { _ in DevicePreview.shared.show(from: browser) }))
             .shortcut("view.devices")
         // Never switched off: a menu bar item's state follows the devices
         // only once the menu is drawn, so its key would stay off after a

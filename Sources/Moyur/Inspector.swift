@@ -19,6 +19,19 @@ import WebKit
 // came.
 
 extension Browser {
+    /// Moyur 1.5: the inspector docks in the window again. Device Preview
+    /// used to pull its inspector out into a window of its own, and WebKit
+    /// then remembered every inspector as pulled out, a tab's too — in full
+    /// screen that window went off to another desktop. Put back once; from
+    /// then on WebKit remembers only what you choose with the inspector's
+    /// own dock buttons.
+    static func dockInspectorsOnce() {
+        let done = "inspector.docks"
+        guard !Store.settings.bool(forKey: done) else { return }
+        Store.settings.set(true, forKey: done)
+        UserDefaults.standard.set(true, forKey: "__WebInspectorPageGroupLevel1__.WebKit2InspectorStartsAttached")
+    }
+
     /// ⌥⌘I: the inspector, or put away if it is up.
     func toggleInspector() {
         // A device of Device Preview in front: its inspector (DevicePreview.swift).

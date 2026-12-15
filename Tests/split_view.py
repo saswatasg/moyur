@@ -49,6 +49,16 @@ class H(BaseHTTPRequestHandler):
             body = b"<!doctype html><title>long</title><div style='height:20000px'>long</div>"
         elif self.path == "/tall":
             body = b"<!doctype html><title>tall</title><style>body{margin:0}</style><div id=top style='height:4800px;background:#fff'><div id=box style='margin:40px;width:300px;height:150px;background:#0a0'></div></div><div style='height:200px;background:#f00'></div>"
+        elif self.path == "/tone":
+            # A second of a quiet tone, looped by whoever plays it
+            # (devices_pane.py: a closed device must stop it).
+            import base64, io, math, struct, wave
+            buf = io.BytesIO()
+            with wave.open(buf, "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+                w.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(2 * math.pi * 440 * i / 8000))) for i in range(8000)))
+            src = base64.b64encode(buf.getvalue()).decode()
+            body = f"<!doctype html><title>tone</title><h1>tone</h1><audio src='data:audio/wav;base64,{src}'></audio>".encode()
         elif self.path == "/frame":
             body = b"<!doctype html><script>setTimeout(function(){ alert('from the frame') }, 1200)</script>"
         elif self.path == "/feed.xml":

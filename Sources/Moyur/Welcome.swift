@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The first time, and again from Help › Welcome Tour: Moyur's setup, seven
-/// short steps over the window in its own language, with quiet music of its
-/// own (MoyurMusic). Hello and the language; how much to see (the dial);
-/// the layout; the look (themes, light or dark); what Moyur can do; what to
-/// bring over from another browser; and the last touches — iCloud, Handoff
-/// and the default browser. Nothing is asked twice, and every step can be
-/// skipped.
+/// The first time, once more after an update that changes it (`edition`),
+/// and again from Help › Welcome Tour: Moyur's setup, eight short steps over
+/// the window in its own language, with quiet music of its own (MoyurMusic).
+/// Hello and the language; how much to see (the dial); the layout; the look
+/// (themes, light or dark); everyday moves, tried in small scenes
+/// (WelcomeMoves); what Moyur can do; what to bring over from another
+/// browser; and the last touches — iCloud, Handoff and the default browser.
+/// Each step starts from what is already chosen, so going through it again
+/// changes nothing unless something is changed. Every step can be skipped.
 ///
 /// The first page also holds Sync with iCloud and Handoff, on for a new
 /// install (SyncDefault.swift): there, before Skip or Continue, so nobody
@@ -56,6 +58,23 @@ struct WelcomePanel: View {
     @State private var bare = false
 
     private var pages: Int { 8 }
+
+    /// Which welcome this is. Raised when it changes enough to be worth
+    /// walking through again: everyone who has seen an older one sees this
+    /// one once, after the update (2: Moyur 1.5, everyday moves).
+    static let edition = 2
+    static let editionKey = "welcome.edition"
+
+    /// Whether the welcome is due again, for someone welcomed before:
+    /// `seen` is the edition they last walked through (0 before editions).
+    nonisolated static func due(seen: Int, edition: Int = WelcomePanel.edition) -> Bool { seen < edition }
+
+    /// Due now, outside a test run (a probe's world is welcomed already).
+    static func editionDue() -> Bool {
+        !Store.testing && due(seen: Store.settings.integer(forKey: editionKey))
+    }
+
+    static func editionSeen() { Store.settings.set(edition, forKey: editionKey) }
     @ObservedObject private var music = WelcomeMusic.shared
 
     var body: some View {
@@ -70,8 +89,8 @@ struct WelcomePanel: View {
                     case 1: dial
                     case 2: hold
                     case 3: look
-                    case 4: tour
-                    case 5: bigger
+                    case 4: moves
+                    case 5: tour
                     case 6: bring
                     default: lastTouches
                     }
@@ -94,6 +113,8 @@ struct WelcomePanel: View {
             guard !began else { return }
             began = true
             page = min(startPage, pages - 1)
+            // Shown again after an update: the layout as it is now.
+            bare = prefs.sidebar && browser.folded
         }
         .onDisappear { WelcomeMusic.shared.stop() }
     }
@@ -161,43 +182,30 @@ struct WelcomePanel: View {
         }
     }
 
-    /// What Moyur can do: six things worth knowing, each with its way in.
-    private var tour: some View {
+    /// Everyday moves: four small scenes, each tried right there.
+    private var moves: some View {
         VStack(alignment: .leading, spacing: 22) {
-            heading(L.t("wiz.tour.title"), L.t("wiz.tour.line"))
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                Feature(icon: "checklist", title: L.t("tool.todo"), line: L.t("tour.todo.line"),
-                        key: ShortcutStore.shared.key(for: "view.todo")?.display)
-                Feature(icon: "note.text", title: L.t("tool.notes"), line: L.t("tour.notes.line"),
-                        key: ShortcutStore.shared.key(for: "view.notes")?.display)
-                Feature(icon: "timer", title: L.t("tour.focus.title"), line: L.t("tour.focus.line"), key: nil)
-                Feature(icon: "doc.plaintext", title: L.t("tour.read.title"), line: L.t("tour.read.line"),
-                        key: ShortcutStore.shared.key(for: "view.reader")?.display)
-                Feature(icon: "command", title: L.t("tour.keys.title"), line: L.t("tour.keys.line"),
-                        key: ShortcutStore.shared.key(for: "view.shortcuts")?.display)
-                Feature(icon: "rectangle.split.2x1", title: L.t("tour.split.title"), line: L.t("tour.split.line"), key: "⌥⌘N")
-                Feature(icon: "play.circle", title: L.t("tour.media.title"), line: L.t("tour.media.line"), key: nil)
-                Feature(icon: "person.badge.key", title: L.t("tour.agents.title"), line: L.t("tour.agents.line"), key: nil)
-            }
+            heading(L.t("moves.title"), L.t("moves.line"))
+            WelcomeMoves()
         }
     }
 
-    /// The tour's second page: what the browser does for bigger jobs, each
-    /// a line long, with its key where it has one.
-    private var bigger: some View {
+    /// What Moyur can do: eight things worth knowing, each with its way in.
+    private var tour: some View {
         VStack(alignment: .leading, spacing: 22) {
-            heading(L.t("feat.title"), L.t("feat.line"))
+            heading(L.t("wiz.tour.title"), L.t("feat.line"))
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                Feature(icon: "timer", title: L.t("tour.focus.title"), line: L.t("tour.focus.line"), key: nil)
+                Feature(icon: "doc.plaintext", title: L.t("tour.read.title"), line: L.t("tour.read.line"),
+                        key: ShortcutStore.shared.key(for: "view.reader")?.display)
                 Feature(icon: "square.stack.3d.up", title: L.t("feat.groups.title"), line: L.t("feat.groups.line"),
                         key: ShortcutStore.shared.key(for: "tabs.tidy")?.display)
-                Feature(icon: "iphone", title: L.t("feat.devices.title"), line: L.t("feat.devices.line"),
-                        key: ShortcutStore.shared.key(for: "view.devices")?.display)
                 Feature(icon: "camera.viewfinder", title: L.t("feat.capture.title"), line: L.t("feat.capture.line"),
                         key: ShortcutStore.shared.key(for: "view.captureWhole")?.display)
+                Feature(icon: "play.circle", title: L.t("tour.media.title"), line: L.t("tour.media.line"), key: nil)
                 Feature(icon: "app.dashed", title: L.t("feat.apps.title"), line: L.t("feat.apps.line"), key: nil)
-                Feature(icon: "laptopcomputer.and.arrow.down", title: L.t("feat.send.title"), line: L.t("feat.send.line"), key: nil)
-                Feature(icon: "highlighter", title: L.t("feat.pdf.title"), line: L.t("feat.pdf.line"), key: nil)
-                Feature(icon: "icloud", title: L.t("feat.backup.title"), line: L.t("feat.backup.line"), key: nil)
+                Feature(icon: "command", title: L.t("tour.keys.title"), line: L.t("tour.keys.line"),
+                        key: ShortcutStore.shared.key(for: "view.shortcuts")?.display)
                 Feature(icon: "shield", title: L.t("feat.shield.title"), line: L.t("feat.shield.line"), key: nil)
             }
         }
@@ -367,6 +375,7 @@ struct WelcomePanel: View {
                     BackupPanel.restore(browser) {
                         SyncDefault.welcomeLeft(sync: syncs, handoff: handsOff, prefs: prefs, icloud: ICloudSync.shared)
                         prefs.welcomed = true
+                        Self.editionSeen()
                     }
                 }
             }
@@ -499,6 +508,7 @@ struct WelcomePanel: View {
         WelcomeMusic.shared.stop()
         SyncDefault.welcomeLeft(sync: syncs, handoff: handsOff, prefs: prefs, icloud: ICloudSync.shared)
         prefs.welcomed = true
+        Self.editionSeen()
         withAnimation(Motion.settle) { browser.welcoming = false }
         // Just the page: the column folds away once the welcome has gone,
         // its Show Tabs button on the edge.

@@ -3,12 +3,18 @@ import Combine
 import SwiftUI
 import WebKit
 
-// Device Preview (Moyur 1.4): the page in a tab, shown on up to four
-// devices at once — phones, tablets, displays, or devices of your own —
-// each in a window of its own shaped like the device, to drag to any
-// screen. Develop › Device Preview… opens the list to pick them from.
+// Device Preview (Moyur 1.4, in the window from 1.5): the page in a tab,
+// shown on up to four devices at once — phones, tablets, displays, or
+// devices of your own — side by side in a pane beside the page, in the
+// same window. Nothing opens a window of its own, so a window in full
+// screen stays where it is. A device can still be popped out to a window
+// of its own, which stays with the browser's window (in its full screen
+// too), and put back.
 //
-// Three ways to follow the tab they show (the list's Mode):
+// Develop › Device Preview (⌥⌘P) shows and hides the pane; the devices it
+// had come back with it. The pane follows the tab in front of its window.
+//
+// Three ways to follow the tab (the pane's Mode):
 //   - Mirror everything: pages, scrolling, clicks and typing in the tab
 //     happen on every device. Password fields are never copied.
 //   - Follow the page: pages, reloads and scrolling; clicks and typing stay
@@ -20,15 +26,24 @@ import WebKit
 // the device would (its user agent, pixel ratio and touch), but it is
 // WebKit drawing it: a Pixel or Galaxy shows Chrome's sizes, not Chrome's
 // rendering. Every device has the Web Inspector: its own button, ⌥⌘I, ⌥⌘J
-// and ⌥⌘C while its window is in front, and Inspect Element in its
-// right-click menu. The inspector opens in a window of its own beside the
-// device rather than inside it.
+// and ⌥⌘C while it has the keyboard, and Inspect Element in its
+// right-click menu. It docks along the bottom of the pane (see DeviceDock),
+// unless you pull it out into a window of its own.
 
 @MainActor
 final class DevicePreview: ObservableObject {
     static let shared = DevicePreview()
     nonisolated static let limit = 4
     static let modeKey = "devices.mode"
+    /// The devices the pane had when it was last put away, to bring back.
+    static let lastKey = "devices.last"
+    /// The pane's width, as it was last left.
+    static let widthKey = "devices.width"
+    /// What the pane opens with the first time.
+    static let firstDevice = "iphone-16"
+    static let widths: ClosedRange<CGFloat> = 300...1600
+    /// As wide as the pane must be for WebKit to dock an inspector in it.
+    static let dockable: CGFloat = 520
 
     enum Mode: String, CaseIterable, Identifiable {
         case mirror, follow, own
@@ -61,8 +76,19 @@ final class DevicePreview: ObservableObject {
 
     @Published private(set) var stages: [DeviceStage] = []
     @Published private(set) var sourceTitle = ""
+    /// The window whose pane is up; nil while it is put away.
+    @Published private(set) var hostID: ObjectIdentifier?
+    private(set) weak var host: Browser?
+    /// The list of devices to add, over the pane.
+    @Published var picking = false
+    @Published var width: CGFloat {
+        didSet {
+            Store.settings.set(Double(width), forKey: Self.widthKey)
+            // The window lays the page out beside the pane at this width.
+            host?.objectWillChange.send()
+        }
+    }
     private weak var source: Tab?
-    private var panel: NSPanel?
     private var timer: Timer?
     private var lastURL: URL?
     private var lastScroll: CGPoint?
@@ -70,25 +96,61 @@ final class DevicePreview: ObservableObject {
 
     init() {
         mode = Store.settings.string(forKey: Self.modeKey).flatMap(Mode.init(rawValue:)) ?? .follow
+        let kept = Store.settings.double(forKey: Self.widthKey)
+        width = kept > 0 ? CGFloat(kept) : 520
     }
 
     var sourceTab: Tab? { source }
-    /// Whether the list of devices is up, and how often it was asked for
-    /// (a hidden test run's windows are never visible).
-    var listShown: Bool { panel?.isVisible ?? false }
+    /// Whether the pane is up in this window.
+    func shown(in browser: Browser) -> Bool { hostID == ObjectIdentifier(browser) && host != nil }
+    /// Whether the list of devices to add is up, and how often the pane was
+    /// asked for (for the bench).
+    var listShown: Bool { picking }
     private(set) var listAsked = 0
-    /// A test run's stand-in for the device window in front: a hidden run
-    /// has no key window to go by.
+    /// A test run's stand-in for the device that has the keyboard: a
+    /// hidden run has no key window to go by.
     weak var benchKey: DeviceStage?
 
-    // MARK: - the list
+    /// Pages of devices closed, held weakly, for the bench to see they
+    /// went quiet (and went).
+    static let closedPages = NSHashTable<WKWebView>.weakObjects()
 
-    /// Develop › Device Preview…: the list, showing the tab in front.
+    /// The devices in the pane, not out in windows of their own.
+    var inPane: [DeviceStage] { stages.filter { !$0.poppedOut } }
+
+    // MARK: - the pane
+
+    /// Develop › Device Preview (⌥⌘P): the pane, or put away if it is up
+    /// here. Shown in another window, it moves to this one.
     func show(from browser: Browser) {
-        if let tab = browser.active, tab.isWeb { follow(tab) }
-        if panel == nil { panel = makePanel() }
-        panel?.makeKeyAndOrderFront(nil)
         listAsked += 1
+        if shown(in: browser) { hide(); return }
+        if let old = host, old !== browser { hide() }
+        host = browser
+        hostID = ObjectIdentifier(browser)
+        withAnimation(Motion.reduced ? nil : Motion.glide) { browser.devicesShown = true }
+        if let tab = browser.active, tab.isWeb { follow(tab) }
+        if stages.isEmpty {
+            let ids = Store.settings.stringArray(forKey: Self.lastKey) ?? [Self.firstDevice]
+            let all = DeviceSpec.presets + CustomDevices.shared.all
+            for id in ids.prefix(Self.limit) {
+                if let spec = all.first(where: { $0.id == id }) { open(spec) }
+            }
+            if stages.isEmpty, let spec = all.first(where: { $0.id == Self.firstDevice }) { open(spec) }
+        }
+    }
+
+    /// The pane put away: its devices close, every sound with them, and
+    /// come back next time.
+    func hide() {
+        if !stages.isEmpty { Store.settings.set(stages.map(\.spec.id), forKey: Self.lastKey) }
+        picking = false
+        for stage in stages { stage.end() }
+        stages.removeAll()
+        if let host { withAnimation(Motion.reduced ? nil : Motion.glide) { host.devicesShown = false } }
+        host = nil
+        hostID = nil
+        run()
     }
 
     /// The tab the devices show.
@@ -104,6 +166,18 @@ final class DevicePreview: ObservableObject {
         run()
     }
 
+    /// Another tab in front of the pane's window: the devices show it,
+    /// unless each is browsed on its own.
+    func frontChanged(in browser: Browser) {
+        guard shown(in: browser), mode != .own, let tab = browser.active, tab.isWeb, tab !== source else { return }
+        follow(tab)
+    }
+
+    /// The pane's window closing: its devices with it.
+    func windowClosing(_ browser: Browser) {
+        if host === browser { hide() }
+    }
+
     /// The tab's name, its page's title, or its site.
     private static func title(of tab: Tab) -> String {
         if !tab.title.isEmpty { return tab.title }
@@ -112,23 +186,7 @@ final class DevicePreview: ObservableObject {
     }
 
     func useTabInFront() {
-        if let tab = Browsers.front?.active, tab.isWeb { follow(tab) }
-    }
-
-    private func makePanel() -> NSPanel {
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 640),
-                            styleMask: [.titled, .closable, .resizable, .utilityWindow],
-                            backing: .buffered, defer: false)
-        panel.title = "Device Preview"
-        panel.isReleasedWhenClosed = false
-        panel.hidesOnDeactivate = false
-        panel.isFloatingPanel = false
-        panel.minSize = NSSize(width: 300, height: 360)
-        panel.contentView = NSHostingView(rootView: DeviceListView(preview: self, customs: .shared))
-        if let screen = (Browsers.front?.window?.screen ?? NSScreen.main)?.visibleFrame {
-            panel.setFrameTopLeftPoint(NSPoint(x: screen.maxX - 360, y: screen.maxY - 20))
-        }
-        return panel
+        if let tab = (host ?? Browsers.front)?.active, tab.isWeb { follow(tab) }
     }
 
     // MARK: - devices
@@ -137,80 +195,96 @@ final class DevicePreview: ObservableObject {
 
     var full: Bool { stages.count >= Self.limit }
 
-    /// A click in the list: the device pops out, or goes if it is out.
+    /// A click in the list: the device joins the pane, or goes if it is in.
     func toggle(_ spec: DeviceSpec) {
         if let stage = stages.first(where: { $0.spec.id == spec.id }) {
             stage.close()
             return
         }
         guard !full else { NSSound.beep(); return }
+        if host == nil, let browser = Browsers.front {
+            host = browser
+            hostID = ObjectIdentifier(browser)
+            browser.devicesShown = true
+            if source == nil, let tab = browser.active, tab.isWeb { follow(tab) }
+        }
+        open(spec)
+    }
+
+    private func open(_ spec: DeviceSpec) {
         let url = source?.web.url ?? source?.address
         let stage = DeviceStage(spec: spec, store: source?.web.configuration.websiteDataStore, preview: self)
         stages.append(stage)
-        stage.present(at: place(for: stage))
         if let url { stage.load(url) }
+        remember()
         run()
     }
 
-    /// Where a new device goes: beside the last one, on the screen the
-    /// browser is on, or stepped down when there is no room.
-    private func place(for stage: DeviceStage) -> NSPoint {
-        let screen = (Browsers.front?.window?.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = stage.windowSize(on: screen)
-        if let last = stages.dropLast().last?.window?.frame, last.maxX + size.width + 12 <= screen.maxX {
-            return NSPoint(x: last.maxX + 12, y: last.maxY)
-        }
-        let step = CGFloat(stages.count - 1) * 28
-        return NSPoint(x: screen.minX + 40 + step, y: screen.maxY - 20 - step)
+    private func remember() {
+        if !stages.isEmpty { Store.settings.set(stages.map(\.spec.id), forKey: Self.lastKey) }
     }
 
+    /// A device gone (its ✕, or its window closed).
     func closed(_ stage: DeviceStage) {
         stages.removeAll { $0 === stage }
+        remember()
         run()
     }
 
+    /// Develop › Close All Devices (⇧⌥⌘P): every device, and the pane.
     func closeAll() {
-        if stages.isEmpty { NSSound.beep() }
-        for stage in stages { stage.close() }
+        if stages.isEmpty, host == nil { NSSound.beep() }
+        hide()
     }
 
     func reloadAll() {
         for stage in stages { stage.web.reload() }
     }
 
-    /// The device whose window is in front, if one is.
+    /// The device that has the keyboard: a popped-out one whose window is
+    /// in front, or one in the pane whose page (or inspector) was clicked
+    /// last in the window in front.
     var keyStage: DeviceStage? {
         if Store.testing, let stand = benchKey, stages.contains(where: { $0 === stand }) { return stand }
-        return stages.first { $0.window?.isKeyWindow == true }
+        if let out = stages.first(where: { $0.window?.isKeyWindow == true }) { return out }
+        guard let window = NSApp.keyWindow, window === host?.window,
+              let responder = window.firstResponder as? NSView else { return nil }
+        return inPane.first { $0.owns(responder) }
     }
 
-    /// ⌘W on a device's window closes the device, not a tab under it.
+    /// ⌘W on a popped-out device's window closes the device. In the pane,
+    /// ⌘W stays the tab's.
     func closeKeyDevice() -> Bool {
-        guard let stage = keyStage else { return false }
+        guard let stage = stages.first(where: { $0.window?.isKeyWindow == true }) else { return false }
         stage.close()
         return true
     }
 
-    /// ⌘+, ⌘− and ⌘0 on a device's window scale the device, not the tab's
-    /// page: 0 is actual size.
+    /// ⌘+, ⌘− and ⌘0 with a device holding the keyboard scale the device,
+    /// not the tab's page: 0 is actual size.
     func scaleKeyDevice(_ how: Int) -> Bool {
         guard let stage = keyStage else { return false }
         if how == 0 { stage.scale(to: 1) } else { stage.step(bigger: how > 0) }
         return true
     }
 
-    /// ⌘R and ⌥⌘R on a device's window reload the device.
+    /// ⌘R and ⌥⌘R with a device holding the keyboard reload the device.
     func reloadKeyDevice(fromOrigin: Bool) -> Bool {
         guard let stage = keyStage else { return false }
         if fromOrigin { stage.web.reloadFromOrigin() } else { stage.web.reload() }
         return true
     }
 
-    /// ⌥⌘I, ⌥⌘J and ⌥⌘C on a device's window are that device's.
+    /// ⌥⌘I, ⌥⌘J and ⌥⌘C with a device holding the keyboard are that device's.
     func inspectKeyDevice(_ what: DeviceStage.Inspect) -> Bool {
         guard let stage = keyStage else { return false }
         stage.inspect(what)
         return true
+    }
+
+    /// One inspector docked in the pane at a time: another device's goes.
+    func inspectorOpening(for stage: DeviceStage) {
+        for other in inPane where other !== stage { other.closeInspector() }
     }
 
     // MARK: - following the tab
@@ -303,7 +377,8 @@ final class DevicePreview: ObservableObject {
 
 // MARK: - one device
 
-/// A borderless window can't take the keyboard unless it says it can.
+/// A popped-out device's window: borderless, the device its whole shape.
+/// It can't take the keyboard unless it says it can.
 final class DeviceWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -316,20 +391,30 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
 
     let spec: DeviceSpec
     let web: WKWebView
-    @Published var landscape = false { didSet { resize() } }
+    @Published var landscape = false { didSet { refit() } }
     @Published var dark: Bool { didSet { web.appearance = NSAppearance(named: dark ? .darkAqua : .aqua) } }
-    /// 1 for actual size; nil to fit the screen.
-    @Published var zoom: Double? { didSet { resize() } }
+    /// The size asked for, 1 for actual size; nil to fit the room it has.
+    @Published var zoom: Double? { didSet { refit() } }
     @Published private(set) var scale: Double = 1
     @Published private(set) var canGoBack = false
+    /// Out of the pane, in a window of its own.
+    @Published private(set) var poppedOut = false
+    /// The room the device has to fit in: its share of the pane, or the
+    /// screen for a popped-out one.
+    var room: CGSize = .zero { didSet { if room != oldValue { refit() } } }
     private(set) var window: DeviceWindow?
     private weak var preview: DevicePreview?
     private var watching: Set<AnyCancellable> = []
     private var inspectorTimer: Timer?
+    /// The window going because the device went back into the pane.
+    private var puttingBack = false
+    private var ended = false
 
     /// Room round the device for its shadow, and the bar above it.
     static let margin: CGFloat = 22
     static let bar: CGFloat = 40
+    /// What a device needs beside its body: the margins, the bar, the gaps.
+    static let extra = CGSize(width: margin * 2 + 12, height: margin * 2 + bar + 10)
 
     init(spec: DeviceSpec, store: WKWebsiteDataStore?, preview: DevicePreview) {
         self.spec = spec
@@ -356,7 +441,7 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
     }
 
     func load(_ url: URL) {
-        guard ["http", "https", "file"].contains(url.scheme?.lowercased() ?? "") else { return }
+        guard !ended, ["http", "https", "file"].contains(url.scheme?.lowercased() ?? "") else { return }
         if url.isFileURL {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         } else {
@@ -364,28 +449,48 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
         }
     }
 
-    // MARK: window
-
-    func windowSize(on screen: NSRect) -> NSSize {
-        let body = spec.body(landscape: landscape)
-        let extra = CGSize(width: Self.margin * 2 + 12, height: Self.margin * 2 + Self.bar + 10)
-        let scale = DeviceFit.scale(body: body, extra: extra, in: screen.size, zoom: zoom)
-        return size(for: scale)
+    /// Whether a view the keyboard is in is this device's page or its
+    /// inspector.
+    func owns(_ view: NSView) -> Bool {
+        if view === web || view.isDescendant(of: web) { return true }
+        if let page = inspectorPage, view === page || view.isDescendant(of: page) { return true }
+        return false
     }
 
+    // MARK: size
+
+    /// The scale it is drawn at: as asked, or to fit its room.
+    private func refit() {
+        let body = spec.body(landscape: landscape)
+        let fitted = room.width > 0 ? DeviceFit.scale(body: body, extra: Self.extra, in: room, zoom: zoom) : (zoom ?? 1)
+        if abs(fitted - scale) > 0.0001 { scale = fitted }
+        resizeWindow()
+    }
+
+    /// The window a device at `scale` needs.
     private func size(for scale: Double) -> NSSize {
         let body = spec.body(landscape: landscape)
         let width = max(body.width * scale + 12, DeviceToolbar.minWidth)
         return NSSize(width: width + Self.margin * 2, height: body.height * scale + Self.bar + 10 + Self.margin * 2)
     }
 
-    func present(at topLeft: NSPoint) {
-        let screen = NSScreen.screens.first { $0.visibleFrame.contains(topLeft) || $0.frame.contains(topLeft) } ?? NSScreen.main
-        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = windowSize(on: visible)
-        scale = DeviceFit.scale(body: spec.body(landscape: landscape),
-                                extra: CGSize(width: Self.margin * 2 + 12, height: Self.margin * 2 + Self.bar + 10),
-                                in: visible.size, zoom: zoom)
+    // MARK: popped out
+
+    /// Out of the pane, into a window of its own beside the browser's.
+    /// The window stays with the browser's: in its full screen too, and
+    /// moving with it.
+    func popOut() {
+        guard !poppedOut, !ended else { return }
+        closeInspector()
+        let parent = preview?.host?.window
+        let screen = (parent?.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        // The pane draws only the devices in it: told this one is leaving.
+        preview?.objectWillChange.send()
+        poppedOut = true
+        // The size it had in the pane, kept.
+        if zoom == nil { zoom = (scale * 100).rounded() / 100 }
+        room = screen.size
+        let size = size(for: scale)
         let window = DeviceWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
                                   backing: .buffered, defer: false)
         window.isOpaque = false
@@ -394,34 +499,56 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
         window.isReleasedWhenClosed = false
         window.title = spec.name
         window.delegate = self
-        window.collectionBehavior = [.fullScreenAuxiliary]
+        window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
         // Said outright: a clear window otherwise lets a press on its clear
-        // parts (the margin, beside the bar) through to the window behind,
-        // which came forward over every device as you went to drag one.
+        // parts (the margin, beside the bar) through to the window behind.
         window.ignoresMouseEvents = false
         window.contentView = NSHostingView(rootView: DeviceStageView(stage: self))
-        window.setFrameTopLeftPoint(topLeft)
+        let top = NSPoint(x: min(screen.maxX - size.width - 20, (parent?.frame.maxX ?? screen.maxX) - size.width - 40),
+                          y: (parent?.frame.maxY ?? screen.maxY) - 60)
+        window.setFrameTopLeftPoint(top)
         self.window = window
+        // A child of the browser's window: on its Space, in its full screen.
+        parent?.addChildWindow(window, ordered: .above)
         window.makeKeyAndOrderFront(nil)
-        // Inspect Element from the device's own menu docks into the window
-        // it is in; here that is the device, so it is sent to a window of
-        // its own (see keepInspectorOut).
+        // Its inspector still docks in the pane (DevicesDockView). Should
+        // WebKit dock it inside the device all the same, the page is given
+        // its whole screen back.
         inspectorTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.keepInspectorOut() }
+            MainActor.assumeIsolated { self?.keepPageWhole() }
         }
     }
 
-    /// Rotated or zoomed: the window takes the new size, its top left kept.
-    private func resize() {
+    /// Back into the pane from its window.
+    func putBack() {
+        guard poppedOut, let window else { return }
+        closeInspector()
+        puttingBack = true
+        window.parent?.removeChildWindow(window)
+        window.close()
+        puttingBack = false
+        dropWindow()
+        preview?.objectWillChange.send()
+        poppedOut = false
+        zoom = nil
+    }
+
+    /// The popped-out window, at the size the device now needs, its top
+    /// left kept.
+    private func resizeWindow() {
         guard let window else { return }
-        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
-        scale = DeviceFit.scale(body: spec.body(landscape: landscape),
-                                extra: CGSize(width: Self.margin * 2 + 12, height: Self.margin * 2 + Self.bar + 10),
-                                in: visible.size, zoom: zoom)
         let size = size(for: scale)
         let top = NSPoint(x: window.frame.minX, y: window.frame.maxY)
         window.setFrame(NSRect(x: top.x, y: top.y - size.height, width: size.width, height: size.height),
                         display: true, animate: false)
+    }
+
+    private func dropWindow() {
+        inspectorTimer?.invalidate()
+        inspectorTimer = nil
+        window?.delegate = nil
+        window?.contentView = nil
+        window = nil
     }
 
     private func retitle() {
@@ -429,12 +556,45 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
         window?.title = page.isEmpty ? spec.name : "\(spec.name) \u{2014} \(page)"
     }
 
+    // MARK: closing
+
+    /// The device's ✕, or Close All: gone, its sound with it.
     func close() {
-        window?.close()
+        guard !ended else { return }
+        end()
+        preview?.closed(self)
     }
 
-    /// The devices travel together: the one you go to comes in front, and
-    /// the others just under it, not left behind the browser.
+    /// Everything the device holds let go now: the page silenced, the
+    /// inspector closed, the window gone. Without this a closed device's
+    /// window and page kept each other alive and its song played on.
+    func end() {
+        guard !ended else { return }
+        ended = true
+        closeInspector()
+        Web.silence(web)
+        if Store.testing { DevicePreview.closedPages.add(web) }
+        web.navigationDelegate = nil
+        web.uiDelegate = nil
+        if let window {
+            window.parent?.removeChildWindow(window)
+            puttingBack = true
+            window.close()
+            puttingBack = false
+        }
+        dropWindow()
+        web.removeFromSuperview()
+        watching.removeAll()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        // Its window closed some other way than the ✕ (⌘W): the device goes.
+        guard !puttingBack, !ended else { return }
+        end()
+        preview?.closed(self)
+    }
+
+    /// The devices travel together: the one you go to comes in front.
     func windowDidBecomeKey(_ notification: Notification) {
         guard let window, let preview else { return }
         for other in preview.stages where other !== self {
@@ -443,14 +603,51 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
         }
     }
 
-    func windowWillClose(_ notification: Notification) {
-        inspectorTimer?.invalidate()
-        inspectorTimer = nil
-        if let inspector = DeviceInspector.of(web), DeviceInspector.asks(inspector, "isVisible") {
-            DeviceInspector.send(inspector, "close")
+    // MARK: inspector
+
+    /// The inspector's own page, once WebKit has made it.
+    var inspectorPage: WKWebView? {
+        guard let inspector = DeviceInspector.of(web) else { return nil }
+        let get = NSSelectorFromString("inspectorWebView")
+        guard inspector.responds(to: get) else { return nil }
+        return inspector.perform(get)?.takeUnretainedValue() as? WKWebView
+    }
+
+    var inspectorShown: Bool {
+        DeviceInspector.of(web).map { DeviceInspector.asks($0, "isVisible") } ?? false
+    }
+
+    func closeInspector() {
+        guard let inspector = DeviceInspector.of(web), DeviceInspector.asks(inspector, "isVisible") else { return }
+        DeviceInspector.send(inspector, "close")
+    }
+
+    /// Where the inspector docks: along the bottom of the pane, a
+    /// popped-out device's too, rather than inside the device's screen.
+    func attach(to dock: DeviceDock) {
+        DeviceInspector.attachment(of: web, to: dock.content)
+    }
+
+    /// The inspector's own window a child of the browser's, so it stays on
+    /// its desktop — in its full screen too — and moves with it.
+    private func keepInspectorWithBrowser(tries: Int) {
+        guard let parent = preview?.host?.window else { return }
+        if let window = inspectorPage?.window, window !== self.window, window !== parent {
+            window.collectionBehavior.insert(.fullScreenAuxiliary)
+            if window.parent !== parent { parent.addChildWindow(window, ordered: .above) }
+            return
         }
-        web.stopLoading()
-        preview?.closed(self)
+        guard tries > 1 else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.keepInspectorWithBrowser(tries: tries - 1)
+        }
+    }
+
+    /// A popped-out device's page back to its whole screen, if WebKit
+    /// docked the inspector inside the device after all.
+    private func keepPageWhole() {
+        guard let holder = web.superview as? DeviceHolder, !holder.pageWhole else { return }
+        holder.restore()
     }
 
     // MARK: following
@@ -496,8 +693,6 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
         landscape.toggle()
     }
 
-    func toggleZoom() { zoom = zoom == nil ? 1 : nil }
-
     // MARK: size, as a photo is scaled
 
     /// The sizes ⌘+ and ⌘− step through, and the size menu offers.
@@ -510,6 +705,19 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
     func scale(to value: Double) {
         let clamped = min(max(value, Self.smallest), Self.largest)
         zoom = (clamped * 100).rounded() / 100
+        flashBadge()
+    }
+
+    /// The size, shown over the device while it changes, then gone.
+    @Published private(set) var badge = false
+    private var badgeHide: DispatchWorkItem?
+
+    private func flashBadge() {
+        badge = true
+        badgeHide?.cancel()
+        let hide = DispatchWorkItem { [weak self] in self?.badge = false }
+        badgeHide = hide
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: hide)
     }
 
     /// One size up or down the list from where it is now.
@@ -520,27 +728,57 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
         scale(to: next)
     }
 
-    /// Back to the size that fits the screen it is on.
-    func fit() { zoom = nil }
+    /// Back to the size that fits the room it has.
+    func fit() {
+        zoom = nil
+        flashBadge()
+    }
 
-    /// The Web Inspector for this device, in a window of its own.
+    /// The Web Inspector for this device, docked along the bottom of the
+    /// pane (or of its own window) — or in a window of its own, if it was
+    /// pulled out of the dock last time, as WebKit remembers.
     func inspect(_ what: Inspect) {
         guard let inspector = DeviceInspector.of(web) else { return }
         if what == .show, DeviceInspector.asks(inspector, "isVisible") {
             DeviceInspector.send(inspector, "close")
             return
         }
-        if !DeviceInspector.asks(inspector, "isVisible") { DeviceInspector.send(inspector, "show") }
-        DeviceInspector.send(inspector, "detach")
+        if !DeviceInspector.asks(inspector, "isVisible") {
+            preview?.inspectorOpening(for: self)
+            // WebKit docks an inspector only beside something 500 points
+            // wide or more: the pane made that wide first, if it can be,
+            // and the inspector opened once the wider pane is laid out.
+            if !poppedOut, let preview, preview.width < DevicePreview.dockable {
+                preview.width = DevicePreview.dockable
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+                    guard let self, !self.poppedOut, self.web.window != nil else { return }
+                    self.web.window?.contentView?.layoutSubtreeIfNeeded()
+                    DeviceInspector.send(inspector, "show")
+                    self.then(what, inspector)
+                }
+                return
+            }
+            DeviceInspector.send(inspector, "show")
+            // A popped-out device is too narrow to dock beside: its
+            // inspector has a window of its own, kept with the browser's.
+            if poppedOut { keepInspectorWithBrowser(tries: 10) }
+        }
+        then(what, inspector)
+    }
+
+    /// What's asked of the inspector once it shows.
+    private func then(_ what: Inspect, _ inspector: NSObject) {
         switch what {
         case .show: break
         case .console: DeviceInspector.send(inspector, "showConsole")
         case .source: DeviceInspector.send(inspector, "showResources")
         case .pick:
             DeviceInspector.send(inspector, "toggleElementSelection")
-            // The device in front again, for the click that picks.
+            // The device given the keyboard again, for the click that picks.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
-                self?.window?.makeKeyAndOrderFront(nil)
+                guard let self else { return }
+                if let window = self.window { window.makeKeyAndOrderFront(nil) }
+                self.web.window?.makeFirstResponder(self.web)
             }
         }
         Browsers.front?.dressInspector(of: web)
@@ -549,18 +787,6 @@ final class DeviceStage: NSObject, ObservableObject, NSWindowDelegate, WKNavigat
     var picking: Bool {
         guard let inspector = DeviceInspector.of(web) else { return false }
         return DeviceInspector.asks(inspector, "isElementSelectionActive")
-    }
-
-    /// WebKit docks an inspector opened from the page's menu into the
-    /// page's window, which would squeeze it into the phone: sent out to a
-    /// window of its own, and the page given back its whole screen.
-    private func keepInspectorOut() {
-        guard let inspector = DeviceInspector.of(web), DeviceInspector.asks(inspector, "isVisible"),
-              let holder = web.superview as? DeviceHolder else { return }
-        if !holder.pageWhole {
-            DeviceInspector.send(inspector, "detach")
-            holder.restore()
-        }
     }
 
     /// The page at its full size in the device (for the bench).
@@ -648,6 +874,14 @@ enum DeviceInspector {
         let get = NSSelectorFromString("_inspector")
         guard web.responds(to: get) else { return nil }
         return web.perform(get)?.takeUnretainedValue() as? NSObject
+    }
+
+    /// Where WebKit docks the page's inspector: beside `view` in its
+    /// superview, rather than beside the page itself.
+    @MainActor static func attachment(of web: WKWebView, to view: NSView?) {
+        let set = NSSelectorFromString("_setInspectorAttachmentView:")
+        guard web.responds(to: set) else { return }
+        web.perform(set, with: view)
     }
 
     static func send(_ inspector: NSObject, _ name: String) {

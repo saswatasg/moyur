@@ -288,7 +288,7 @@ struct Command: Identifiable {
         Command("view.console", "JavaScript Console", .develop, KeyCombo("j", option: true)) { $0.showConsole() },
         Command("view.inspect", "Inspect Element", .develop, KeyCombo("c", option: true)) { $0.inspectElement() },
         Command("dev.source", "Page Source", .develop, KeyCombo("u", option: true)) { $0.showPageSource() },
-        Command("view.devices", "Device Preview\u{2026}", .develop, KeyCombo("p", option: true)) { DevicePreview.shared.show(from: $0) },
+        Command("view.devices", "Device Preview", .develop, KeyCombo("p", option: true)) { DevicePreview.shared.show(from: $0) },
         Command("dev.closeDevices", "Close All Devices", .develop, KeyCombo("p", shift: true, option: true)) { _ in DevicePreview.shared.closeAll() },
         Command("view.reloadOrigin", "Reload Page From Origin", .develop, KeyCombo("r", option: true)) { $0.reload(fromOrigin: true) },
         Command("dev.emptyCaches", "Empty Caches", .develop, KeyCombo("e", option: true)) { $0.emptyCaches() },

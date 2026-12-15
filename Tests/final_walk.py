@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Develop menu, Device Preview's sizes, Settings' nine pages, the
-welcome's eight and the hints, in a hidden probe (Moyur 1.4.2).
+welcome's eight and the hints, in a hidden probe (Moyur 1.5).
 
 Build first (`./build.sh`), then `python3 Tests/final_walk.py`. It runs in a
 world of its own with split_view.py's harness: started hidden, everything
@@ -9,10 +9,11 @@ removed afterwards.
 - the menu bar: a Develop menu with every developer tool on its ⌥⌘ key, and
   none of them left in View; no menu empty;
 - the keys, pressed: ⌥⌘U opens the inspector, ⌥⌘E empties the caches,
-  ⌥⌘P brings up the list of devices, ⇧⌥⌘P closes every device;
+  ⌥⌘P shows the devices beside the page and hides them, ⇧⌥⌘P closes
+  every device;
 - a device scaled as a photo is: half size, one step up and down, fit, and
-  ⌘+ ⌘− ⌘0 on the device in front, its page the device's size throughout;
-  every device window catches clicks on its clear parts;
+  ⌘+ ⌘− ⌘0 on the device in front, its page the device's size throughout,
+  in the page's own window;
 - every Settings page, and every card's More, opens;
 - every welcome page opens;
 - a hint shows when it fits, once, and not at all with the switch off.
@@ -27,9 +28,9 @@ import split_view as sv  # noqa: E402
 sv.use("final-walk")
 
 DEVELOP = ["Web Inspector (⌥⌘I)", "JavaScript Console (⌥⌘J)", "Inspect Element (⌥⌘C)", "Page Source (⌥⌘U)",
-           "Device Preview… (⌥⌘P)", "Close All Devices (⌥⇧⌘P)", "Reload Page From Origin (⌥⌘R)",
+           "Device Preview (⌥⌘P)", "Close All Devices (⌥⇧⌘P)", "Reload Page From Origin (⌥⌘R)",
            "Empty Caches (⌥⌘E)", "Developer Mode [off] (⌥⇧⌘I)"]
-MOVED = ["Web Inspector", "JavaScript Console", "Inspect Element", "Device Preview…", "Developer Mode",
+MOVED = ["Web Inspector", "JavaScript Console", "Inspect Element", "Device Preview", "Developer Mode",
          "Reload Page From Origin"]
 # Key codes, US layout.
 P, U, E, ZERO, EQUAL, MINUS = 35, 32, 14, 29, 24, 27
@@ -80,17 +81,23 @@ def main():
         for _ in range(15):
             said.append(develop()["announcement"]); time.sleep(0.15)
         t.ok("⌥⌘E empties the caches, and says so", any(x.startswith("Caches emptied") for x in said), set(said))
-        asked = develop()["listAsked"]
         press(P, "p", "cmd", "opt")
-        t.ok("⌥⌘P brings up the list of devices", develop()["listAsked"] == asked + 1, develop())
+        time.sleep(1.5)
+        t.ok("⌥⌘P shows the devices beside the page", develop()["paneShown"], develop())
+        press(P, "p", "cmd", "opt")
+        time.sleep(1)
+        t.ok("⌥⌘P again hides them", not develop()["paneShown"], develop())
+        press(P, "p", "cmd", "opt")
+        time.sleep(1.5)
 
-        # A device, scaled.
-        sv.cmd({"do": "devices", "action": "open", "id": "iphone-16"})
-        sv.cmd({"do": "devices", "action": "open", "id": "ipad-mini"})
+        # A device, scaled. The pane reopens the ones last shown.
+        for id in ["iphone-16", "ipad-mini"]:
+            if not any(d["id"] == id for d in devices()):
+                sv.cmd({"do": "devices", "action": "open", "id": id})
         time.sleep(3)
         first = device("iphone-16")
         t.ok("the device's page is its size", first["w"] == 393, first)
-        t.ok("every device window catches clicks on its clear parts", all(d["catchesClicks"] for d in devices()), devices())
+        t.ok("every device in the page's own window", all(d["inHost"] and not d["poppedOut"] for d in devices()), devices())
         half = size("iphone-16", "0.5")
         t.ok("half size", abs(half["scale"] - 0.5) < 0.001 and half["pageWhole"], half)
         t.ok("half size: the page the device's size still", device("iphone-16")["w"] == 393, device("iphone-16"))
@@ -98,7 +105,6 @@ def main():
         t.ok("one step bigger: 67%", abs(up["scale"] - 0.67) < 0.001, up)
         down = size("iphone-16", "smaller")
         t.ok("one step smaller: back to 50%", abs(down["scale"] - 0.5) < 0.001, down)
-        t.ok("the window follows the device's size", up["window"][1] > down["window"][1], (up, down))
         fit = size("iphone-16", "fit")
         t.ok("fit to the screen", device("iphone-16")["fitted"] and fit["pageWhole"], fit)
         t.ok("no smaller than a fifth", abs(size("iphone-16", "0.01")["scale"] - 0.2) < 0.001)
@@ -121,7 +127,7 @@ def main():
 
         press(P, "p", "cmd", "shift", "opt")
         time.sleep(1)
-        t.ok("⇧⌥⌘P closes every device", develop()["devices"] == [], develop())
+        t.ok("⇧⌥⌘P closes every device", develop()["devices"] == [] and not develop()["paneShown"], develop())
 
         # Settings: every page, and every card's More.
         rooms = sv.cmd({"do": "settings"})["rooms"]

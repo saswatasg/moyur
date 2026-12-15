@@ -109,6 +109,15 @@ enum Browsers {
 
     static var primary: Browser? { all.first }
     static var front: Browser? { Front.shared.browser ?? all.last }
+
+    /// A window of Moyur's own (About, Mark Up) opened while the browser's
+    /// window is in full screen: shown on that full screen's desktop, with
+    /// it, rather than sent off to another desktop to be gone to.
+    static func keepOnFullScreen(_ window: NSWindow) {
+        guard let parent = front?.window, parent.styleMask.contains(.fullScreen), parent !== window else { return }
+        window.collectionBehavior.insert(.fullScreenAuxiliary)
+        if window.parent !== parent { parent.addChildWindow(window, ordered: .above) }
+    }
     /// The browser to act on when a menu or a link needs one.
     static var acting: Browser { front ?? SceneSlot.shared.browser }
     /// As `acting`, but never a popup's: with one in front, the first
@@ -506,6 +515,8 @@ enum Browsers {
             if closed.count > 10 { closed.removeFirst(closed.count - 10) }
         }
         all.removeAll { $0 === browser }
+        // Its Device Preview pane, and the devices in it, go with it.
+        DevicePreview.shared.windowClosing(browser)
         // Its tabs in small windows (Open in Small Window) stay open: another
         // window of the profile keeps them, and writes them down now.
         if let heir = all.first(where: { $0.isOpen && !$0.isPopup && $0.profileID == browser.profileID }) {

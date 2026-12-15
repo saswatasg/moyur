@@ -724,7 +724,7 @@ struct PageToolsSection: View {
                     Button("Capture Whole Page") { browser.captureWholePage() }
                 }
                 RecordPageItem(browser: browser)
-                Button("Device Preview\u{2026}") { DevicePreview.shared.show(from: browser) }
+                Button("Device Preview") { DevicePreview.shared.show(from: browser) }
                 Button("Add to Dock\u{2026}") { WebApps.add(tab, in: browser) }
                 if tab.showsPDF {
                     Button("Mark Up PDF\u{2026}") { PDFMarkup.open(tab, in: browser) }

@@ -594,6 +594,10 @@ final class Browser: NSObject, ObservableObject {
     /// The side panel, beside the page (see SidePanel.swift): up or
     /// not, and what is in it.
     @Published var sidePanelShown = false
+    /// Device Preview's pane is up in this window (DevicePreview.swift).
+    @Published var devicesShown = false
+    /// Its width, as it was last left: every window's the same.
+    var devicesWidth: CGFloat { DevicePreview.shared.width }
     @Published var sidePanel: SidePanelContent?
     /// What Find a setting held in each Settings tab, for the tab to have
     /// it again when it is gone back to (SettingsPanel.tabID). Not
@@ -3312,7 +3316,9 @@ final class Browser: NSObject, ObservableObject {
             } else if prefs.agentsRefused {
                 announce("“Let coding agents use Moyur” was turned on outside Settings, and stays off")
             }
-            welcoming = !prefs.welcomed
+            // The first time, and once after an update that brings a new
+            // welcome (WelcomePanel.edition).
+            welcoming = !prefs.welcomed || WelcomePanel.editionDue()
             newsShowing = WhatsNew.due(prefs: prefs, welcoming: welcoming)
             // Once a day, quietly: is there a newer one?
             Updater.shared.checkIfDue { [weak self] line in self?.announce(line) }

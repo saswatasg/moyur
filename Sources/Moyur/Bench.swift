@@ -4522,6 +4522,7 @@ final class Bench {
             answer(["inspectorVisible": inspector.map { DeviceInspector.asks($0, "isVisible") } ?? false,
                     "announcement": browser.announcement ?? "",
                     "devices": DevicePreview.shared.stages.map(\.spec.id),
+                    "paneShown": browser.devicesShown, "inspectorDocked": inspector.map { Bench.docked($0, in: browser) } ?? false,
                     "listShown": DevicePreview.shared.listShown, "listAsked": DevicePreview.shared.listAsked])
 
         case "hints":
@@ -6940,6 +6941,42 @@ final class Bench {
         case "state":
             reply()
 
+        case "linkdrop":
+            // Something carried over the tab's page and let go at `x` (0 is
+            // the left edge, 1 the right), as PageView takes a drop: a link,
+            // a bookmark of the bar (its id), plain text, or a file. The
+            // answer says what was read, the edge, and whether it opened.
+            guard let page = tab() ?? browser.active else { answer(["error": "split linkdrop needs a tab"]); return }
+            let board = NSPasteboard(name: NSPasteboard.Name("moyur.bench.drop.\(UUID().uuidString)"))
+            defer { board.releaseGlobally() }
+            board.clearContents()
+            let text = request["url"] as? String ?? ""
+            var mark: Bookmark.ID?
+            switch request["carry"] as? String ?? "link" {
+            case "bookmark":
+                guard let url = URL(string: text), let added = browser.bookmarks.add(url, title: "Carried") else {
+                    answer(["error": "linkdrop couldn't make the bookmark"]); return
+                }
+                mark = added.id
+                board.setString(added.id.uuidString, forType: .string)
+            case "text":
+                board.setString(text, forType: .string)
+            case "file":
+                board.writeObjects([URL(fileURLWithPath: text) as NSURL])
+            default:
+                if let url = URL(string: text) { board.writeObjects([url as NSURL]) }
+            }
+            let found = PageView.carriedLink(on: board, in: browser)
+            if let mark { browser.bookmarks.remove(mark) }
+            let x = request["x"] as? Double ?? 0.5
+            let width = page.built?.bounds.width ?? 800
+            let side = PageView.edge(at: width * x, width: width)
+            let open = browser.prefs.splitView && browser.split(for: page)?.isFull != true
+            var beside: Tab?
+            if let found, let side, open { beside = PageView.open(found, beside: page, in: browser, side: side) }
+            reply(["read": found?.absoluteString ?? "", "side": side.map { $0 == .left ? "left" : "right" } ?? "",
+                   "beside": beside.map { Bench.short($0) } ?? ""])
+
         case "enabled":
             guard let on = request["on"] as? Bool else { answer(["error": "split enabled needs on"]); return }
             browser.prefs.splitView = on
@@ -8180,6 +8217,54 @@ extension Bench {
                 answer(["scale": stage.scale, "window": stage.window.map { [$0.frame.width, $0.frame.height] } ?? [],
                         "page": [stage.web.frame.width, stage.web.frame.height], "pageWhole": stage.pageWhole])
             }
+        case "pane":
+            // As ⌥⌘P: the pane, or put away.
+            preview.show(from: browser)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                answer(["shown": browser.devicesShown, "open": preview.stages.map(\.spec.id),
+                        "inPane": preview.inPane.map(\.spec.id)])
+            }
+        case "popout", "putback":
+            guard let stage else { answer(["error": "no open device by that id"]); return }
+            if request["action"] as? String == "popout" { stage.popOut() } else { stage.putBack() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                answer(["poppedOut": stage.poppedOut, "window": stage.window != nil,
+                        "child": stage.window.map { $0.parent === browser.window } ?? false,
+                        "auxiliary": stage.window.map { $0.collectionBehavior.contains(.fullScreenAuxiliary) } ?? false,
+                        "inPane": preview.inPane.map(\.spec.id), "pageWhole": stage.pageWhole,
+                        "page": [stage.web.frame.width, stage.web.frame.height]])
+            }
+        case "width":
+            // The pane's edge dragged to a width.
+            preview.width = CGFloat((request["value"] as? NSNumber)?.doubleValue ?? 520)
+            answer(["width": preview.width])
+        case "focus":
+            // A click in the device's page: it has the keyboard, in the pane.
+            guard let stage else { answer(["error": "no open device by that id"]); return }
+            preview.benchKey = nil
+            let took = stage.web.window?.makeFirstResponder(stage.web) ?? false
+            answer(["took": took, "owns": (stage.web.window?.firstResponder as? NSView).map { stage.owns($0) } ?? false])
+        case "audio":
+            // A sound in the device, started as a click would.
+            guard let stage else { answer(["error": "no open device by that id"]); return }
+            stage.web.evaluateJavaScript("var a = document.querySelector('audio'); a.loop = true; a.play(); 1") { _, _ in }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                stage.web.requestMediaPlaybackState { state in
+                    answer(["playing": state == .playing, "state": state.rawValue])
+                }
+            }
+        case "closed":
+            // The pages of devices closed: still held anywhere, and playing.
+            let pages = DevicePreview.closedPages.allObjects
+            guard !pages.isEmpty else { answer(["held": 0, "playing": 0]); return }
+            var playing = 0, left = pages.count
+            for page in pages {
+                page.requestMediaPlaybackState { state in
+                    if state == .playing { playing += 1 }
+                    left -= 1
+                    if left == 0 { answer(["held": pages.count, "playing": playing, "urls": pages.map { $0.url?.absoluteString ?? "" }]) }
+                }
+            }
         case "front":
             guard let stage else { answer(["error": "no open device by that id"]); return }
             // A hidden run has no window in front: the device stands in as
@@ -8199,13 +8284,30 @@ extension Bench {
             stage.inspect(what)
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 let inspector = DeviceInspector.of(stage.web)
+                let page = stage.inspectorPage
                 answer([
                     "visible": inspector.map { DeviceInspector.asks($0, "isVisible") } ?? false,
                     "picking": stage.picking,
                     "pageWhole": stage.pageWhole,
-                    "inspectorWindow": inspector.flatMap { ($0.value(forKey: "inspectorWebView") as? WKWebView)?.window }.map {
-                        $0 !== stage.window
+                    // Docked: in the pane's (or the popped-out window's) dock,
+                    // in the same window as the device.
+                    "docked": page.map { page in
+                        var view: NSView? = page
+                        while let at = view, !(at is DeviceDock) { view = at.superview }
+                        return view != nil && page.window === stage.web.window
                     } ?? false,
+                    "inspectorWindow": page?.window.map { $0 !== stage.web.window } ?? false,
+                    "withBrowser": page?.window.map { $0.parent === browser.window && $0.collectionBehavior.contains(.fullScreenAuxiliary) } ?? false,
+                    "dockHeight": page.flatMap { page -> CGFloat? in
+                        var view: NSView? = page
+                        while let at = view, !(at is DeviceDock) { view = at.superview }
+                        return (view as? DeviceDock)?.inspectorHeight
+                    } ?? 0,
+                    "dockTall": page.flatMap { page -> CGFloat? in
+                        var view: NSView? = page
+                        while let at = view, !(at is DeviceDock) { view = at.superview }
+                        return view?.bounds.height
+                    } ?? 0,
                 ])
             }
         default:
@@ -8227,6 +8329,9 @@ extension Bench {
                     row["scale"] = stage.scale
                     row["fitted"] = stage.zoom == nil
                     row["window"] = stage.window.map { [$0.frame.width, $0.frame.height] } ?? []
+                    row["poppedOut"] = stage.poppedOut
+                    row["room"] = [stage.room.width, stage.room.height]
+                    row["inHost"] = stage.web.window != nil && stage.web.window === preview.host?.window
                     row["catchesClicks"] = stage.window.map { !$0.ignoresMouseEvents } ?? false
                     row["key"] = stage.window?.isKeyWindow ?? false
                     found.append(row)
@@ -8235,13 +8340,23 @@ extension Bench {
             }
             group.notify(queue: .main) {
                 answer(["mode": preview.mode.rawValue, "source": preview.sourceTitle, "devices": found,
-                        "listShown": preview.listShown])
+                        "listShown": preview.listShown, "paneShown": browser.devicesShown,
+                        "paneWidth": preview.width])
             }
         }
     }
 }
 
 extension Bench {
+    /// A tab's inspector docked: its page in the tab's own window.
+    @MainActor
+    static func docked(_ inspector: NSObject, in browser: Browser) -> Bool {
+        let get = NSSelectorFromString("inspectorWebView")
+        guard DeviceInspector.asks(inspector, "isVisible"), inspector.responds(to: get),
+              let page = inspector.perform(get)?.takeUnretainedValue() as? WKWebView else { return false }
+        return page.window != nil && page.window === browser.window
+    }
+
     /// The menu bar as it stands: each menu's items, an item marked "off"
     /// when it can't be chosen now, and any menu with nothing in it.
     @MainActor

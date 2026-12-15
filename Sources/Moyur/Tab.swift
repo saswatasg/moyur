@@ -162,6 +162,23 @@ enum Web {
         inspector(web.configuration.preferences)
     }
 
+    /// A page let go of for good (a device closed, a side panel's site
+    /// closed): its sound, video, camera and microphone end now, not when
+    /// the last thing holding the view lets it go. A device closed with a
+    /// song playing went on playing until Moyur quit.
+    @MainActor static func silence(_ web: WKWebView) {
+        web.stopLoading()
+        // Empty closures rather than nil (see Tab's own, #1031).
+        web.pauseAllMediaPlayback {}
+        web.setAllMediaPlaybackSuspended(true) {}
+        web.closeAllMediaPresentations {}
+        web.setCameraCaptureState(.none) {}
+        web.setMicrophoneCaptureState(.none) {}
+        // Whatever still runs in the page (a Web Audio graph, a worker)
+        // goes with the page itself.
+        web.loadHTMLString("", baseURL: nil)
+    }
+
     static func inspector(_ preferences: WKPreferences, on: Bool = true) {
         let set = NSSelectorFromString("_setDeveloperExtrasEnabled:")
         guard preferences.responds(to: set) else { return }
@@ -2747,6 +2764,110 @@ final class PageView: WKWebView {
     var draftFrames: [WKFrameInfo] = []
 
     var onMenuClosed: (() -> Void)?
+
+    // MARK: a link carried to the page's edge
+
+    /// A link, a bookmark or an address carried over the page and let go
+    /// near its left or right edge opens beside the page, the two as a
+    /// pair, as a tab carried there does (TabDrag): the same half lights
+    /// up first. Anywhere else the page takes it as it always did.
+    private var carriedSide: TabDrag.Side?
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let page = super.draggingEntered(sender)
+        return carry(sender) ? .copy : page
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let page = super.draggingUpdated(sender)
+        return carry(sender) ? .copy : page
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        letGoOfCarry()
+        super.draggingExited(sender)
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        letGoOfCarry()
+        super.draggingEnded(sender)
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard let side = carriedSide, let (browser, tab) = carrier(), let url = PageView.carriedLink(sender, in: browser) else {
+            letGoOfCarry()
+            return super.performDragOperation(sender)
+        }
+        letGoOfCarry()
+        // The page told the hand left it, as nothing landed in it.
+        super.draggingExited(sender)
+        PageView.open(url, beside: tab, in: browser, side: side)
+        return true
+    }
+
+    /// The link opens beside the tab's page, the two as a pair.
+    @discardableResult
+    static func open(_ url: URL, beside tab: Tab, in browser: Browser, side: TabDrag.Side) -> Tab {
+        let beside = browser.open(url, foreground: false, from: tab, link: true)
+        browser.pair(beside, with: tab, onLeft: side == .left)
+        return beside
+    }
+
+    /// Which edge `x` is at on a page `width` wide, if any: a band a little
+    /// narrower than a tab's (TabDrag), wider on a wide page.
+    static func edge(at x: CGFloat, width: CGFloat) -> TabDrag.Side? {
+        let band = min(max(TabDrag.band * 0.6, width * 0.16), width / 3)
+        return x <= band ? .left : (x >= width - band ? .right : nil)
+    }
+
+    /// The window and tab this page is, when it can take a page beside it.
+    private func carrier() -> (Browser, Tab)? {
+        guard let browser = Browsers.all.first(where: { $0.window === window }), browser.prefs.splitView,
+              let tab = browser.tabs.first(where: { $0.built === self }),
+              browser.split(for: tab)?.isFull != true else { return nil }
+        return (browser, tab)
+    }
+
+    /// Whether the hand is at an edge with something that opens: the half
+    /// it would take shown, or put away.
+    private func carry(_ sender: NSDraggingInfo) -> Bool {
+        guard let (browser, tab) = carrier(), PageView.carriedLink(sender, in: browser) != nil else {
+            letGoOfCarry()
+            return false
+        }
+        let point = convert(sender.draggingLocation, from: nil)
+        let side = PageView.edge(at: point.x, width: bounds.width)
+        carriedSide = side
+        TabDrag.shared.showCarried(over: tab, in: browser, side: side)
+        return side != nil
+    }
+
+    private func letGoOfCarry() {
+        guard carriedSide != nil || TabDrag.shared.carrying else { return }
+        carriedSide = nil
+        TabDrag.shared.clearCarried()
+    }
+
+    /// The web address carried: a link or address, or a bookmark of the
+    /// bar (which carries its id).
+    static func carriedLink(_ sender: NSDraggingInfo, in browser: Browser) -> URL? {
+        carriedLink(on: sender.draggingPasteboard, in: browser)
+    }
+
+    static func carriedLink(on board: NSPasteboard, in browser: Browser) -> URL? {
+        var found: URL?
+        if let url = (board.readObjects(forClasses: [NSURL.self], options: nil) as? [URL])?.first, !url.isFileURL {
+            found = url
+        } else if let text = board.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if let id = UUID(uuidString: text), let mark = browser.bookmarks.bookmark(id), let address = mark.url {
+                found = URL(string: address)
+            } else if !text.contains(" "), let url = URL(string: text) {
+                found = url
+            }
+        }
+        guard let found, ["http", "https"].contains(found.scheme?.lowercased() ?? "") else { return nil }
+        return found
+    }
 
     /// Two fingers spread on a peek open it as a tab, as zooming into it
     /// would make it bigger: the panel grows a little with the fingers, the

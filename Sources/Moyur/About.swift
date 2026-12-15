@@ -33,6 +33,7 @@ enum AboutWindow {
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.center()
+        Browsers.keepOnFullScreen(window)
         window.makeKeyAndOrderFront(nil)
         self.window = window
     }

@@ -373,7 +373,7 @@ final class SidePanelPages: NSObject {
     func parkedCount(in browser: Browser) -> Int { parked[ObjectIdentifier(browser)]?.count ?? 0 }
 
     private func close(_ page: Page) {
-        page.web.stopLoading()
+        Web.silence(page.web)
         page.web.navigationDelegate = nil
         page.web.uiDelegate = nil
         page.web.removeFromSuperview()

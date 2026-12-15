@@ -77,6 +77,28 @@ final class TabDrag: ObservableObject {
     }
 
     @Published private(set) var preview: Preview?
+    /// A link or bookmark, not a tab, is being carried over a page
+    /// (PageView): its preview is this one's to clear.
+    private(set) var carrying = false
+
+    /// A link or bookmark carried over a page: the half it would take, as
+    /// for a tab, or none away from the edges; the edges hinted all along.
+    func showCarried(over page: Tab, in browser: Browser, side: Side?) {
+        carrying = true
+        let near = Over(browserID: ObjectIdentifier(browser), targetID: page.id)
+        if over != near { over = near }
+        let wanted = side.map { Preview(browserID: ObjectIdentifier(browser), targetID: page.id, side: $0) }
+        guard preview != wanted else { return }
+        if wanted != nil { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+        preview = wanted
+    }
+
+    func clearCarried() {
+        guard carrying else { return }
+        carrying = false
+        if over != nil { over = nil }
+        if preview != nil { preview = nil }
+    }
     @Published private(set) var cancelledID: Tab.ID?
     /// The page a carried tab is over, anywhere on it, when that page could
     /// be split with it: its edges are shown as the places that split it

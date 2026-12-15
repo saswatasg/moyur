@@ -13,7 +13,7 @@ import Foundation
 extension L {
     static var laterGroups: [(name: String, keys: [String], words: [String: [String]])] {
         [("Blocker", shieldKeys, shieldWords), ("VPN", vpnKeys, vpnWords), ("Extras", extraKeys, extraWords),
-         ("Features", featureKeys, featureWords)]
+         ("Features", featureKeys, featureWords), ("Moves", moveKeys, moveWords)]
     }
 
     static let shieldKeys = [

@@ -66,6 +66,7 @@ enum PDFMarkup {
         let controller = MarkupController(document: document, name: name)
         windows.append(controller)
         controller.onClose = { [weak controller] in windows.removeAll { $0 === controller } }
+        if let window = controller.window { Browsers.keepOnFullScreen(window) }
         controller.showWindow(nil)
         controller.window?.makeKeyAndOrderFront(nil)
     }

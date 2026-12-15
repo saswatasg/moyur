@@ -7,6 +7,7 @@ import SwiftUI
 final class HeldEdges: ObservableObject {
     @Published var side: CGFloat?
     @Published var panel: CGFloat?
+    @Published var devices: CGFloat?
 }
 
 /// The tabs, down either side instead of across the top.

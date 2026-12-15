@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.5.0"),
         Release(version: "1.4.2"),
         Release(version: "1.4.1"),
         Release(version: "1.4.0"),
@@ -283,6 +284,24 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.5.0", date: "15 December 2026",
+            headline: "Devices and the Web Inspector in the window, splits from a link\u{2019}s drag, and a welcome that shows the everyday moves.",
+            new: [
+                "Device Preview sits in a pane beside the page, follows the tab in front and stays in the window in full screen. Drag the pane\u{2019}s edge to give it room; pop a device out to its own window, and put it back. \u{2325}\u{2318}P shows and hides the pane, with the devices you had.",
+                "Drag a link, a bookmark or an address to the left or right edge of the page and it opens beside it, as a pair.",
+                "The welcome has a page of everyday moves to try on the spot: split the page, open a link beside it, scale a device and dock the inspector. It shows once after this update and starts from the choices you already made.",
+            ],
+            better: [
+                "The Web Inspector docks under the page, and under a device in the pane, taking part of the height so the page stays in sight.",
+                "Scale a device by dragging either bottom corner, with its size in a badge as you go; double-click the corner to fit. The size menu is gone; \u{2318}+, \u{2318}\u{2212} and \u{2318}0 still work.",
+                "About Moyur, Mark Up PDF and a popped-out device stay on the full-screen space instead of moving to a desktop of their own.",
+            ],
+            fixed: [
+                "Sound from a closed device or side page stops at once, instead of playing until Moyur quits.",
+                "A Web Inspector that once opened in its own window now docks again.",
+            ]
+        ),
         Notes(
             version: "1.4.2", date: "14 December 2026",
             headline: "A Develop menu with every developer tool on an easy key, and devices you can scale like a photo.",
