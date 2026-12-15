@@ -58,8 +58,6 @@ FAQ = [
      "Yes. Passwords, bookmarks, history, open tabs, Arc’s and Zen’s spaces, and extensions can come across, each one yours to leave behind."),
     ("What happens when I get a new Mac?",
      "Everything can come back. Turn on Sync with iCloud and a new Mac signed in to the same iCloud gets your spaces, pins, bookmarks, notes, saved tab groups, themes, settings and the last 90 days of history. Or use Back Up in Settings for one file with all of it, locked with a password if you like, and Restore it on the new Mac. Passwords come back through Apple Passwords."),
-    ("Does Moyur collect anything about me?",
-     "Nothing about you, and nothing you browse. Once a week Moyur sends an anonymous usage report (the kind of Mac, its settings, which features were used) and crash reports as they happen, so it’s clear what to fix and make better. There is no account and no identifier that lasts past a month, and Settings › Privacy and passwords turns the reports off. This site sets no cookies; the feedback form sends only what you write on it."),
     ("Is there a version for iPhone or Android?",
      "Not yet. Moyur is for the Mac today, and a mobile version is coming soon."),
 ]
