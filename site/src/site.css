@@ -293,27 +293,12 @@ section[id]:not([data-scene]) { scroll-margin-top: 80px; }
 /* Device Preview, drawn as three devices showing one page, laid out for
    each width. Drawn in boxes of fixed proportion, so nothing moves as it
    arrives. */
-.fresh { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-.devices { position: relative; aspect-ratio: 16 / 10; }
-.dev { position: absolute; bottom: 0; background: var(--card); border: 1px solid var(--hair-strong);
-  box-shadow: 0 28px 60px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(233, 243, 239, .06); }
-.dev .scr { position: absolute; display: grid; align-content: start; gap: 6%; padding: 6%; overflow: hidden;
-  background: linear-gradient(180deg, var(--raised), var(--page)); }
-.dev b { display: block; border-radius: 4px; background: rgba(233, 243, 239, .08); }
-.dev .nav { height: 7px; width: 42%; grid-column: 1 / -1; background: rgba(233, 243, 239, .16); }
-.dev .lead { grid-column: 1 / -1; aspect-ratio: 3 / 1; border-radius: 6px;
-  background: linear-gradient(120deg, rgba(60, 194, 168, .5), rgba(60, 194, 168, .12) 70%); }
-.dev .card { aspect-ratio: 4 / 3; border-radius: 5px; }
-.dev .card:first-of-type { background: rgba(212, 168, 75, .22); }
-.dev.screen { left: 0; bottom: 12%; width: 64%; aspect-ratio: 16 / 10; border-radius: 12px; }
-.dev.screen::after { content: ""; position: absolute; left: 50%; top: 100%; width: 18%; height: 14%; transform: translateX(-50%);
-  background: linear-gradient(180deg, var(--raised), var(--card)); clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%); }
-.dev.screen .scr { inset: 3.5%; border-radius: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5%; }
-.dev.tablet { left: 50%; width: 27%; aspect-ratio: 3 / 4; border-radius: 18px; }
-.dev.tablet .scr { inset: 6%; border-radius: 9px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.dev.phone { left: 80%; width: 15%; aspect-ratio: 9 / 19.5; border-radius: 22px; }
-.dev.phone .scr { inset: 5%; padding-top: 26%; border-radius: 17px; grid-template-columns: minmax(0, 1fr); }
-.dev .island { position: absolute; z-index: 1; left: 50%; top: 7%; width: 34%; height: 4.2%; border-radius: 99px; background: #000; transform: translateX(-50%); }
+/* Device Preview as it is: Moyur's own window, then what it says beside
+   the Web Inspector docked under the devices. */
+.shot { aspect-ratio: 16 / 10; box-shadow: 0 0 0 1px var(--hair-strong), 0 40px 80px -32px rgba(0, 0, 0, .7); }
+.shot.tall { aspect-ratio: 1200 / 1197; }
+.shot + .fresh { margin-top: var(--block); }
+.fresh { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
 .fresh-copy > p { font-size: var(--fs-body); line-height: var(--lh-body); color: var(--soft); text-wrap: pretty; }
 .ticks { margin-top: 20px; display: grid; gap: 10px; }
 .ticks li { position: relative; padding-left: 22px; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--soft); }
@@ -335,7 +320,7 @@ section[id]:not([data-scene]) { scroll-margin-top: 80px; }
 .pill-tag i { font-style: normal; margin: 0 4px; opacity: .6; }
 @media (max-width: 900px) {
   .fresh { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-  .devices { max-width: 560px; width: 100%; margin-inline: auto; }
+  .shot.tall { max-width: 560px; margin-inline: auto; }
 }
 @media (max-width: 640px) { .pill-more { display: none; } }
 @media (max-width: 440px) { .pill-tag { display: none; } }

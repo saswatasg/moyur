@@ -4773,6 +4773,9 @@ final class Bench {
                 return
             }
             let shown = pages(in: frame).filter { !$0.isHidden && $0.alphaValue > 0 && !$0.frame.isEmpty }
+            // "scale": drawn that many pixels to a point, the pages in it
+            // too, as a Retina screen shows it; a hidden window has one.
+            let scale = min(3, max(1, request["scale"] as? Double ?? 1))
             var taken: [(WKWebView, NSImage)] = []
             var left = shown.count
             func draw() {
@@ -4793,10 +4796,16 @@ final class Bench {
                     covers.forEach { $0.removeFromSuperview() }
                     taken.forEach { $0.0.isHidden = false }
                 }
-                guard let picture = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else {
+                let size = frame.bounds.size
+                guard let picture = scale > 1
+                    ? NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                                       bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                       colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+                    : frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else {
                     answer(["error": "nothing drawn"])
                     return
                 }
+                picture.size = size
                 frame.cacheDisplay(in: frame.bounds, to: picture)
                 do {
                     try picture.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
@@ -4806,7 +4815,9 @@ final class Bench {
             }
             guard left > 0 else { draw(); return }
             for web in shown {
-                web.takeSnapshot(with: nil) { image, _ in
+                let sharp = WKSnapshotConfiguration()
+                sharp.snapshotWidth = NSNumber(value: Double(web.bounds.width) * scale)
+                web.takeSnapshot(with: scale > 1 ? sharp : nil) { image, _ in
                     MainActor.assumeIsolated {
                         if let image { taken.append((web, image)) }
                         left -= 1

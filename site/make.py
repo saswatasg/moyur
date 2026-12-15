@@ -382,6 +382,17 @@ def scenes(found):
         "    <p>" + "".join(f'<span lang="{e(id)}">{e(native)}</span>' for id, native, _ in row) + "</p>"
         for row in (spoken[:half], spoken[half:]))
     out["language_count"] = str(len(spoken))
+    # Device Preview as it is: pictures of Moyur's own window from a
+    # hidden test run, the live Agents page drawn by each device.
+    out["devices_shot"] = picture(
+        "d-pane", "Moyur with Device Preview open: the Agents page in the window, and beside it the same page on an iPhone 16 "
+        "and an iPad mini, each laid out for its own screen, with Smallest, Fit and 100% under each.",
+        2240, 1100, "(min-width: 1168px) 1120px, calc(100vw - 48px)")
+    out["inspect_shot"] = (
+        f'<img src="{asset("d-inspect")}" srcset="{asset("d-inspect-s")} 700w, {asset("d-inspect")} 1200w" '
+        'sizes="(min-width: 1168px) 500px, (min-width: 901px) 42vw, calc(100vw - 48px)" width="1200" height="1197" '
+        'loading="lazy" decoding="async" alt="The Web Inspector docked under the devices, open on the iPhone 16\u2019s '
+        'page, with the iPhone and the iPad mini still drawn above it.">')
     out["toolset"] = "\n".join(
         f'      <div class="set"><h3>{e(group)}</h3><ul>'
         + "".join(f'<li>{icon(mark)}<div><h4>{e(name)}</h4><p>{e(line)}</p></div></li>' for name, line, mark in tools)
