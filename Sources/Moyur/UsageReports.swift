@@ -23,6 +23,16 @@ import MetricKit
 // after the update for everyone who had Moyur before (`told`). Turned off,
 // what was counted is thrown away and nothing more is counted or sent.
 //
+// From 1.7.0 (schema 2) it also carries: the month Moyur was first set up
+// on this Mac and the version it was updated from; the browser things were
+// brought over from and how far the welcome went; how much Moyur was used in
+// the week (hours open, launches, pages loaded, searches, downloads, items
+// blocked, the most tabs at once: all in ranges); macOS's accessibility
+// switches; failures by kind and code (updates, iCloud, imports, extensions);
+// what agents did, by tool name; and the Chrome Web Store IDs of the
+// extensions added from the store. The server adds the country Vercel says
+// the report came from, never the address itself.
+//
 // A test world never sends, unless MOYUR_USAGE_URL names where to (a probe's
 // own server); `report()` is what Settings' "See what's sent" shows.
 
@@ -40,13 +50,24 @@ final class UsageReports: ObservableObject {
     private static let agentsKey = "usage.agents"
     private static let metricsKey = "usage.metrics"
     private static let pendingKey = "usage.pending"
+    private static let activityKey = "usage.activity"
+    private static let peakKey = "usage.peakTabs"
+    private static let secondsKey = "usage.seconds"
+    private static let launchesKey = "usage.launches"
+    private static let versionKey = "usage.version"
+    private static let updatedFromKey = "usage.updatedFrom"
+    private static let installedKey = "usage.installed"
+    private static let movedFromKey = "usage.movedFrom"
+    private static let welcomeKey = "usage.welcome"
+    /// What's counted for one week, then thrown away once it has gone.
+    private static let weekly = [countsKey, daysKey, agentsKey, metricsKey, activityKey, peakKey, secondsKey, launchesKey]
 
     /// The version reports came with: its card says so once, not twice.
     static let since = "1.6.0"
     /// How often the report goes.
     static let every: TimeInterval = 7 * 24 * 3600
     /// The newest version of the report's shape; the server reads by it.
-    static let schema = 1
+    static let schema = 2
 
     static var endpoint: URL? {
         if let named = getenv("MOYUR_USAGE_URL").map({ String(cString: $0) }), let url = URL(string: named) { return url }
@@ -67,6 +88,9 @@ final class UsageReports: ObservableObject {
     private var timer: Timer?
     private var sending = false
     private let listener = DiagnosticsListener()
+    private var sampler: Timer?
+    /// Since when Moyur has been the app in front, while it is.
+    private var frontSince: Date?
 
     private init() {
         on = Store.settings.object(forKey: Self.key) as? Bool ?? true
@@ -99,9 +123,23 @@ final class UsageReports: ObservableObject {
         started = true
         MXMetricManager.shared.add(listener)
         markDay()
+        markVersion()
+        bump(Self.launchesKey)
         timer = Timer.scheduledTimer(withTimeInterval: 3 * 3600, repeats: true) { _ in
             Task { @MainActor in UsageReports.shared.sendIfDue() }
         }
+        // The most tabs at once: looked at every ten minutes.
+        sampler = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in
+            Task { @MainActor in UsageReports.shared.samplePeak() }
+        }
+        let centre = NotificationCenter.default
+        centre.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { UsageReports.shared.frontSince = Date() }
+        }
+        centre.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { UsageReports.shared.addFrontTime() }
+        }
+        if NSApp.isActive { frontSince = Date() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in self?.sendIfDue() }
     }
 
@@ -111,9 +149,7 @@ final class UsageReports: ObservableObject {
     }
 
     private func forget() {
-        for key in [Self.periodKey, Self.countsKey, Self.daysKey, Self.agentsKey, Self.metricsKey, Self.pendingKey] {
-            store.removeObject(forKey: key)
-        }
+        for key in Self.weekly + [Self.periodKey, Self.pendingKey] { store.removeObject(forKey: key) }
     }
 
     private var sends: Bool { on && told && Self.endpoint != nil }
@@ -136,6 +172,121 @@ final class UsageReports: ObservableObject {
             MainActor.assumeIsolated { shared.note(name) }
         } else {
             DispatchQueue.main.async { shared.note(name) }
+        }
+    }
+
+    // MARK: - the week's activity (1.7.0)
+
+    enum Activity: String { case pages, searches, downloads }
+
+    /// A page loaded, a search made, a download started: counted, nothing
+    /// about which. Never for private or agent tabs (the callers check).
+    func count(_ activity: Activity) {
+        guard on else { return }
+        var counts = store.dictionary(forKey: Self.activityKey) as? [String: Int] ?? [:]
+        counts[activity.rawValue] = min((counts[activity.rawValue] ?? 0) + 1, 999_999)
+        store.set(counts, forKey: Self.activityKey)
+    }
+
+    private func bump(_ key: String) {
+        guard on else { return }
+        store.set(min(store.integer(forKey: key) + 1, 99_999), forKey: key)
+    }
+
+    fileprivate func samplePeak() {
+        guard on else { return }
+        let open = Browsers.all.reduce(0) { $0 + $1.tabs.count }
+        if open > store.integer(forKey: Self.peakKey) { store.set(open, forKey: Self.peakKey) }
+    }
+
+    fileprivate func addFrontTime() {
+        guard let since = frontSince else { return }
+        frontSince = nil
+        guard on else { return }
+        let seconds = min(Date().timeIntervalSince(since), 24 * 3600)
+        store.set(store.double(forKey: Self.secondsKey) + max(0, seconds), forKey: Self.secondsKey)
+    }
+
+    /// The version now, and the one before it when it changed.
+    private func markVersion() {
+        let now = Updater.version
+        let before = store.string(forKey: Self.versionKey)
+        if let before, before != now { store.set(before, forKey: Self.updatedFromKey) }
+        store.set(now, forKey: Self.versionKey)
+    }
+
+    /// The month Moyur was first set up here: its folder's, else the first
+    /// time reports ran.
+    private func installMonth() -> String {
+        if let kept = store.string(forKey: Self.installedKey) { return kept }
+        let made = (try? Store.folder.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+        let month = String(Self.day.string(from: made).prefix(7))
+        store.set(month, forKey: Self.installedKey)
+        return month
+    }
+
+    /// Things were brought over from another browser: which kind, by name.
+    func movedFrom(_ browser: String) {
+        let known: Set = ["safari", "chrome", "arc", "dia", "zen", "firefox", "brave", "edge", "vivaldi", "opera",
+                          "orion", "comet", "helium", "chromium", "librewolf", "waterfox", "sidekick", "thorium", "floorp",
+                          "mullvad", "island", "yandex", "whale", "atlas", "ardia", "yab", "ego"]
+        let words = browser.lowercased().split { !$0.isLetter }.map(String.init)
+        let kind = words.first { known.contains($0) } ?? "other"
+        var kinds = store.stringArray(forKey: Self.movedFromKey) ?? []
+        if !kinds.contains(kind) { kinds.append(kind) }
+        store.set(Array(kinds.suffix(6)), forKey: Self.movedFromKey)
+    }
+
+    /// The welcome closed: on its last page, or which page it was left on.
+    func welcomeLeft(page: Int, of pages: Int) {
+        store.set(page >= pages - 1 ? "finished" : "left-\(page + 1)-of-\(pages)", forKey: Self.welcomeKey)
+    }
+
+    /// Something failed: counted by where and by the error's kind and code,
+    /// never its message. "problem.update.Refused3", "problem.icloud.CKError9".
+    func problem(_ area: String, _ error: Error) {
+        let ns = error as NSError
+        let domain = ns.domain.split(separator: ".").last.map(String.init) ?? "Error"
+        let kind = String(domain.filter { $0.isLetter || $0.isNumber }.prefix(24))
+        note("problem.\(area).\(kind)\(ns.code)")
+    }
+
+    nonisolated static func problem(_ area: String, _ error: Error) {
+        let ns = error as NSError
+        DispatchQueue.main.async { MainActor.assumeIsolated { shared.problem(area, ns) } }
+    }
+
+    /// An agent's step, by Moyur's own name for the tool.
+    func agentTool(_ verb: String) {
+        guard verb.range(of: "^[a-z_]{1,20}$", options: .regularExpression) != nil else { return }
+        note("agent.tool.\(verb)")
+    }
+
+    /// A count as a range, for counts that run into the thousands.
+    nonisolated static func wide(_ n: Int) -> String {
+        switch n {
+        case ..<1: return "0"
+        case 1...9: return "1-9"
+        case 10...49: return "10-49"
+        case 50...99: return "50-99"
+        case 100...249: return "100-249"
+        case 250...499: return "250-499"
+        case 500...999: return "500-999"
+        case 1000...2499: return "1000-2499"
+        case 2500...4999: return "2500-4999"
+        default: return "5000+"
+        }
+    }
+
+    nonisolated static func hours(_ seconds: Double) -> String {
+        switch seconds / 3600 {
+        case ..<0.01: return "0"
+        case ..<1: return "under 1"
+        case ..<5: return "1-5"
+        case ..<10: return "5-10"
+        case ..<20: return "10-20"
+        case ..<40: return "20-40"
+        default: return "40+"
         }
     }
 
@@ -275,9 +426,49 @@ final class UsageReports: ObservableObject {
         report["use"] = store.dictionary(forKey: Self.countsKey) as? [String: Int] ?? [:]
         report["agents"] = store.dictionary(forKey: Self.agentsKey) as? [String: Int] ?? [:]
         report["days"] = (store.stringArray(forKey: Self.daysKey) ?? []).count
+        report["install"] = [
+            "month": installMonth(),
+            "updatedFrom": store.string(forKey: Self.updatedFromKey) ?? "none",
+            "movedFrom": store.stringArray(forKey: Self.movedFromKey) ?? [],
+            "welcome": store.string(forKey: Self.welcomeKey) ?? "unknown",
+        ] as [String: Any]
+        let activity = store.dictionary(forKey: Self.activityKey) as? [String: Int] ?? [:]
+        var seconds = store.double(forKey: Self.secondsKey)
+        if let since = frontSince { seconds += max(0, Date().timeIntervalSince(since)) }
+        samplePeak()
+        report["activity"] = [
+            "hoursOpen": Self.hours(seconds),
+            "launches": Self.range(store.integer(forKey: Self.launchesKey)),
+            "pages": Self.wide(activity["pages"] ?? 0),
+            "searches": Self.wide(activity["searches"] ?? 0),
+            "downloads": Self.range(activity["downloads"] ?? 0),
+            "blocked": Self.wide(BlockedTally.shared.week),
+            "mostTabs": Self.range(store.integer(forKey: Self.peakKey)),
+        ]
+        let space = NSWorkspace.shared
+        report["accessibility"] = [
+            "reduceMotion": space.accessibilityDisplayShouldReduceMotion,
+            "reduceTransparency": space.accessibilityDisplayShouldReduceTransparency,
+            "increaseContrast": space.accessibilityDisplayShouldIncreaseContrast,
+            "differentiateWithoutColor": space.accessibilityDisplayShouldDifferentiateWithoutColor,
+            "invertColors": space.accessibilityDisplayShouldInvertColors,
+            "voiceOver": space.isVoiceOverEnabled,
+        ]
+        report["extensions"] = Self.storeExtensions
         report["metrics"] = (store.array(forKey: Self.metricsKey) as? [Data] ?? [])
             .compactMap { try? JSONSerialization.jsonObject(with: $0) }
         return report
+    }
+
+    /// The Chrome Web Store IDs of extensions added from the store: public
+    /// catalogue numbers, never one loaded from a folder or an app.
+    private static var storeExtensions: [String] {
+        if #available(macOS 15.4, *) {
+            return Extensions.shared.installed
+                .filter { $0.fromStore && $0.id.range(of: "^[a-p]{32}$", options: .regularExpression) != nil }
+                .map(\.id).sorted()
+        }
+        return []
     }
 
     /// Extensions need macOS 15.4.
@@ -410,7 +601,8 @@ final class UsageReports: ObservableObject {
             guard let self else { return }
             self.sending = false
             guard ok else { return }
-            for key in [Self.countsKey, Self.daysKey, Self.agentsKey, Self.metricsKey] { self.store.removeObject(forKey: key) }
+            for key in Self.weekly { self.store.removeObject(forKey: key) }
+            if self.frontSince != nil { self.frontSince = Date() }
             self.store.set(Date(), forKey: Self.periodKey)
             self.markDay()
         }

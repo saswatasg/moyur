@@ -491,6 +491,7 @@ struct WelcomePanel: View {
             DispatchQueue.global(qos: .userInitiated).async {
                 let outcome = Result { try source.read(profile: profile) }
                 DispatchQueue.main.async {
+                    if case .failure(let error) = outcome { UsageReports.shared.problem("import", error) }
                     switch outcome {
                     case .success(let all):
                         let found = ImportLists.pruned(all, picked[.passwords] ?? ImportPick())
@@ -529,6 +530,7 @@ struct WelcomePanel: View {
         WelcomeMusic.shared.stop()
         // Told on the last page only: skipped, the card after tells instead.
         if page == pages - 1 { UsageReports.shared.markTold() }
+        UsageReports.shared.welcomeLeft(page: page, of: pages)
         SyncDefault.welcomeLeft(sync: syncs, handoff: handsOff, prefs: prefs, icloud: ICloudSync.shared)
         prefs.welcomed = true
         Self.editionSeen()

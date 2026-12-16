@@ -4,7 +4,12 @@
 // What's kept is the report as Moyur sent it, with the day it came (not the
 // time), in a list for its month, for 13 months. Not kept: the internet
 // address it came from (used only, in memory, to slow down a flood), its
-// headers, anything else about the request.
+// headers, anything else about the request. The country Vercel names in its
+// x-vercel-ip-country header is kept with it (from 1.7.0).
+//
+// When the Vercel setting POSTHOG_KEY is there, each report then goes on to
+// PostHog as events (_events.js, _posthog.js), from this server, so PostHog
+// sees this server's address and never the Mac's.
 //
 // Checked before it's kept: the report's kind and shape, and every string in
 // it — anything that looks like a web address, an email address or a path
@@ -12,6 +17,8 @@
 // held one.
 
 const store = require("./_store");
+const posthog = require("./_posthog");
+const { eventsFor } = require("./_events");
 
 const MAX_BYTES = 450_000;
 
@@ -87,7 +94,11 @@ module.exports = async function handler(req, res) {
   if (typeof report.id !== "string" || !/^[0-9a-f-]{36}$/.test(report.id)) return res.status(400).json({ ok: false, error: "id" });
 
   const day = new Date().toISOString().slice(0, 10);
-  const kept = { ...clean(report), day };
+  // The country Vercel worked out from the address; the address itself is
+  // never kept or passed on.
+  const said = String(req.headers["x-vercel-ip-country"] || "").toUpperCase();
+  const country = /^[A-Z]{2}$/.test(said) ? said : "unknown";
+  const kept = { ...clean(report), day, country };
   const text = JSON.stringify(kept);
   if (text.length > MAX_BYTES) return res.status(413).json({ ok: false, error: "size" });
 
@@ -100,6 +111,13 @@ module.exports = async function handler(req, res) {
     ]);
   } catch {
     return res.status(502).json({ ok: false, error: "store" });
+  }
+  // Then on to PostHog, when it's set up. Kept here either way: a report
+  // PostHog missed can go again from /stats?send=YYYY-MM.
+  if (posthog.ready()) {
+    try {
+      await posthog.send(eventsFor(kept), { timeoutMs: 4000 });
+    } catch {}
   }
   return res.status(200).json({ ok: true });
 };

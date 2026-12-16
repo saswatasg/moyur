@@ -6,11 +6,59 @@
 //
 // /api/stats?months=3 — how many months back to read (1–13).
 // /api/stats?format=json — the reports themselves, as kept, to take away.
+// /api/stats?format=csv&table=NAME — one kind of event as a table (the same
+//   events PostHog gets; _events.js): reports, features, commands, problems,
+//   settings, agents, extensions, devices, metrics, crashes.
+// /api/stats?send=2026-12 — that month's reports to PostHog again (once
+//   POSTHOG_KEY is set), for the ones kept before it was, or missed. Sending
+//   twice is harmless: each event's ID comes from its report.
 //
 // Drawn on the server as one page: no scripts, nothing from anywhere else.
 
 const crypto = require("crypto");
 const store = require("./_store");
+const posthog = require("./_posthog");
+const { eventsFor, signature } = require("./_events");
+
+// The CSV tables: a name in the address, the events it holds.
+const TABLES = {
+  reports: ["weekly report"],
+  features: ["feature used"],
+  commands: ["command run"],
+  problems: ["problem"],
+  settings: ["setting changed"],
+  agents: ["agent connected", "agent step", "agent asked", "agent answered"],
+  extensions: ["extension installed"],
+  devices: ["device shown"],
+  metrics: ["daily metrics"],
+  crashes: ["crash", "hang", "cpu exception", "disk writes exception", "slow launch"],
+};
+
+function csvCell(value) {
+  if (value === null || value === undefined) return "";
+  const text = Array.isArray(value) ? value.join("|") : String(value);
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function csv(events) {
+  const skip = new Set(["$process_person_profile", "$geoip_disable", "$lib"]);
+  const columns = ["event", "mac_month_id", "day"];
+  const seen = new Set(columns);
+  for (const e of events) {
+    for (const key of Object.keys(e.properties)) {
+      if (!skip.has(key) && !seen.has(key)) {
+        seen.add(key);
+        columns.push(key);
+      }
+    }
+  }
+  const lines = [columns.join(",")];
+  for (const e of events) {
+    const row = { event: e.event, mac_month_id: e.distinct_id, day: e.timestamp.slice(0, 10), ...e.properties };
+    lines.push(columns.map((c) => csvCell(row[c])).join(","));
+  }
+  return lines.join("\r\n") + "\r\n";
+}
 
 function allowed(req) {
   const password = process.env.STATS_PASSWORD || "";
@@ -86,31 +134,6 @@ function latest(reports) {
   return [...byID.values()];
 }
 
-// A crash's likely place: the first frame of Moyur's own in the stack the
-// crash is told against, else the first frame at all.
-function signature(kind, item) {
-  const meta = item.diagnosticMetaData || {};
-  const head = [kind.replace(/Diagnostics$/, ""), meta.exceptionType !== undefined ? `exc ${meta.exceptionType}` : "",
-    meta.signal !== undefined ? `sig ${meta.signal}` : ""].filter(Boolean).join(" · ");
-  const stacks = (item.callStackTree && item.callStackTree.callStacks) || [];
-  const stack = stacks.find((s) => s.threadAttributed) || stacks[0];
-  let first = null;
-  let own = null;
-  const walk = (frames) => {
-    for (const frame of frames || []) {
-      if (!first) first = frame;
-      if (!own && /moyur/i.test(frame.binaryName || "")) own = frame;
-      if (own) return;
-      walk(frame.subFrames);
-      if (own) return;
-    }
-  };
-  walk(stack && stack.callStackRootFrames);
-  const frame = own || first;
-  const where = frame ? `${frame.binaryName || "?"}+0x${Number(frame.offsetIntoBinaryTextSegment || 0).toString(16)}` : "no stack";
-  return `${head} — ${where}`;
-}
-
 // MARK: - drawing
 
 function esc(value) {
@@ -173,7 +196,38 @@ module.exports = async function handler(req, res) {
     diagnostics.push(...parse(lists[2 * i + 1]));
   });
 
-  if (url.searchParams.get("format") === "json") {
+  // Again to PostHog: one month, both kinds.
+  const again = url.searchParams.get("send");
+  if (again) {
+    if (!/^\d{4}-\d{2}$/.test(again)) return res.status(400).send("send=YYYY-MM");
+    if (!posthog.ready()) return res.status(503).send("PostHog isn't set up: add POSTHOG_KEY in the Vercel project's settings.");
+    let both;
+    try {
+      both = await store.run([["LRANGE", store.key("usage", again), "0", "-1"], ["LRANGE", store.key("diagnostic", again), "0", "-1"]]);
+    } catch {
+      return res.status(502).send("The store didn't answer.");
+    }
+    const reports = [...parse(both[0]), ...parse(both[1])];
+    const events = reports.flatMap(eventsFor);
+    const ok = await posthog.send(events, { timeoutMs: 8000 });
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    return res.status(ok ? 200 : 502).send(ok
+      ? `Sent ${again}: ${reports.length} reports as ${events.length} events.`
+      : `PostHog didn't take all of ${again}'s ${events.length} events; try again.`);
+  }
+
+  const format = url.searchParams.get("format");
+  if (format === "csv") {
+    const table = url.searchParams.get("table") || "reports";
+    const names = TABLES[table];
+    if (!names) return res.status(400).send(`table= one of ${Object.keys(TABLES).join(", ")}`);
+    const events = [...usage, ...diagnostics].flatMap(eventsFor).filter((e) => names.includes(e.event));
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="moyur-${table}-${list[0]}-to-${list[list.length - 1]}.csv"`);
+    return res.status(200).send(csv(events));
+  }
+
+  if (format === "json") {
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("Content-Disposition", `attachment; filename="moyur-usage-${list[0]}-to-${list[list.length - 1]}.json"`);
     return res.status(200).send(JSON.stringify({ months: list, usage, diagnostics }));
@@ -204,8 +258,11 @@ module.exports = async function handler(req, res) {
     }
   }
   const sorted = (filter) => [...uses.entries()].filter(([k]) => filter(k)).sort((a, b) => b[1] - a[1]);
-  const featureUses = sorted((k) => !k.startsWith("command.") && !k.startsWith("error."));
-  const reach = [...users.entries()].filter(([k]) => !k.startsWith("command.") && !k.startsWith("error.")).sort((a, b) => b[1] - a[1]);
+  const plain = (k) => !/^(command|error|problem|agent)\./.test(k);
+  const featureUses = sorted(plain);
+  const reach = [...users.entries()].filter(([k]) => plain(k)).sort((a, b) => b[1] - a[1]);
+  const problems = sorted((k) => k.startsWith("problem.")).map(([k, v]) => [k.slice(8), v]);
+  const agentSteps = sorted((k) => k.startsWith("agent.")).map(([k, v]) => [k.slice(6), v]);
   const commandUses = sorted((k) => k.startsWith("command.")).map(([k, v]) => [k.slice(8), v]);
   const errors = sorted((k) => k.startsWith("error.")).map(([k, v]) => [k.slice(6), v]);
 
@@ -239,7 +296,11 @@ module.exports = async function handler(req, res) {
 <meta name="robots" content="noindex"><title>Moyur usage</title><style>${STYLE}</style></head><body><main>
 <h1>Moyur usage</h1>
 <p class="lede">${esc(list[0])} to ${esc(now)} · Macs are counted by their newest report in that time; an identifier lasts a month, so a Mac reporting in three months counts three times.</p>
-<nav><a href="?months=1">This month</a><a href="?months=3">3 months</a><a href="?months=13">13 months</a><a href="?months=${back}&amp;format=json">Download the reports (JSON)</a></nav>
+<nav><a href="?months=1">This month</a><a href="?months=3">3 months</a><a href="?months=13">13 months</a><a href="?months=${back}&amp;format=json">Everything as kept (JSON)</a></nav>
+<p class="note">Tables (CSV), for this time: ${Object.keys(TABLES).map((t) => `<a href="?months=${back}&amp;format=csv&amp;table=${t}">${t}</a>`).join(" · ")}</p>
+<p class="note">${posthog.ready()
+    ? `Each report also goes to PostHog as it comes. To send a month again: ${list.map((m) => `<a href="?send=${m}">${m}</a>`).join(" · ")}`
+    : "PostHog isn't set up: add POSTHOG_KEY in the Vercel project's settings, then send the months kept so far from here."}</p>
 <div class="figs" style="margin-top:18px">
 ${figure("Macs reporting this month", thisMonth.toLocaleString("en"))}
 ${figure("Macs in this time", n.toLocaleString("en"))}
@@ -264,11 +325,21 @@ ${section("What people do", [bars("Features used, times", featureUses, 0, { limi
   bars("Features used, by share of weekly reports", reach, usage.length, { limit: 30 }),
   bars("Commands run (keys, command bar, launcher)", commandUses, 0, { limit: 30 })])}
 ${section("Agents and Device Preview", [bars("Agents connecting, by kind (times)", [...agents.entries()].sort((a, b) => b[1] - a[1]), 0),
+  bars("Agent steps and approvals (times)", agentSteps, 0, { limit: 30 }),
   bars("Device Preview mode", by("devices.mode"), n), bars("Devices last shown", tally(macs, (m) => get(m, "devices.last")), n, { limit: 20 })])}
+${section("Where Macs come from (from 1.7.0)", [bars("Country", by("country"), n, { limit: 20 }), bars("First set up", by("install.month").sort((a, b) => a[0].localeCompare(b[0])), n, { limit: 14 }),
+  bars("Updated from", by("install.updatedFrom"), n), bars("Brought things over from", tally(macs, (m) => get(m, "install.movedFrom")), n),
+  bars("The welcome", by("install.welcome"), n)])}
+${section("The week's use (from 1.7.0)", [bars("Hours in front", by("activity.hoursOpen"), n), bars("Launches", inRangeOrder(by("activity.launches")), n),
+  bars("Pages loaded", by("activity.pages"), n), bars("Searches", by("activity.searches"), n), bars("Downloads", inRangeOrder(by("activity.downloads")), n),
+  bars("Items blocked", by("activity.blocked"), n), bars("Most tabs at once", inRangeOrder(by("activity.mostTabs")), n)])}
+${section("Accessibility (from 1.7.0)", [bars("Switched on, share of Macs", tally(macs, (m) => Object.entries(m.accessibility || {}).filter(([, v]) => v === true).map(([k]) => k)), n)])}
+${section("Extensions from the Chrome Web Store (from 1.7.0)", [bars("Store ID, Macs", tally(macs, (m) => m.extensions), n, { limit: 30 })])}
 ${section("Settings changed from how Moyur came", [bars("Setting → value, Macs", settings, n, { limit: 50 })])}
 ${section("Crashes, hangs and errors", [bars("Reports by kind and version", diagKinds, 0, { limit: 20 }),
   bars("Where they happened", diagPlaces, 0, { limit: 25, note: "The first frame in Moyur's own code, else the first frame." }),
-  bars("Page errors (web content ended, by reason)", errors, 0)])}
+  bars("Page errors (web content ended, by reason)", errors, 0),
+  bars("Failures by kind and code (updates, iCloud, imports, extensions)", problems, 0, { limit: 30 })])}
 </main></body></html>`;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   return res.status(200).send(html);

@@ -577,9 +577,10 @@ def main():
     (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: {ADDRESS}/sitemap.xml\n")
     # The site's functions, run by Vercel: the feedback form's, and Moyur's
     # usage reports (usage.js takes them, stats.js is the dashboard, and
-    # _store.js, not a function of its own, keeps them).
+    # _store.js, not a function of its own, keeps them; _events.js and
+    # _posthog.js pass them on to PostHog).
     (OUT / "api").mkdir(exist_ok=True)
-    for name in ("feedback.js", "usage.js", "stats.js", "_store.js"):
+    for name in ("feedback.js", "usage.js", "stats.js", "_store.js", "_events.js", "_posthog.js"):
         shutil.copy(SITE / "api" / name, OUT / "api" / name)
     shutil.copy(SITE / "vercel.json", OUT / "vercel.json")
     # Never sent to Vercel: what its CLI leaves when it links the folder

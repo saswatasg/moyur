@@ -1206,6 +1206,8 @@ final class Bench {
             let usage = UsageReports.shared
             if let name = request["note"] as? String { usage.note(name) }
             if let client = request["agent"] as? String { usage.agent(client) }
+            if let browser = request["movedFrom"] as? String { usage.movedFrom(browser) }
+            if let verb = request["agentTool"] as? String { usage.agentTool(verb) }
             if request["told"] as? Bool == true { usage.markTold() }
             if let on = request["on"] as? Bool { usage.on = on }
             if request["send"] as? Bool == true { usage.sendIfDue(force: true) }

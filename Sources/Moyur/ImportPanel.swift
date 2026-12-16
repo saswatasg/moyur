@@ -597,6 +597,7 @@ struct ImportPanel: View {
             DispatchQueue.global(qos: .userInitiated).async {
                 let outcome = Result { try source.read(profile: profile) }
                 DispatchQueue.main.async {
+                    if case .failure(let error) = outcome { UsageReports.shared.problem("import", error) }
                     switch outcome {
                     case .success(let all):
                         let found = ImportLists.pruned(all, picked[.passwords] ?? ImportPick())

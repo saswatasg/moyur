@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.7.0"),
         Release(version: "1.6.1"),
         Release(version: "1.6.0"),
         Release(version: "1.5.1"),
@@ -287,6 +288,16 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.7.0", date: "16 December 2026",
+            headline: "Usage reports that say more about what to fix and make better, still without anything about you.",
+            new: [
+                "The weekly report now also says, in ranges: how long Moyur was open, how many pages, searches and downloads (never which), the most tabs at once, the month Moyur was set up and the version it came from, which browser things were brought over from, macOS\u{2019}s accessibility switches, what failed by its code, and what agents did by tool name.",
+                "Settings \u{203A} Privacy and passwords \u{203A} Usage reports still turns them off, and See what\u{2019}s sent shows the whole report. moyur.saswatasg.com/privacy lists every part.",
+            ],
+            better: [],
+            fixed: []
+        ),
         Notes(
             version: "1.6.1", date: "16 December 2026",
             headline: "The Chrome Web Store on every new tab, for adding Chrome extensions.",

@@ -12,6 +12,10 @@ const port = Number(process.argv[2] || 8790);
 process.env.KV_REST_API_URL = `http://127.0.0.1:${port}/redis`;
 process.env.KV_REST_API_TOKEN = "test-only";
 process.env.STATS_PASSWORD = process.env.STATS_PASSWORD || "probe";
+// PostHog's stand-in, on this same server: what it was sent is kept here.
+process.env.POSTHOG_KEY = "phc_probe_only";
+process.env.POSTHOG_HOST = `http://127.0.0.1:${port}/posthog`;
+const posthogBatches = [];
 
 const site = path.join(__dirname, "..", "site", "api");
 const usage = require(path.join(site, "usage.js"));
@@ -50,13 +54,20 @@ http.createServer((req, res) => {
       res.setHeader("Content-Type", "application/json");
       return res.end(JSON.stringify(redis(JSON.parse(body))));
     }
+    if (url.pathname === "/posthog/batch/") {
+      posthogBatches.push({ body: JSON.parse(body), from: req.socket.remoteAddress });
+      res.setHeader("Content-Type", "application/json");
+      return res.end(JSON.stringify({ status: 1 }));
+    }
     if (url.pathname === "/lists") {
       res.setHeader("Content-Type", "application/json");
-      return res.end(JSON.stringify({ lists: Object.fromEntries(lists), requests: seen.length }));
+      return res.end(JSON.stringify({ lists: Object.fromEntries(lists), requests: seen.length, posthog: posthogBatches.map((b) => b.body) }));
     }
     vercel(res);
     if (url.pathname === "/api/usage") {
       seen.push(req.headers);
+      // Vercel's own header, as it would add it.
+      req.headers["x-vercel-ip-country"] = req.headers["x-vercel-ip-country"] || "IN";
       try { req.body = JSON.parse(body); } catch { req.body = body; }
       return usage(req, res);
     }

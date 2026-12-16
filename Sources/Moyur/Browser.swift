@@ -9951,6 +9951,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         didBecome download: WKDownload
     ) {
         if let tab = tab(for: webView), tab.agent { return AgentDownloads.shared.take(download, in: tab) }
+        if tab(for: webView)?.shy != true { UsageReports.shared.count(.downloads) }
         keep(download, from: webView)
         dropEmpty(webView)
     }
@@ -9961,6 +9962,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         didBecome download: WKDownload
     ) {
         if let tab = tab(for: webView), tab.agent { return AgentDownloads.shared.take(download, in: tab) }
+        if tab(for: webView)?.shy != true { UsageReports.shared.count(.downloads) }
         keep(download, from: webView)
         dropEmpty(webView)
     }
@@ -10579,6 +10581,14 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         guard let tab = anyTab(for: webView), let url = tab.address else { return }
         let typed = typedTo.removeValue(forKey: tab.id)
         tab.uncover()
+        // Usage reports: a page loaded, and whether it was the engine's
+        // results; counted only, never which (not private or agent tabs).
+        if !tab.shy, !tab.agent {
+            UsageReports.shared.count(.pages)
+            if let results = searchURL(for: "moyur"), results.host == url.host, results.path == url.path {
+                UsageReports.shared.count(.searches)
+            }
+        }
         // Opened from Continue reading: back to the place (Today.swift).
         if let at = tab.resumeAt {
             tab.resumeAt = nil

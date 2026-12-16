@@ -1374,6 +1374,11 @@ final class AgentControl: ObservableObject {
     /// after `timeout` seconds it goes, unanswered.
     fileprivate func ask(_ session: AgentSession, _ kind: AgentAsk.Kind, timeout: Double, why: String = "", siteOffer: Bool = false,
                          _ reply: @escaping (_ yes: Bool, _ timedOut: Bool) -> Void) {
+        switch kind {
+        case .person: UsageReports.shared.note("agent.ask.person")
+        case .press: UsageReports.shared.note("agent.ask.press")
+        case .personal: UsageReports.shared.note("agent.ask.personal")
+        }
         var asked = AgentAsk(kind: kind, asked: ProcessInfo.processInfo.systemUptime, reply: reply)
         asked.why = why
         asked.siteOffer = siteOffer
@@ -1385,6 +1390,7 @@ final class AgentControl: ObservableObject {
             guard let session, session.pending?.id == asked.id else { return }
             session.pending = nil
             self?.changed()
+            UsageReports.shared.note("agent.answer.timedOut")
             reply(false, true)
         }
     }
@@ -1398,6 +1404,7 @@ final class AgentControl: ObservableObject {
         session.pending = nil
         changed()
         allowSite(yes, pending, session)
+        UsageReports.shared.note(yes ? "agent.answer.yes" : "agent.answer.no")
         pending.reply(yes, false)
     }
 
@@ -1423,6 +1430,7 @@ final class AgentControl: ObservableObject {
         changed()
         if site, pending.siteOffer { session.siteTicked = true }
         allowSite(yes, pending, session)
+        UsageReports.shared.note(yes ? "agent.answer.yes" : "agent.answer.no")
         pending.reply(yes, false)
     }
 
@@ -1838,6 +1846,7 @@ final class AgentControl: ObservableObject {
             end(session, "the window closed")
             return
         }
+        UsageReports.shared.agentTool(verb)
         do {
             switch verb {
             case "status":

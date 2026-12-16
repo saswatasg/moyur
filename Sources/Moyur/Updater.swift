@@ -273,6 +273,7 @@ final class Updater: ObservableObject {
                 worked = true
             } catch {
                 worked = false
+                UsageReports.problem("update", error)
             }
             await MainActor.run { [weak self] in self?.landed(release, worked: worked) }
         }

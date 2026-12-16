@@ -1273,6 +1273,7 @@ final class ICloudSync: ObservableObject {
     }
 
     static func say(_ error: Error) -> String {
+        UsageReports.problem("icloud", error)
         guard let error = error as? CKError else { return error.localizedDescription }
         switch error.code {
         case .notAuthenticated: return "Sign in to iCloud in System Settings to sync"

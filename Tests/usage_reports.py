@@ -119,6 +119,11 @@ def reports(t):
     usage(note="devicePreview")
     usage(agent="Claude Code 2.1")
     usage(agent="My own script")
+    usage(movedFrom="Google Chrome")
+    usage(movedFrom="Some Browser 3")
+    usage(agentTool="click")
+    usage(agentTool="not a tool!")
+    usage(note="problem.update.Refused3")
     report = usage()["report"]
     text = json.dumps(report)
     t.ok("no page's address, title or words in the report", SECRET not in text and "127.0.0.1" not in text, tab)
@@ -132,6 +137,20 @@ def reports(t):
     t.ok("settings changed are switches or Moyur's own names",
          all(isinstance(v, bool) or (isinstance(v, str) and len(v) <= 16) for v in report["settings"].values()), report["settings"])
     t.ok("an identifier that is a random UUID", len(report["id"]) == 36, report["id"])
+    # 1.7.0's fields.
+    t.ok("schema 2", report.get("schema") == 2, report.get("schema"))
+    install = report.get("install", {})
+    t.ok("the month first set up, as YYYY-MM", len(install.get("month", "")) == 7 and install["month"][4] == "-", install)
+    t.ok("brought over from: browsers by kind only", install.get("movedFrom") == ["chrome", "other"], install)
+    activity = report.get("activity", {})
+    t.ok("the page loaded counts, as a range", activity.get("pages") == "1-9", activity)
+    t.ok("the week's use is all ranges", all(isinstance(v, str) for v in activity.values())
+         and set(activity) == {"hoursOpen", "launches", "pages", "searches", "downloads", "blocked", "mostTabs"}, activity)
+    t.ok("accessibility switches as true or false", report.get("accessibility") and all(isinstance(v, bool) for v in report["accessibility"].values()),
+         report.get("accessibility"))
+    t.ok("agent steps by Moyur's tool names only", report["use"].get("agent.tool.click") == 1
+         and not any("not a tool" in k for k in report["use"]), report["use"])
+    t.ok("extensions: store IDs only", isinstance(report.get("extensions"), list), report.get("extensions"))
 
     usage(send=True)
     time.sleep(2)
@@ -147,6 +166,23 @@ def reports(t):
         t.ok("kept with its day, not its time", len(one.get("day", "")) == 10, one.get("day"))
         t.ok("no internet address kept", "127.0.0.1" not in json.dumps(one) and "ip" not in one, [k for k in one])
         t.ok("kept as sent", one["use"].get("reader") == 2 and one["mac"]["memoryGB"] == mac["memoryGB"], one["use"])
+        t.ok("kept with the country, not the address", one.get("country") == "IN", one.get("country"))
+        sent = [e for b in kept()["posthog"] for e in b["batch"]]
+        weekly = [e for e in sent if e["event"] == "weekly report"]
+        t.ok("passed on to PostHog as events", len(weekly) == 1 and weekly[0]["distinct_id"] == one["id"], [e["event"] for e in sent])
+        if weekly:
+            p = weekly[0]["properties"]
+            t.ok("PostHog gets the day at noon, no time of sending", weekly[0]["timestamp"] == one["day"] + "T12:00:00Z", weekly[0]["timestamp"])
+            t.ok("PostHog gets no address, makes no person, looks up no place",
+                 "$ip" not in p and p.get("$process_person_profile") is False and p.get("$geoip_disable") is True
+                 and "127.0.0.1" not in json.dumps(sent), sorted(p)[:8])
+            t.ok("its properties: country, install month, the week", p.get("country") == "IN" and p.get("install.month") == one["install"]["month"]
+                 and p.get("activity.pages") == "1-9", {k: p.get(k) for k in ("country", "install.month", "activity.pages")})
+        uses = {e["properties"]["feature"]: e["properties"]["count"] for e in sent if e["event"] == "feature used"}
+        t.ok("each feature used is an event with its count", uses.get("reader") == 2 and uses.get("devicePreview") == 1, uses)
+        problems = [e["properties"] for e in sent if e["event"] == "problem"]
+        t.ok("a failure is an event by area and code", any(p["area"] == "update" and p["code"] == "Refused3" for p in problems), problems)
+        t.ok("nothing from the page reaches PostHog", SECRET not in json.dumps(sent), "")
     time.sleep(0.5)
     after = usage()["report"]
     t.ok("the week's counts start again", after["use"] == {} and after["agents"] == {}, after["use"])
@@ -187,6 +223,19 @@ def server(t):
     status, raw = get("/api/stats?format=json", "probe")
     data = json.loads(raw) if status == 200 else {}
     t.ok("the reports, as JSON", len(data.get("usage", [])) == 1 and len(data.get("diagnostics", [])) == 1, status)
+    status, table = get("/api/stats?format=csv&table=features", "probe")
+    t.ok("a CSV table of features used", status == 200 and table.startswith("event,mac_month_id,day") and "reader" in table, table[:200])
+    status, table = get("/api/stats?format=csv&table=crashes", "probe")
+    t.ok("a CSV table of crashes, by place", status == 200 and "Moyur+0x1000" in table, table[:300])
+    status, _ = get("/api/stats?format=csv&table=nothing", "probe")
+    t.ok("an unknown table is refused", status == 400, status)
+    before = [e["uuid"] for b in kept()["posthog"] for e in b["batch"]]
+    month = time.strftime("%Y-%m", time.gmtime())
+    status, said = get(f"/api/stats?send={month}", "probe")
+    after = [e["uuid"] for b in kept()["posthog"] for e in b["batch"]][len(before):]
+    t.ok("a month sent to PostHog again, as the same events", status == 200 and after and set(after) <= set(before), (status, said, len(after)))
+    status, _ = get("/api/stats?send=now", "wrong")
+    t.ok("sending again needs the password", status == 401, status)
     if "--pictures" in sys.argv:
         folder = Path(sys.argv[sys.argv.index("--pictures") + 1])
         folder.mkdir(parents=True, exist_ok=True)

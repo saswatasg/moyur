@@ -728,6 +728,7 @@ final class Extensions: NSObject, ObservableObject {
     private func failed(_ id: String, ticket: Int, because error: Error) {
         guard loadTickets[id] == ticket, installed.contains(where: { $0.id == id && $0.enabled }) else { return }
         notStarted[id] = Extensions.reason(error)
+        UsageReports.shared.problem("extension", error)
     }
 
     /// What an extension that runs can't do here, though it asked to: an

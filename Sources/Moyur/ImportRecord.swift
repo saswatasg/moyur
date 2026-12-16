@@ -29,6 +29,7 @@ enum ImportRecords {
     /// before.
     static func note(_ name: String, bookmarks ids: [UUID] = [], bookmarks added: Int = 0, places: Int = 0, passwords: Int = 0,
                      spaces: Int = 0, pinned: Int = 0) {
+        UsageReports.shared.movedFrom(name)
         var records = all
         var record = records[name] ?? ImportRecord(date: Date())
         record.date = Date()
