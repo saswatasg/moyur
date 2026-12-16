@@ -355,6 +355,10 @@ enum SettingsIndex {
               title: "Today on new tabs", detail: "Most-visited sites, pages to finish, to-dos, notes and your other Macs\u{2019} tabs",
               more: "Eight sites: the ones in your bookmark folder called Home first, then the sites you visit most, from this profile\u{2019}s history on this Mac. Click Edit sites to keep one with the pin or hide one with the ×. Continue reading lists long pages you left part of the way down and opens them where you were. To-dos show once Todo is allowed to use Reminders; your other Macs\u{2019} tabs once Sync with iCloud is on. Nothing is fetched to draw it, and private tabs change nothing.",
               keys: ["home.grid"], words: ["today", "home", "home page", "start page", "new tab", "speed dial", "favorites", "top sites", "most visited", "frequently visited", "continue reading", "blocked"]),
+        .init(id: "home.store", group: "newtabs", icon: "puzzlepiece.extension",
+              title: "Chrome Web Store on new tabs", detail: "Among Today\u{2019}s sites, for adding Chrome extensions",
+              more: "Its pages offer Add to Moyur where they say Add to Chrome. The × in Edit sites takes it away too. The puzzle button\u{2019}s menu always has it. Needs macOS 15.4 or later.",
+              keys: ["home.store"], words: ["chrome web store", "web store", "extensions", "add-ons", "addons", "plugins", "store"], parent: "home.grid"),
         .init(id: "home.tiles", group: "newtabs", icon: "square.grid.3x2",
               title: "Site tiles on a new tab", detail: "Small chips of your sites under the address field; add, edit and move them there",
               more: "Click + to add a site, or right-click a tab and choose Add to New Tabs. Right-click a chip to edit or remove it, or click the × that shows on hover; drag chips to reorder them, or select one with Tab and press ⌘ with an arrow. Up to 12. They\u{2019}re kept in your bookmark folder called Home, so each profile has its own and they sync with your bookmarks. Private tabs show them but don\u{2019}t change them, and a new tab never fetches anything for them.",
@@ -853,6 +857,7 @@ enum SettingsIndex {
         case "sync": return !(Store.settings.string(forKey: Sync.folderKey) ?? "").isEmpty
         case "privacy.clickIDs": return ClickIDs.possible
         case "privacy.gpc": return PrivacySignal.possible
+        case "home.store": return Today.storePossible
         case "privacy.httpsFirst": return HTTPSFirst.possible
         default: return true
         }
@@ -1118,6 +1123,9 @@ extension SettingsIndex {
         case "home.grid":
             guard let on = value as? Bool else { return false }
             prefs.homeGrid = on
+        case "home.store":
+            guard let on = value as? Bool else { return false }
+            prefs.storeOnNewTabs = on
         default:
             return false
         }

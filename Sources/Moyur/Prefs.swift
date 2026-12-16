@@ -481,6 +481,11 @@ final class Preferences: ObservableObject {
     @Published var homeGrid: Bool {
         didSet { store.set(homeGrid, forKey: "home.grid") }
     }
+    /// The Chrome Web Store among Today's sites on a new tab (Today.swift),
+    /// where extensions are possible. On unless turned off (1.6.1).
+    @Published var storeOnNewTabs: Bool {
+        didSet { store.set(storeOnNewTabs, forKey: "home.store") }
+    }
     /// A blank tab's site tiles, with icons, editable there (HomeTiles.swift).
     /// Off unless asked for.
     @Published var homeTiles: Bool {
@@ -1442,6 +1447,7 @@ final class Preferences: ObservableObject {
         // On for everyone who never touched it (25 Nov 2026).
         homeGrid = store.object(forKey: "home.grid") as? Bool ?? true
         homeTiles = store.bool(forKey: "home.tiles")
+        storeOnNewTabs = store.object(forKey: "home.store") as? Bool ?? true
         switcherBehindFirst = store.bool(forKey: "tabs.switcherBehindFirst")
         switcherLeavesOutPins = store.bool(forKey: "tabs.switcherLeavesOutPins")
         // On for everyone who never touched it (25 Nov 2026).

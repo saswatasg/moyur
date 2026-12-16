@@ -44,6 +44,9 @@ enum Today {
         let name: String
         /// Its bookmark in the Home folder, when it is pinned.
         let pinned: Bookmark.ID?
+        /// The Chrome Web Store's own tile (Settings › Tabs and windows ›
+        /// New tabs), not one of your sites.
+        var store = false
         var id: String { url.absoluteString }
         var host: String { Today.host(of: url) }
     }
@@ -63,6 +66,11 @@ enum Today {
             out.append(Site(url: url, name: HomeTiles.label(mark), pinned: mark.id))
             hosts.insert(host(of: url))
         }
+        // The Chrome Web Store, after the sites you kept and before the most
+        // visited, so it's there from the first new tab; its × turns it off.
+        if browser.prefs.storeOnNewTabs, storePossible, out.count < most, hosts.insert(host(of: Browser.webStore)).inserted {
+            out.append(Site(url: Browser.webStore, name: "Chrome Web Store", pinned: nil, store: true))
+        }
         let hidden = self.hidden(in: history)
         for trace in history.topSites(most * 2, skipping: hidden.union(hosts)) where out.count < most {
             let site = host(of: trace.url)
@@ -70,6 +78,12 @@ enum Today {
             out.append(Site(url: trace.url, name: name(title: trace.title, host: site), pinned: nil))
         }
         return out
+    }
+
+    /// Extensions, and so the store's tile, need macOS 15.4.
+    static var storePossible: Bool {
+        if #available(macOS 15.4, *) { return true }
+        return false
     }
 
     /// A site's short name from its front page's title: the part of
@@ -448,10 +462,18 @@ struct TodayBoard: View {
 
     private func chip(_ site: Today.Site) -> some View {
         let lit = hovered == site.id
-        return Button { browser.openBookmark(site.url) } label: {
+        return Button {
+            if site.store { UsageReports.note("storeTile") }
+            browser.openBookmark(site.url)
+        } label: {
             HStack(spacing: 8) {
                 Group {
-                    if let icon = Favicons.shared.cached(for: site.url) {
+                    if site.store {
+                        Image(systemName: "puzzlepiece.extension")
+                            .font(.system(size: 11.5, weight: .medium))
+                            .foregroundStyle(lit ? Palette.ink : Palette.muted)
+                            .frame(width: 16, height: 16)
+                    } else if let icon = Favicons.shared.cached(for: site.url) {
                         Mark(icon: icon, letter: "", size: 16)
                     } else {
                         Text(verbatim: String(site.name.prefix(1)).uppercased())
@@ -475,7 +497,7 @@ struct TodayBoard: View {
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
-        .help(site.host)
+        .help(site.store ? "Chrome extensions for Moyur" : site.host)
         .onHover { hovered = $0 ? site.id : (hovered == site.id ? nil : hovered) }
         .overlay(alignment: .trailing) {
             if editing { edits(site) }
@@ -487,14 +509,21 @@ struct TodayBoard: View {
     /// stop showing it.
     private func edits(_ site: Today.Site) -> some View {
         HStack(spacing: 2) {
-            small(site.pinned == nil ? "pin" : "pin.slash", help: site.pinned == nil ? "Keep on new tabs" : "Stop keeping") {
-                site.pinned == nil ? Today.pin(site, in: browser) : Today.unpin(site, in: browser)
-                history.objectWillChange.send()
-            }
-            if site.pinned == nil {
-                small("xmark", help: "Don\u{2019}t show this site") {
-                    Today.hide(site, in: history)
+            if site.store {
+                small("xmark", help: "Don\u{2019}t show the Chrome Web Store") {
+                    browser.prefs.storeOnNewTabs = false
                     history.objectWillChange.send()
+                }
+            } else {
+                small(site.pinned == nil ? "pin" : "pin.slash", help: site.pinned == nil ? "Keep on new tabs" : "Stop keeping") {
+                    site.pinned == nil ? Today.pin(site, in: browser) : Today.unpin(site, in: browser)
+                    history.objectWillChange.send()
+                }
+                if site.pinned == nil {
+                    small("xmark", help: "Don\u{2019}t show this site") {
+                        Today.hide(site, in: history)
+                        history.objectWillChange.send()
+                    }
                 }
             }
         }

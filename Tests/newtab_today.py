@@ -17,7 +17,9 @@ Checked:
 - a private tab's reading is never kept;
 - the blocker's count goes up with a blocked ad in an ordinary tab, not in
   a private one;
-- with the setting off, nothing is drawn.
+- with the setting off, nothing is drawn;
+- the Chrome Web Store's tile comes after the sites kept with the pin and
+  before the most visited, and its switch (home.store) takes it away.
 """
 import sys
 import threading
@@ -77,7 +79,10 @@ def blank():
     return today()
 
 
-def names(r): return [s["name"] for s in r["sites"]]
+STORE = "chromewebstore.google.com"
+def own(r): return [s for s in r["sites"] if STORE not in s["url"]]
+def names(r): return [s["name"] for s in own(r)]
+def store_at(r): return next((i for i, s in enumerate(r["sites"]) if STORE in s["url"]), None)
 
 
 def visit(url, tab=None):
@@ -107,7 +112,8 @@ def main():
         time.sleep(0.5)
         r = blank()
         t.ok("shows on a new tab", r["shows"], r)
-        hosts = [s["url"] for s in r["sites"]]
+        t.ok("the Chrome Web Store first, with nothing kept", store_at(r) == 0, r["sites"])
+        hosts = [s["url"] for s in own(r)]
         t.ok("the sites, most visited first, one each", len(hosts) == 2 and "localhost" in hosts[0] and "127.0.0.1" in hosts[1], hosts)
         t.ok("each by its name", names(r)[:1] == ["Site localhost"] or names(r)[0] in ("localhost", "Site localhost"), names(r))
 
@@ -116,8 +122,9 @@ def main():
         t.ok("the × hides a site", all("127.0.0.1" not in s["url"] for s in r["sites"]) and "127.0.0.1" in r["hidden"], r)
         r = today(action="pin", site="localhost")
         t.ok("the pin keeps one, first", r["sites"] and r["sites"][0]["pinned"] and "localhost" in r["sites"][0]["url"], r["sites"])
+        t.ok("the store after the kept one", store_at(r) == 1, r["sites"])
         r = today(action="unpin", site=r["sites"][0]["name"])
-        t.ok("and lets it go", r["sites"] and not r["sites"][0]["pinned"], r["sites"])
+        t.ok("and lets it go", own(r) and not own(r)[0]["pinned"], r["sites"])
 
         # Continue reading.
         c = visit(f"{ONE}/long")
@@ -173,6 +180,11 @@ def main():
         t.ok("a private tab's don't", today()["blocked"] == after, (after, today()["blocked"]))
         r = blank()
         t.ok("the count is on the board", r["blocked"] >= 1, r)
+
+        # The store's switch: off, the tile goes and the sites stay.
+        sv.cmd({"do": "settings", "set": "home.store", "value": False})
+        r = blank()
+        t.ok("the store's switch off: its tile goes", store_at(r) is None and own(r), r["sites"])
 
         # Off: nothing.
         sv.cmd({"do": "settings", "set": "home.grid", "value": False})

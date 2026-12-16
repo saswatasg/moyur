@@ -56,6 +56,8 @@ FAQ = [
      "Moyur is signed with a Developer ID and notarised by Apple, so macOS opens it without a warning. The SHA-256 of each download is beside its button, and the source is on GitHub to read or build yourself."),
     ("Can I bring my things from another browser?",
      "Yes. Passwords, bookmarks, history, open tabs, Arc’s and Zen’s spaces, and extensions can come across, each one yours to leave behind."),
+    ("Do Chrome extensions work?",
+     "Yes. Open the Chrome Web Store from a new tab and its Add button adds the extension to Moyur; ones you have in Chrome, Arc or Brave can come across when you switch. Extensions need macOS 15.4 or later."),
     ("What happens when I get a new Mac?",
      "Everything can come back. Turn on Sync with iCloud and a new Mac signed in to the same iCloud gets your spaces, pins, bookmarks, notes, saved tab groups, themes, settings and the last 90 days of history. Or use Back Up in Settings for one file with all of it, locked with a password if you like, and Restore it on the new Mac. Passwords come back through Apple Passwords."),
     ("Is there a version for iPhone or Android?",
@@ -260,6 +262,7 @@ TOOLSET = [
         ("Sync and backup", "Spaces, history and settings back on a new Mac", "refresh-cw"),
         ("Touch ID lock", "Lock Moyur’s windows when you step away", "fingerprint"),
         ("Keyboard shortcuts", "⌘/ shows every one, and any can be changed", "keyboard"),
+        ("Chrome extensions", "Straight from the Chrome Web Store, on every new tab", "puzzle"),
     ]),
 ]
 

@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.6.1"),
         Release(version: "1.6.0"),
         Release(version: "1.5.1"),
         Release(version: "1.5.0"),
@@ -286,6 +287,16 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.6.1", date: "16 December 2026",
+            headline: "The Chrome Web Store on every new tab, for adding Chrome extensions.",
+            new: [
+                "A Chrome Web Store tile among the new tab\u{2019}s sites. Its pages offer Add to Moyur where they say Add to Chrome.",
+                "Don\u{2019}t want it? Click Edit sites and its \u{00D7}, or turn off Settings \u{203A} Tabs and windows \u{203A} Chrome Web Store on new tabs. Needs macOS 15.4 or later, like extensions.",
+            ],
+            better: [],
+            fixed: []
+        ),
         Notes(
             version: "1.6.0", date: "16 December 2026",
             headline: "Anonymous usage and crash reports, so it\u{2019}s clear what to fix and make better.",
