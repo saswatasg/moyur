@@ -54,6 +54,11 @@ http.createServer((req, res) => {
       res.setHeader("Content-Type", "application/json");
       return res.end(JSON.stringify(redis(JSON.parse(body))));
     }
+    if (url.pathname === "/posthog/flags/") {
+      const asked = JSON.parse(body);
+      res.statusCode = asked.api_key === process.env.POSTHOG_KEY ? 200 : 401;
+      return res.end("{}");
+    }
     if (url.pathname === "/posthog/batch/") {
       posthogBatches.push({ body: JSON.parse(body), from: req.socket.remoteAddress });
       res.setHeader("Content-Type", "application/json");

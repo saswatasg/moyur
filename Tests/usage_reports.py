@@ -172,7 +172,7 @@ def reports(t):
         t.ok("passed on to PostHog as events", len(weekly) == 1 and weekly[0]["distinct_id"] == one["id"], [e["event"] for e in sent])
         if weekly:
             p = weekly[0]["properties"]
-            t.ok("PostHog gets the day at noon, no time of sending", weekly[0]["timestamp"] == one["day"] + "T12:00:00Z", weekly[0]["timestamp"])
+            t.ok("PostHog gets the day at midnight, no time of sending", weekly[0]["timestamp"] == one["day"] + "T00:00:00Z", weekly[0]["timestamp"])
             t.ok("PostHog gets no address, makes no person, looks up no place",
                  "$ip" not in p and p.get("$process_person_profile") is False and p.get("$geoip_disable") is True
                  and "127.0.0.1" not in json.dumps(sent), sorted(p)[:8])
@@ -234,6 +234,8 @@ def server(t):
     status, said = get(f"/api/stats?send={month}", "probe")
     after = [e["uuid"] for b in kept()["posthog"] for e in b["batch"]][len(before):]
     t.ok("a month sent to PostHog again, as the same events", status == 200 and after and set(after) <= set(before), (status, said, len(after)))
+    status, said = get("/api/stats?check=posthog", "probe")
+    t.ok("the key check says PostHog takes it, without showing it", status == 200 and "takes the key" in said and "phc_probe_only" not in said, said)
     status, _ = get("/api/stats?send=now", "wrong")
     t.ok("sending again needs the password", status == 401, status)
     if "--pictures" in sys.argv:

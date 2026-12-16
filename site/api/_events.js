@@ -6,7 +6,8 @@
 // command run, problem, agent step, setting changed, extension and device.
 // A crash report becomes one event per crash, hang or exception in it.
 //
-// Every event carries the report's day (noon UTC, never the time it came),
+// Every event carries the report's day (midnight UTC at its start, never the
+// time it came, and never ahead of now, which PostHog's views leave out),
 // the month's random identifier, and a UUID made from the report itself, so
 // sending the same report twice is the same event twice, which PostHog keeps
 // once.
@@ -107,7 +108,7 @@ function eventsFor(report) {
   const base = common(report);
   const seed = JSON.stringify(report);
   let n = 0;
-  const timestamp = `${report.day}T12:00:00Z`;
+  const timestamp = `${report.day}T00:00:00Z`;
   const events = [];
   const add = (event, properties) => {
     events.push({ event, distinct_id: report.id, timestamp, uuid: uuidFrom(`${seed}#${n++}`), properties: { ...base, ...properties } });

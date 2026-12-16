@@ -9,6 +9,7 @@
 // /api/stats?format=csv&table=NAME — one kind of event as a table (the same
 //   events PostHog gets; _events.js): reports, features, commands, problems,
 //   settings, agents, extensions, devices, metrics, crashes.
+// /api/stats?check=posthog — whether PostHog takes the key (never shown).
 // /api/stats?send=2026-12 — that month's reports to PostHog again (once
 //   POSTHOG_KEY is set), for the ones kept before it was, or missed. Sending
 //   twice is harmless: each event's ID comes from its report.
@@ -196,6 +197,12 @@ module.exports = async function handler(req, res) {
     diagnostics.push(...parse(lists[2 * i + 1]));
   });
 
+  if (url.searchParams.get("check") === "posthog") {
+    const { ok, said } = await posthog.check();
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    return res.status(ok ? 200 : 502).send(said);
+  }
+
   // Again to PostHog: one month, both kinds.
   const again = url.searchParams.get("send");
   if (again) {
@@ -299,7 +306,7 @@ module.exports = async function handler(req, res) {
 <nav><a href="?months=1">This month</a><a href="?months=3">3 months</a><a href="?months=13">13 months</a><a href="?months=${back}&amp;format=json">Everything as kept (JSON)</a></nav>
 <p class="note">Tables (CSV), for this time: ${Object.keys(TABLES).map((t) => `<a href="?months=${back}&amp;format=csv&amp;table=${t}">${t}</a>`).join(" · ")}</p>
 <p class="note">${posthog.ready()
-    ? `Each report also goes to PostHog as it comes. To send a month again: ${list.map((m) => `<a href="?send=${m}">${m}</a>`).join(" · ")}`
+    ? `Each report also goes to PostHog as it comes (<a href="?check=posthog">check the key</a>). To send a month again: ${list.map((m) => `<a href="?send=${m}">${m}</a>`).join(" · ")}`
     : "PostHog isn't set up: add POSTHOG_KEY in the Vercel project's settings, then send the months kept so far from here."}</p>
 <div class="figs" style="margin-top:18px">
 ${figure("Macs reporting this month", thisMonth.toLocaleString("en"))}
