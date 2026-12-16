@@ -42,6 +42,20 @@ STAGES = {
 PAGES = [("/#tour", "Tour", False), ("/agents", "Agents", False), ("/releases", "Releases", True), ("https://github.com/saswatasg/moyur", "Source", False)]
 SOURCE = "https://github.com/saswatasg/moyur"
 
+# Where Moyur runs, in the order the versions come: the Mac now, then
+# iPhone, Windows, Android and Linux last. No dates, only the order.
+PLATFORMS = [("Mac", "Available now"), ("iPhone", "Coming soon"), ("Windows", "Coming soon"),
+             ("Android", "Coming soon"), ("Linux", "Coming soon")]
+PLATFORM_ITEMS = "".join(
+    f'<li><span>{name}</span> <em{" class=" + chr(34) + "now" + chr(34) if status == "Available now" else ""}>{status}</em></li>'
+    for name, status in PLATFORMS)
+
+
+def platforms():
+    return "\n".join(
+        f'        <li{" class=" + chr(34) + "now" + chr(34) if status == "Available now" else ""}><span class="state">{status}</span>'
+        f'<span class="name">{name}</span></li>' for name, status in PLATFORMS)
+
 
 # What people ask before they download, answered here and in the page's data
 # for search engines.
@@ -60,8 +74,8 @@ FAQ = [
      "Yes. Open the Chrome Web Store from a new tab and its Add button adds the extension to Moyur; ones you have in Chrome, Arc or Brave can come across when you switch. Extensions need macOS 15.4 or later."),
     ("What happens when I get a new Mac?",
      "Everything can come back. Turn on Sync with iCloud and a new Mac signed in to the same iCloud gets your spaces, pins, bookmarks, notes, saved tab groups, themes, settings and the last 90 days of history. Or use Back Up in Settings for one file with all of it, locked with a password if you like, and Restore it on the new Mac. Passwords come back through Apple Passwords."),
-    ("Is there a version for iPhone or Android?",
-     "Not yet. Moyur is for the Mac today, and a mobile version is coming soon."),
+    ("Is there a version for iPhone, Windows, Android or Linux?",
+     "Not yet. Moyur is for the Mac today. iPhone comes next, then Windows, then Android, and Linux last. Each is coming soon."),
 ]
 
 
@@ -226,6 +240,7 @@ def page(path, title, description, body, home=False, data=""):
     </div>
     <div><h2 class="foot">Moyur</h2><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#features">Every day</a></li><li><a href="/#questions">Questions</a></li></ul></div>
     <div><h2 class="foot">For agents</h2><ul><li><a href="/agents">Connect an agent</a></li><li><a href="/agents#safety">What waits for you</a></li><li><a href="/agents#tools">The tools</a></li></ul></div>
+    <div><h2 class="foot">Platforms</h2><ul class="platform-list">{PLATFORM_ITEMS}</ul></div>
     <div><h2 class="foot">About</h2><ul><li><a href="{SOURCE}">Source on GitHub</a></li><li><a href="/feedback">Feedback</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/credits">Credits and licences</a></li></ul></div>
   </div>
 </footer>
@@ -510,7 +525,7 @@ def main():
         "hero_title": " ".join(f'<span style="--i:{n}">{e(w)}</span>' for n, w in enumerate(title.split())),
         **scenes(all_themes),
         "licence_icon": icon("scroll-text"), "right_icon": icon("arrow-right"), "down_icon": icon("chevron-down"),
-        "downloads": downloads(builds), "faq": faq(),
+        "downloads": downloads(builds), "faq": faq(), "platforms": platforms(),
         "download_icon": DOWNLOAD_ICON, "share_icon": SHARE_ICON, "github_icon": GITHUB_ICON, "check_icon": CHECK_ICON,
         "arm_dmg": "/Moyur.dmg", "intel_dmg": "/intel/Moyur.dmg",
         "arm_mb": (builds[0]["size"].split()[0] if builds and builds[0]["size"] else "15"),

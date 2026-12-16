@@ -496,7 +496,7 @@ struct StoreOffer: View {
     }
 }
 
-/// Settings › Tools › Searching › Home page: what a new tab opens to, while an
+/// Settings › Tabs and windows › New tabs › Home page: what a new tab opens to, while an
 /// extension offers a page for it. Moyur's own page with the address field
 /// ready, or the page of an extension that asked to take its place, and
 /// the way back from one that did. With nothing offered there is nothing to

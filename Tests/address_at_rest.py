@@ -123,9 +123,15 @@ def main():
 
         # A look-alike in Cyrillic letters is shown as the punycode it is.
         fake = sv.sp("open", url="https://xn--80ak6aa92e.com/")["resultID"]
-        time.sleep(1)
-        said = tabs()[fake]["atRest"]
-        t.ok("homograph: shown as punycode", said == "xn--80ak6aa92e.com", said)
+        # The site now sends its visitors on to www., so wait for the line
+        # to settle and take either.
+        said = ""
+        for _ in range(40):
+            time.sleep(0.25)
+            said = tabs()[fake]["atRest"]
+            if said.endswith("xn--80ak6aa92e.com"):
+                break
+        t.ok("homograph: shown as punycode", said in ("xn--80ak6aa92e.com", "www.xn--80ak6aa92e.com"), said)
         t.ok("homograph: no Cyrillic in what is shown", all(ord(c) < 128 for c in said), said)
         t.ok("homograph: shown on the front tab", shown() == [fake], shown())
         picture("punycode")

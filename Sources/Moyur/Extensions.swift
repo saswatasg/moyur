@@ -1326,7 +1326,7 @@ final class Extensions: NSObject, ObservableObject {
         newTabAskers.last { Store.settings.object(forKey: "extensions.newtab.\($0.id)") == nil }
     }
 
-    /// Settings › General › Home page: one extension's page in new tabs, or
+    /// Settings › Tabs and windows › New tabs › Home page: one extension's page in new tabs, or
     /// nil for Moyur's own. Every other one that asks is answered no, so
     /// none of them puts its page back in by asking again.
     func setNewTabPage(_ id: String?) {
@@ -1348,7 +1348,7 @@ final class Extensions: NSObject, ObservableObject {
         let shown = newTabPage.flatMap(Browser.extensionHost(of:))
         let replacing = holder.map { "It asked to replace the new tab page, which “\($0.name)” shows now." } ?? "It asked to replace the new tab page."
         Task {
-            let yes = await ask("Show “\(item.name)” in new tabs?", detail: "\(replacing) You can change this later in Settings › Tools › Home page.",
+            let yes = await ask("Show “\(item.name)” in new tabs?", detail: "\(replacing) You can change this later in Settings › Tabs and windows › New tabs.",
                                 icon: contexts[item.id]?.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: "Keep It", no: "Don't Allow")
             if yes { setNewTabPage(item.id) } else { Store.settings.set(false, forKey: "extensions.newtab.\(item.id)") }
             // The tab just opened, if it is still the page it opened on.

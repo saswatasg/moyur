@@ -138,7 +138,7 @@ extension SettingsIndex {
         (.look, ["moyurtheme", "dial", "window", "tablook", "themes", "motion"]),
         (.tabs, ["newtabs", "closing", "memory", "tabbar", "tabwindows", "spaces", "pins", "opening"]),
         (.browsing, ["search", "links", "reading", "video", "pages", "typing"]),
-        (.privacy, ["blocking", "permissions", "clear", "passwords", "apple", "forms", "proxy"]),
+        (.privacy, ["blocking", "permissions", "clear", "usage", "passwords", "apple", "forms", "proxy"]),
         (.sync, ["devices"]),
         (.tools, ["moyurtools", "focus", "ai", "extensions", "developer"]),
         (.keyboard, ["mouse", "anywhere", "shortcuts"]),

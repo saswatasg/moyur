@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.7.1"),
         Release(version: "1.7.0"),
         Release(version: "1.6.1"),
         Release(version: "1.6.0"),
@@ -288,6 +289,21 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.7.1", date: "16 December 2026",
+            headline: "Back and Forward by key on every page, and a crash at launch gone.",
+            new: [],
+            better: [
+                "The extension Home page choice, for an extension that offers a page for new tabs, is in Settings \u{203A} Tabs and windows \u{203A} New tabs, with the rest of the new tab.",
+            ],
+            fixed: [
+                "\u{2318}[ and \u{2318}] did nothing once you had clicked in a page. They go back and forward again, and with the caret in an editor, such as a Google Doc, they are still its own.",
+                "Moyur could quit as it opened, when an extension from the Chrome Web Store was being installed or updated just then.",
+                "Usage reports were missing from Settings \u{203A} Privacy and passwords, where What\u{2019}s New and the welcome send you to turn them off. They\u{2019}re there.",
+                "With swipes on, a quick swipe back to the page before sometimes did nothing.",
+                "Two messages named parts of Settings that aren\u{2019}t there any more.",
+            ]
+        ),
         Notes(
             version: "1.7.0", date: "16 December 2026",
             headline: "Usage reports that say more about what to fix and make better, still without anything about you.",

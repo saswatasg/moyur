@@ -47,10 +47,11 @@ def run(t, sidebar, bar, keeps):
 def main():
     t = sv.T()
     try:
-        run(t, True, True, True)
-        run(t, False, True, True)
-        run(t, True, False, True)
+        # The switch went in the 2026-12-12 merge (fixed off): a click on
+        # the tab always opens its address, with or without the bar.
         run(t, True, True, False)
+        run(t, False, True, False)
+        run(t, True, False, False)
     finally:
         sv.finish()
     t.done()

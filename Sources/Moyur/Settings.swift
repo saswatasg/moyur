@@ -1162,8 +1162,10 @@ struct SettingsPanel: View {
             if prefs.shiftEngine == .custom { templateField($prefs.shiftCustom) }
         case "search.keywords":
             keywordEditor
-            // What ⌘T opens to, and the way back after an extension took
-            // it. Only there while an extension offers a page.
+        case "home.tiles":
+            // What a new tab opens to, and the way back after an extension
+            // took it, with the rest of the new tab. Only there while an
+            // extension offers a page.
             if !searched { HomePageLine() }
         case "shield":
             if let trouble = shield.trouble {

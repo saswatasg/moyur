@@ -2,8 +2,8 @@
 """With Recent places in the new tab on, ⌘T's floating field offers the last
 few places from history before anything is typed, never a page already open
 and never in a private tab, and Return on the empty field still opens nothing
-until an arrow key picks a row. With it off, as it is unless turned on, the
-field lists nothing.
+until an arrow key picks a row. There is no switch for it since 2026-12-12:
+the floating field always lists them.
 
 Build first (`./build.sh` or `./build.sh debug`), then
 `python3 Tests/newtab_recent.py`. It uses the split suite's harness: started
@@ -45,15 +45,9 @@ def world():
 def main():
     t = sv.T()
     try:
+        # Recent places have no switch of their own since 2026-12-12: the
+        # floating field always lists them.
         sv.setup(**{"newtab.floating": True})
-        sv.launch()
-        b = world()
-        cmd_t()
-        s = sv.cmd({"do": "suggest"})
-        t.ok("switch off, as it ships: ⌘T lists nothing", s["editing"] and s["offers"] == [], s["offers"])
-        sv.quit()
-
-        sv.setup(**{"newtab.floating": True, "newtab.recent": True})
         sv.launch()
         b = world()
         cmd_t()

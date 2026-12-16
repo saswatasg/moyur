@@ -189,7 +189,10 @@ def run_off_and_top(t):
     s = world(on=False)
     try:
         click(s, "b1"); click(s, "b2")
-        t.ok("off: still the end of the row, as before", paths()[-2:] == ["/front-1", "/front-2"], paths())
+        # Off, they go where ⌘T's tab goes (Browser.placeForFront): with
+        # After current and the tabs down the side, the top of the column,
+        # the latest first.
+        t.ok("off: where ⌘T's tab goes, the top of the column", paths()[:2] == ["/front-2", "/front-1"], paths())
     finally:
         sv.finish()
 

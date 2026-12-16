@@ -3977,9 +3977,13 @@ final class PageView: WKWebView {
         // Let go before the list came: it doesn't come now.
         holding?.cancel()
         holding = nil
-        let flicked = !spent && free == true && !afterScroll && travel >= PageView.flick && travel > peak - PageView.giveBack
+        // A page that hasn't answered yet (one just loaded answers its first
+        // wheel events late) is asked once more below, as a busy one is,
+        // rather than the swipe dropped: a quick swipe back to the page
+        // before did nothing.
+        let flicked = !spent && free != false && !afterScroll && travel >= PageView.flick && travel > peak - PageView.giveBack
             && (asked.map { Date().timeIntervalSince($0) <= PageView.flickTime } ?? false)
-        guard !spent, free == true, armedNow || flicked || stops != nil else {
+        guard !spent, free != false, armedNow || flicked || stops != nil else {
             settle(nil)
             return
         }

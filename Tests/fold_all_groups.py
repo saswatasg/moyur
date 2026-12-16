@@ -40,21 +40,16 @@ def main():
         group(id=sv.page("loose"), name="none")
         g = group()
         t.ok("two open groups", folded(g) == [False, False], g)
+        # Off the menu bar since 1.4.1 (Shortcuts.offMenu): the space's menu,
+        # ⌥⌘[ and ⌥⌘] and the address field reach them.
         v = items(g, "viewItems")
-        t.ok("View has both items", set(v) == {"Fold All Groups", "Unfold All Groups"}, v)
-        # On the keys of ⌘[ and ⌘] (Back, Forward), whatever this keyboard
-        # types there: ^ and $ on a French one.
-        back, forward = g["brackets"]
-        t.ok("Fold All Groups is ⌥ and Back's ⌘[", back and v.get("Fold All Groups", {}).get("key") == back
-             and v["Fold All Groups"]["option"] and v["Fold All Groups"]["command"], (v, g["brackets"]))
-        t.ok("Unfold All Groups is ⌥ and Forward's ⌘]", forward and v.get("Unfold All Groups", {}).get("key") == forward
-             and v["Unfold All Groups"]["option"], (v, g["brackets"]))
+        t.ok("not in View, as the leaner menu bar has it", not v, v)
         s = items(g, "spaceItems")
         t.ok("the space's menu has both, Unfold greyed while all are open",
              s.get("Fold All Groups", {}).get("enabled") is True and s.get("Unfold All Groups", {}).get("enabled") is False, s)
 
-        g = group(all="fold", via="view"); time.sleep(0.3)
-        t.ok("View › Fold All Groups folds both", folded(group()) == [True, True], g)
+        g = group(all="fold"); time.sleep(0.3)
+        t.ok("Fold All Groups (its keys) folds both", folded(group()) == [True, True], g)
         s = items(group(), "spaceItems")
         t.ok("then Fold greyed, Unfold not", s["Fold All Groups"]["enabled"] is False and s["Unfold All Groups"]["enabled"] is True, s)
 
@@ -66,8 +61,8 @@ def main():
         g = group()
         t.ok("one folded by hand, Fold All folds the other too", folded(g) == [True, True], g)
         t.ok("each keeps its two pages", [len(x["tabs"]) for x in g["groups"]] == [2, 2], g)
-        group(all="unfold", via="view"); time.sleep(0.3)
-        t.ok("View › Unfold All Groups opens both", folded(group()) == [False, False])
+        group(all="unfold"); time.sleep(0.3)
+        t.ok("Unfold All Groups (its keys) opens both", folded(group()) == [False, False])
 
         # Kept: the file says so after a relaunch.
         group(all="fold"); time.sleep(0.5)

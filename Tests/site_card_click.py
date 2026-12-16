@@ -47,10 +47,10 @@ def run(t, name, sidebar, only):
 def main():
     t = sv.T()
     try:
+        # "Address only" went in the 2026-12-12 merge (fixed off): the card
+        # always comes up with the address.
         run(t, "top row", False, None)
-        run(t, "top row", False, True)
-        run(t, "column", True, True)
-        run(t, "top row", False, False)
+        run(t, "column", True, None)
     finally:
         sv.finish()
     t.done()

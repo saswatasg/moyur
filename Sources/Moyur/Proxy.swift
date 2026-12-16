@@ -234,7 +234,17 @@ enum ProxyNetwork {
         let older = kept[purpose]?.session
         kept[purpose] = (mark, session)
         lock.unlock()
-        older?.finishTasksAndInvalidate()
+        // Not at once: a caller may have been handed the old session a
+        // moment ago and not yet made its task, and a task made in a session
+        // already invalidated throws, which ends Moyur (an extension's
+        // install from the Chrome Web Store, at launch, as the proxy setting
+        // came in). Its tasks finish either way; it goes once nobody could
+        // still be about to use it.
+        if let older {
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 120) {
+                older.finishTasksAndInvalidate()
+            }
+        }
         return session
     }
 

@@ -1831,12 +1831,17 @@ struct ContentView: View {
     /// ⌘← and ⌘→ are Moyur's too while nothing is being typed: WebKit takes
     /// them to scroll the page sideways and never hands them back, so
     /// passing them on left them dead for going back and forward (#324).
+    /// So are ⌘[ and ⌘]: handed to a page that had been clicked, they didn't
+    /// come back either, and Back and Forward by key did nothing. With the
+    /// caret in an editor they are still its first (outdent and indent in
+    /// Google Docs).
     private func pageFirst(_ event: NSEvent, key: String, shifted: Bool) -> Bool {
         let reserved = (key == "t") || (key == "w") || (key == "n" && shifted)
             || ((key == "[" || key == "]" || key == "{" || key == "}") && shifted)
             || (key == "z" && browser.veiling)
             || (key == "k" && !shifted)
             || (!shifted && (event.keyCode == 123 || event.keyCode == 124) && !caretIn(event))
+            || (!shifted && (key == "[" || key == "]") && !caretIn(event))
         guard !reserved, event.window?.firstResponder is PageView else { return false }
         if let passed = ContentView.passed, PageView.same(passed, event) {
             ContentView.passed = nil

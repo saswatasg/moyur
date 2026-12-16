@@ -113,7 +113,8 @@ def loads():
     tab = sv.cmd({"do": "open", "url": "https://www.example.com/"})["id"]
     for _ in range(40):
         time.sleep(0.25)
-        if sv.ev(tab, "document.readyState") == "complete":
+        # The blank page before it is "complete" too: wait for the site.
+        if sv.ev(tab, "location.hostname + ' ' + document.readyState") == "www.example.com complete":
             break
     sv.ev(tab, PROBE)
     time.sleep(6)

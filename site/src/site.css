@@ -319,16 +319,30 @@ section.last { padding-bottom: 0; overflow: hidden; background: var(--deep); }
 .needs { margin-top: 32px; font-size: 14px; line-height: 20px; color: var(--muted); max-width: 44rem; }
 .needs + .needs { margin-top: 8px; }
 .needs.built { margin-top: 12px; }
+/* Where Moyur goes next: the Mac now, then each platform in the order it
+   comes, all on one line where there is room. */
+.next { margin-top: var(--block); text-align: center; }
+.ledger.platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-top: 16px; list-style: none; --across: 5; }
+.platforms li { flex: 0 1 calc((100% - (var(--across) - 1) * 24px) / var(--across)); }
+.platforms li { padding: 24px 0; border-top: 1px solid var(--hair); }
+.platforms .state { display: block; font-size: var(--fs-fine); line-height: var(--lh-fine); color: var(--muted); }
+.platforms .name { display: block; margin-top: 6px; font: 400 clamp(20px, 2.2vw, 26px)/1.25 var(--serif); letter-spacing: -.01em; color: var(--soft); }
+.platforms .now .state { color: var(--accent); }
+.platforms .now .name { color: var(--text); }
 .note { color: var(--soft); background: var(--card); border-radius: 12px; padding: 16px 20px; box-shadow: inset 0 0 0 1px var(--hair); font-size: 15px; line-height: 24px; }
 
 /* ——— the foot ——— */
 footer { border-top: 1px solid var(--hair); background: var(--deep); padding: 64px 0 48px; }
-footer .wrap { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: 32px; }
+footer .wrap { display: grid; grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)); gap: 32px; }
 footer .small { margin-top: 12px; max-width: 22rem; }
 footer h2.foot { font: 500 14px/20px var(--sans); letter-spacing: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text); margin-bottom: 12px; }
 footer li { margin-bottom: 8px; }
 footer li a { color: var(--soft); font-size: 14px; line-height: 20px; }
 footer li a:hover { color: var(--text); }
+footer .platform-list li { color: var(--soft); font-size: 14px; line-height: 20px; }
+footer .platform-list em { font-style: normal; color: var(--muted); }
+footer .platform-list em.now { color: var(--soft); }
+footer .platform-list em::before { content: "· "; }
 /* Where the download pill stays the whole way down, the foot of the page
    leaves room for it. */
 body:has(.pill) footer { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
@@ -428,6 +442,7 @@ section.last + footer, footer { border-top: 0; }
   .scene { padding: 0; }
   .toolset, .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ledger.facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ledger.platforms { --across: 3; }
   footer .wrap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
@@ -462,6 +477,8 @@ section.last + footer, footer { border-top: 0; }
   .say { padding-top: 12vh; }
   .lead { font-size: 17px; line-height: 26px; }
   .builds, .toolset, .ledger.facts { grid-template-columns: minmax(0, 1fr); }
+  .ledger.platforms { --across: 2; }
+  .platforms li:first-child { flex-basis: 100%; }
   .release { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .build { padding: 24px; }
   td:first-child { white-space: normal; }

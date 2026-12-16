@@ -82,13 +82,16 @@ def main():
         # Overflow with the narrower items: 80 bookmarks and a folder.
         many = [mark(f"Bookmark number {i}", f"{sv.BASE}/m{i}") for i in range(80)]
         many.insert(40, folder("Deep", [mark("Deep 1", f"{sv.BASE}/deep1")]))
-        sv.setup(sidebar=False, **{"bookmarks.bar": True, "bookmarks.iconsOnly": True})
+        # Icons only has no setting of its own since 2026-12-12; the bench
+        # turns it on.
+        sv.setup(sidebar=False, **{"bookmarks.bar": True})
         world(many)
         sv.launch()
+        bar(iconsOnly=True)
         b = bar(width=900, shot="overflow")
         roots, hidden, frames = b["roots"], b["hidden"], b["frames"]
         k = len(roots) - len(hidden)
-        t.ok("icons only, read from Settings at launch", b["iconsOnly"] is True, b)
+        t.ok("icons only", b["iconsOnly"] is True, b)
         t.ok("eighty-one at 900 points: some go to the »", 0 < len(hidden) < len(roots), (k, len(roots)))
         t.ok("…far more stay on the bar than with names (over 25)", k > 25, k)
         t.ok("the » holds exactly the last ones, in order", hidden == roots[k:], (roots[k:k + 3], hidden[:3]))
