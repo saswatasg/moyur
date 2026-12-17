@@ -717,6 +717,17 @@ final class Preferences: ObservableObject {
     @Published var applePasswords: Bool {
         didSet { store.set(applePasswords, forKey: "passwords.apple") }
     }
+    /// Saved passwords in this Mac's own keychain, locked to it, or in the
+    /// login keychain, which comes along to a new Mac (Migration Assistant,
+    /// a Time Machine restore). Changed, every saved one moves (Vault.settle).
+    /// On unless turned off.
+    @Published var passwordsThisMacOnly: Bool {
+        didSet {
+            guard passwordsThisMacOnly != oldValue else { return }
+            store.set(passwordsThisMacOnly, forKey: Vault.thisMacOnlyKey)
+            Vault.settleSoon()
+        }
+    }
     /// The first launch has been walked through. Until then the welcome
     /// stands over the window.
     @Published var welcomed: Bool {
@@ -1028,13 +1039,14 @@ final class Preferences: ObservableObject {
     }
     /// The bookmarks bar at the top of the column instead of above the page:
     /// a row for each of its bookmarks and folders, in every space, before
-    /// the pinned rows. Off unless asked for; Settings › Look › Tabs.
+    /// the pinned rows. Off unless asked for; Settings › Appearance › Window.
     @Published var bookmarksInSidebar: Bool {
         didSet { store.set(bookmarksInSidebar, forKey: "bookmarks.side") }
     }
     // The bookmarks bar is one choice since 1.1: off, above the page, or in
-    // the column. Only on new tabs, and icons only, were settings of their
-    // own; fixed off now, as values the code reads.
+    // the column. Only on new tabs was a setting of its own; fixed off now,
+    // as a value the code reads. Icons only went with 1.7.2: a bookmark
+    // renamed to nothing is its icon alone.
     /// The bookmarks bar above the page only while the tab on screen is a
     /// new one (idea 1082). Off.
     @Published var bookmarksNewTabOnly = false
@@ -1043,9 +1055,6 @@ final class Preferences: ObservableObject {
     /// in the column too (Show Bookmarks Bar still says where it is); with
     /// the tabs across the top it stays above the page, where it always was.
     var sideBookmarks: Bool { sidebar && bookmarksBar && bookmarksInSidebar }
-    /// Every bookmark on the bar above the page as its icon alone, its name
-    /// on hover (idea 980). Off.
-    @Published var bookmarksIconsOnly = false
     /// Where a link goes, at the bottom of the page while the pointer is on
     /// it (see StatusLine.swift). On unless turned off.
     @Published var showsLinks: Bool {
@@ -1532,6 +1541,7 @@ final class Preferences: ObservableObject {
         fillsPasswords = store.object(forKey: "passwords.fill") as? Bool ?? true
         asksBeforeFilling = store.bool(forKey: "passwords.fill.prove")
         applePasswords = store.bool(forKey: "passwords.apple")
+        passwordsThisMacOnly = store.object(forKey: Vault.thisMacOnlyKey) as? Bool ?? true
         let contacts = store.bool(forKey: "contacts.fill")
         fillsContacts = contacts
         FormRelay.contacts = contacts

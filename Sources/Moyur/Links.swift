@@ -167,6 +167,9 @@ final class Links: NSObject, NSApplicationDelegate {
         // in the middle of it — a Safari export's passwords in the clear
         // among it — goes (Security).
         DispatchQueue.global(qos: .utility).async { ImportFile.sweepScratch() }
+        // Saved passwords left in the keychain not chosen (those kept before
+        // 1.7.2 in the login keychain) move to the one chosen (Vault.swift).
+        Vault.settleSoon()
         Trim.start()
         MainActor.assumeIsolated {
             Store.networkOnFirstInput()

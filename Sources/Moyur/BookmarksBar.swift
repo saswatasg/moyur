@@ -76,7 +76,7 @@ struct BookmarksBar: View {
         Color.clear.overlay(alignment: .leading) {
             HStack(spacing: BookmarksBar.gap) {
                 ForEach(Array(roots.enumerated()), id: \.element.id) { index, node in
-                    Item(node: node, iconsOnly: browser.prefs.bookmarksIconsOnly) {
+                    Item(node: node) {
                         if node.isFolder {
                             BookmarkMenu.shared.popUp(node)
                         } else if let text = node.url, let url = URL(string: text) {
@@ -163,28 +163,20 @@ struct BookmarksBar: View {
     }
 
     /// One on the bar. A bookmark without a name is its icon alone, in a
-    /// square as tall as the others, its address on hover; with icons only
-    /// (idea 980) every bookmark is, its name on hover.
+    /// square as tall as the others, its address on hover.
     struct Item: View {
         let node: Bookmark
-        var iconsOnly = false
         let act: () -> Void
         @State private var hovering = false
 
-        /// Its icon alone: renamed to nothing, or every bookmark with icons
-        /// only. A folder keeps its name.
-        static func bare(_ node: Bookmark, iconsOnly: Bool) -> Bool {
-            node.unnamed || (iconsOnly && !node.isFolder)
-        }
+        /// Its icon alone: renamed to nothing.
+        static func bare(_ node: Bookmark) -> Bool { node.unnamed }
 
-        /// What hovering it says: with icons only its name (or, without one,
-        /// its address); otherwise its address, as before.
-        static func tip(_ node: Bookmark, iconsOnly: Bool) -> String {
-            iconsOnly && !node.isFolder ? node.label : (node.url ?? node.title)
-        }
+        /// What hovering it says: its address.
+        static func tip(_ node: Bookmark) -> String { node.url ?? node.title }
 
         var body: some View {
-            let bare = Item.bare(node, iconsOnly: iconsOnly)
+            let bare = Item.bare(node)
             HStack(spacing: 6) {
                 if node.isFolder {
                     Image(systemName: "folder")
@@ -214,7 +206,7 @@ struct BookmarksBar: View {
             .contentShape(Rectangle())
             .onTapGesture(perform: act)
             .onHover { hovering = $0 }
-            .help(Item.tip(node, iconsOnly: iconsOnly))
+            .help(Item.tip(node))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(node.label)
             .accessibilityAddTraits(node.isFolder ? .isButton : .isLink)

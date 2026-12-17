@@ -94,8 +94,7 @@ enum SettingsIndex {
         .init(id: "pins", page: .spaces, title: "Pins", icon: "pin"),
         .init(id: "opening", page: .spaces, title: "Opening and starting", icon: "command"),
 
-        .init(id: "passwords", page: .passwords, title: "Your passwords", icon: "key"),
-        .init(id: "apple", page: .passwords, title: "Apple Passwords", icon: "lock.rectangle.stack"),
+        .init(id: "passwords", page: .passwords, title: "Passwords", icon: "key"),
         .init(id: "forms", page: .passwords, title: "Filling in forms", icon: "character.cursor.ibeam"),
 
         .init(id: "blocking", page: .privacy, title: "Blocking", icon: "shield"),
@@ -250,12 +249,22 @@ enum SettingsIndex {
               title: "Shorter tab bar", detail: "Only a few points above and below the tabs, for more of the page",
               keys: ["tabs.compact"], words: ["compact", "slim", "thin", "height", "padding", "tab bar", "toolbar"],
               parent: "tabs.layout"),
+        .init(id: "helm.shown", group: "window", icon: "arrow.left.arrow.right",
+              title: "Back, forward and reload", detail: "Untick any you reach with the keys: the tabs get the room",
+              more: "⌘[, ⌘] and ⌘R work whichever are shown. In the column they sit beside the window's buttons; across the top, at the row's end.",
+              keys: ["helm.back.hidden", "helm.forward.hidden", "helm.reload.hidden"],
+              words: ["toolbar", "buttons", "navigation", "hide", "back", "forward", "reload", "minimal", "clean"], kind: .wide),
         .init(id: "address.shown", group: "window", icon: "link",
               title: "Always show the address bar", detail: "The page's full address, to type in",
               keys: ["address.shown"], words: ["address bar", "url", "location", "url bar", "omnibox", "full address"]),
         .init(id: "address.width", group: "window", icon: "arrow.left.and.right",
               title: "Address width", detail: "Before the tabs across the top",
               keys: ["address.width"], words: ["address bar", "url", "width", "wide"], parent: "address.shown"),
+        .init(id: "bookmarks.bar", group: "window", icon: "bookmark",
+              title: "Bookmarks bar", detail: "Your bookmarks in a row above the page, or at the top of the sidebar",
+              more: "In the sidebar: a row for each bookmark and folder on the bar, in every space, before your pinned rows. A folder opens as a menu, as on the bar. With the tabs across the top, the bar is above the page.",
+              keys: ["bookmarks.bar", "bookmarks.side"],
+              words: ["favorites bar", "bookmarks toolbar", "show bookmarks bar", "sidebar", "column", "folders"]),
         .init(id: "scrollbars.fade", group: "window", icon: "scroll",
               title: "Fade scroll bars when scrolling stops", detail: "Thin bars over the page that come up only as it scrolls, even with a mouse",
               more: "As macOS draws them with a trackpad, whatever System Settings › Appearance › Show scroll bars says. Off, Moyur follows that setting.",
@@ -271,11 +280,6 @@ enum SettingsIndex {
         .init(id: "sidebar.doorsUp", group: "tablook", icon: "rectangle.topthird.inset.filled",
               title: "Buttons at the top", detail: "Bookmarks, extensions and downloads beside back, forward and reload, when they fit",
               keys: ["sidebar.doorsUp"], words: ["minimal", "toolbar", "footer", "bottom", "icons", "clean"], parent: "tabs.layout"),
-        .init(id: "helm.shown", group: "tablook", icon: "arrow.left.arrow.right",
-              title: "Back, forward and reload", detail: "Untick any you reach with the keys: the tabs get the room",
-              more: "⌘[, ⌘] and ⌘R work whichever are shown. In the column they sit beside the window's buttons; across the top, at the row's end.",
-              keys: ["helm.back.hidden", "helm.forward.hidden", "helm.reload.hidden"],
-              words: ["toolbar", "buttons", "navigation", "hide", "back", "forward", "reload", "minimal", "clean"], kind: .wide),
         .init(id: "foot.shown", group: "tablook", icon: "square.grid.3x1.below.line.grid.1x2",
               title: "Buttons under the column", detail: "Untick extensions, bookmarks or your profile to hide its button",
               more: "Across the top, the same buttons at the row's end. A pinned extension keeps its own button, and Bookmarks and Settings › Tools › Extensions are still in the menus.",
@@ -309,11 +313,6 @@ enum SettingsIndex {
         .init(id: "tabs.give", group: "tablook", icon: "hand.point.up.left",
               title: "Tabs give when pressed", detail: "A tab sinks a little under the pointer",
               keys: ["tabs.give"], words: ["press", "animation", "bounce"]),
-        .init(id: "bookmarks.bar", group: "tablook", icon: "bookmark",
-              title: "Bookmarks bar", detail: "Your bookmarks in a row above the page, or at the top of the sidebar",
-              more: "In the sidebar: a row for each bookmark and folder on the bar, in every space, before your pinned rows. A folder opens as a menu, as on the bar. With the tabs across the top, the bar is above the page.",
-              keys: ["bookmarks.bar", "bookmarks.side"],
-              words: ["favorites bar", "bookmarks toolbar", "show bookmarks bar", "sidebar", "column", "folders"]),
         .init(id: "motion.light", group: "motion", icon: "leaf",
               title: "Save power in Low Power Mode", detail: "Simpler motion while saving power or running hot; idle tabs sleep sooner in Low Power Mode",
               more: "In Low Power Mode, or while the Mac runs hot. Pages are left as they are.",
@@ -437,6 +436,12 @@ enum SettingsIndex {
         .init(id: "links.little.tabs", group: "links", icon: "arrow.right.square",
               title: "Go to a tab that has the page", detail: "A link from another app switches to that tab instead of opening the page again",
               keys: ["links.little.tabs"], words: ["switch to tab", "already open", "duplicate", "existing tab"]),
+        .init(id: "links.ask", group: "links", icon: "questionmark.square.dashed",
+              title: "Ask which space for links from other apps",
+              detail: "Choose the space a link from another app opens in, before it loads",
+              more: "A small panel lists every space: a number key opens the link in that space, and Return in the marked one. With Send links to a space on, Always saves a rule for its site.",
+              keys: ["links.ask", "links.ask.last"],
+              words: ["choose space", "which space", "links from other apps", "panel", "ask"]),
         .init(id: "reader.twins", group: "reading", icon: "doc.text",
               title: "Read the site's own Markdown", detail: "When a page has a Markdown copy, reading mode shows that",
               more: "⇧⌘R shows a page's article alone, in clean type. Most docs sites publish a Markdown copy; nothing in it can run, its text is escaped.",
@@ -531,13 +536,6 @@ enum SettingsIndex {
               keys: [SpaceRoutes.key, SpaceRoutes.rulesKey, SpaceRoutes.otherKey],
               words: ["arc", "air traffic control", "route", "routing", "rules", "domain", "site", "open in space", "default space", "default profile", "everything else", "links from other apps"],
               parent: "spaces"),
-        .init(id: "links.ask", group: "spaces", icon: "questionmark.square.dashed",
-              title: "Ask which space for links from other apps",
-              detail: "Choose the space a link from another app opens in, before it loads",
-              more: "A small panel lists every space: a number key opens the link in that space, and Return in the marked one. With Send links to a space on, Always saves a rule for its site.",
-              keys: ["links.ask", "links.ask.last"],
-              words: ["choose space", "which space", "links from other apps", "panel", "ask"],
-              parent: "spaces"),
         .init(id: "pins.keep", group: "pins", icon: "pin.circle",
               title: "Pins keep their site", detail: "Links elsewhere open over the pin, and ⌘W takes it back home",
               more: "A link from a pin to another site opens in a peek over it, and a pin closed with ⌘W, or left open when Moyur quits, comes back at the page it was pinned at. With Links from pinned tabs open in a new tab on, those links open as tabs instead of peeks.",
@@ -587,8 +585,16 @@ enum SettingsIndex {
               keys: [Preferences.freshKey], words: ["restore", "session", "startup"]),
 
         // Passwords
+        .init(id: "privacy.lock", group: "passwords", icon: "touchid",
+              title: "Lock Moyur with Touch ID", detail: "Asked when Moyur opens and after the Mac locks or sleeps",
+              more: "Every window is covered until Touch ID, or the Mac's password, says it's you. Pages stay open underneath.",
+              keys: [AppLock.key], words: ["lock", "touch id", "touchid", "password", "privacy", "shared mac", "protect"]),
         .init(id: "passwords.open", group: "passwords", icon: "key.viewfinder",
-              title: "Your passwords", detail: "In the macOS keychain, shown with Touch ID", words: ["keychain"]),
+              title: "Your passwords", detail: "In your Mac's keychain, shown with Touch ID", words: ["keychain"]),
+        .init(id: "passwords.thisMacOnly", group: "passwords", icon: "lock.laptopcomputer",
+              title: "Keep passwords on this Mac only", detail: "Locked to this Mac. Off, they come along to a new Mac",
+              more: "On, they're in this Mac's own keychain: never synced, and a copy taken to another Mac or a backup opens none of them. Off, they're in your login keychain, sealed with your Mac's password, and Migration Assistant or a Time Machine restore brings them to a new Mac. Changing it moves every saved password.",
+              keys: [Vault.thisMacOnlyKey], words: ["keychain", "device", "secure enclave", "encrypted", "migrate", "new mac", "move", "backup", "time machine", "portable"]),
         .init(id: "passwords.save", group: "passwords", icon: "square.and.arrow.down",
               title: "Offer to save passwords", detail: "Asked once per site, never again for a site you refuse",
               keys: ["passwords.save"], words: ["save password"]),
@@ -603,7 +609,7 @@ enum SettingsIndex {
         .init(id: "passkeys", group: "passwords", icon: "person.badge.key",
               title: "Offer passkeys", detail: "Touch ID or an iCloud passkey, on sites that offer one",
               keys: ["passkeys"], words: ["webauthn", "touch id"]),
-        .init(id: "passwords.apple", group: "apple", icon: "applelogo",
+        .init(id: "passwords.apple", group: "passwords", icon: "applelogo",
               title: "Passwords from Apple's Passwords app", detail: "Your Passwords app's accounts and verification codes under their box. Unofficial",
               more: "Moyur talks to the helper Apple made for its Chrome extension, as that extension. Never in private tabs.",
               keys: ["passwords.apple"], words: ["icloud keychain", "apple"]),
@@ -633,10 +639,6 @@ enum SettingsIndex {
               title: "Tell sites not to sell or share your data", detail: "Global Privacy Control, with every request. Private tabs always",
               more: "Sends Sec-GPC: 1, which some laws make a site honour.",
               keys: ["privacy.gpc"], words: ["gpc", "do not sell", "do not track", "dnt", "global privacy control"]),
-        .init(id: "privacy.lock", group: "blocking", icon: "touchid",
-              title: "Lock Moyur with Touch ID", detail: "Asked when Moyur opens and after the Mac locks or sleeps",
-              more: "Every window is covered until Touch ID, or the Mac's password, says it's you. Pages stay open underneath.",
-              keys: [AppLock.key], words: ["lock", "touch id", "touchid", "password", "privacy", "shared mac", "protect"]),
         .init(id: "privacy.cookieBanners", group: "blocking", icon: "checkmark.shield",
               title: "Answer cookie banners with “only necessary”", detail: "Where Moyur knows the banner; otherwise it's hidden or left as it is",
               more: "Moyur never accepts for you. Hidden on This Site… says when it answered, and can leave a site's banners to you. Uses DuckDuckGo's autoconsent rules.",
@@ -902,6 +904,7 @@ enum SettingsIndex {
         // With spaces on they are in the space's Colour…, beside its colour.
         case "pins.folders": return prefs.sidebar && prefs.listsPins
         case "passwords.fill.prove": return prefs.fillsPasswords
+        case "passwords.thisMacOnly": return Vault.onDevice
         case "toolbar.left", "tabs.compact": return !prefs.sidebar
         case "profiles.oneWindow": return Profiles.shared.several
         case "spaces.links", "links.ask", "spaces.buttons": return prefs.usesSpaces
@@ -926,6 +929,7 @@ enum SettingsIndex {
         case "toolbar.left", "tabs.compact", "address.width": return "Only with the tabs across the top"
         case "sidebar.roomy", "sidebar.doorsUp", "sidebar.narrowIcons": return "Only with titles in the column"
         case "icloud.erase": return "Only while Sync with iCloud is on"
+        case "passwords.thisMacOnly": return "Only in Moyur as downloaded from its site"
         case "tabs.clickRenames": return "Only with titles in the column or tabs across the top"
         case "profiles.oneWindow": return "Only with more than one profile"
         case "spaces.links", "links.ask", "spaces.buttons": return "Only with Spaces on"

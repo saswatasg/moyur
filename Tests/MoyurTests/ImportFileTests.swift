@@ -475,6 +475,10 @@ final class ImportFileTests: XCTestCase {
         ]
         let historyData = try JSONSerialization.data(withJSONObject: history)
         try historyData.write(to: export.appendingPathComponent("history.json"))
+        // Its passwords, in the clear as Safari writes them: read from the
+        // ZIP in memory, never unpacked.
+        try Data("Title,URL,Username,Password\nZip,https://zip.example/,ada,zip-secret\n".utf8)
+            .write(to: export.appendingPathComponent("Passwords.csv"))
 
         let archive = root.appendingPathComponent("export.zip")
         try runDitto(arguments: ["-c", "-k", "--sequesterRsrc", export.path, archive.path])
@@ -488,6 +492,8 @@ final class ImportFileTests: XCTestCase {
         let found = try ImportFile.read(archive)
         XCTAssertEqual(found.bookmarks.map(\.title), ["From zip"])
         XCTAssertEqual(found.places.count, 1)
+        XCTAssertEqual(found.passwords.count, 1)
+        XCTAssertTrue(found.passwords.first?.contains("zip-secret") == true)
         XCTAssertTrue(found.fromSafari)
         XCTAssertEqual(moyurImportFolders(), tempBefore)
 

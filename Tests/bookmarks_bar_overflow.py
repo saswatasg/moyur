@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The bookmarks bar's » for what it has no room for, and a middle-click on
 its folders, in a hidden probe (ideas 958, 959).
-A ⌘-click on a folder does what its middle-click does, with icons only too.
+A ⌘-click on a folder does what its middle-click does.
 
 Build first (`./build.sh`), then `python3 Tests/bookmarks_bar_overflow.py`.
 It uses the split suite's harness: started hidden in a world of its own, no
@@ -141,13 +141,6 @@ def main():
         t.ok("a ⌘-click on a bookmark isn't caught: it keeps its own way (a tab behind)",
              c.get("caught") is False and c.get("tabsAfter") == c.get("tabsBefore"), c)
 
-        # The same with icons only (idea 980): folders keep their names
-        # and their clicks.
-        icons = sv.cmd({"do": "bar", "iconsOnly": True})
-        fi = icons["frames"][0]
-        t.ok("icons only: the bookmarks narrower, the folder still first", icons["frames"][1][2] < g[2], (icons["frames"][1], g))
-        plain_folder(fi, "icons only: ")
-        cmd_folder(fi, "icons only: ")
     finally:
         t.done(); sv.finish()
     sys.exit(1 if t.failed else 0)

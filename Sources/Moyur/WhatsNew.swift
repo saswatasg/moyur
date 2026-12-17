@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.7.2"),
         Release(version: "1.7.1"),
         Release(version: "1.7.0"),
         Release(version: "1.6.1"),
@@ -289,6 +290,19 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.7.2", date: "17 December 2026",
+            headline: "Your passwords locked to this Mac, or kept to move with you: your choice.",
+            new: [
+                "Settings \u{203A} Privacy and passwords \u{203A} Keep passwords on this Mac only. On, as it comes: saved passwords are in this Mac\u{2019}s own keychain, never synced, and a copy taken to another Mac or a backup opens none of them. Off: they\u{2019}re in your login keychain, which Migration Assistant or a Time Machine restore brings to a new Mac. Changing it moves every saved password.",
+            ],
+            better: [
+                "Passwords you saved before move to the keychain you chose, by themselves. One saved by another app moves the first time you use it.",
+                "Importing Safari\u{2019}s export reads its passwords straight from the file, never writing them out on the way.",
+                "Settings tidied: the Touch ID lock and Apple Passwords sit with your passwords, the bookmarks bar and the back, forward and reload buttons with the rest of the window, and Ask which space with the other links from other apps.",
+            ],
+            fixed: []
+        ),
         Notes(
             version: "1.7.1", date: "16 December 2026",
             headline: "Back and Forward by key on every page, and a crash at launch gone.",

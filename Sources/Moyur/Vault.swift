@@ -7,6 +7,16 @@ import LocalAuthentication
 // internet passwords keyed by site and account. Nothing is written to disk by
 // this app in any other form, and nothing is ever logged.
 //
+// Which keychain is Settings › Privacy and passwords › Keep passwords on this
+// Mac only. On, as it comes: the keychain of this Mac alone (the data
+// protection keychain, "this device only", never synced), its keys the Mac's
+// own, in the Secure Enclave where there is one, so a copy of the keychain
+// taken elsewhere — a backup, another Mac — opens nothing. Off: the login
+// keychain, sealed with the login password, which comes along to a new Mac.
+// Those kept before 1.7.2 were in the login keychain. Whichever is chosen,
+// every one kept in the other moves over (`settle`), and is gone from there
+// once it has.
+//
 // This is the same coffer Safari's are in, but not the same drawer: Apple keeps
 // Safari's behind an entitlement no other browser gets. So these are Office
 // Browser's — in the system's vault, unlocked with the Mac, shown with Touch ID.
@@ -59,6 +69,48 @@ enum Vault {
 
     /// Ours first, then the earlier name's.
     private static var labels: [String] { [label] + formerLabels }
+
+    /// Whether this copy of Moyur may use the keychain of this Mac alone.
+    /// It takes the signed release's app identifier; a build of your own, a
+    /// probe's copy or a unit test has none, and keeps to the login keychain
+    /// as before.
+    /// (Asked of the signature, not the keychain: without the identifier a
+    /// search there finds nothing rather than saying so, and only a save
+    /// fails.)
+    nonisolated(unsafe) static var onDevice: Bool = {
+        guard let task = SecTaskCreateFromSelf(nil) else { return false }
+        return ["com.apple.application-identifier", "keychain-access-groups"].contains {
+            SecTaskCopyValueForEntitlement(task, $0 as CFString, nil) != nil
+        }
+    }()
+
+    /// Settings' Keep passwords on this Mac only (Preferences).
+    static let thisMacOnlyKey = "passwords.thisMacOnly"
+
+    /// Whether passwords are kept in this Mac's own keychain: this copy may,
+    /// and the setting says so (on unless turned off).
+    static var thisMacOnly: Bool {
+        onDevice && (Store.settings.object(forKey: thisMacOnlyKey) as? Bool ?? true)
+    }
+
+    /// The two keychains, as a query names them. Each is said outright
+    /// while this Mac's own may be used: a delete that names neither takes
+    /// the item from both, and moving one over then lost it.
+    private static let device: [String: Any] = [kSecUseDataProtectionKeychain as String: true]
+    private static var login: [String: Any] { onDevice ? [kSecUseDataProtectionKeychain as String: false] : [:] }
+    /// Where passwords are kept now, and the other one.
+    private static var home: [String: Any] { thisMacOnly ? device : login }
+    private static var away: [String: Any] { thisMacOnly ? login : device }
+    private static func isAway(_ drawer: [String: Any]) -> Bool {
+        onDevice && drawer[kSecUseDataProtectionKeychain as String] as? Bool == away[kSecUseDataProtectionKeychain as String] as? Bool
+    }
+    /// Once a move has left nothing in the other keychain, it isn't asked
+    /// again: every list under a sign-in box would ask both.
+    private static var drawers: [[String: Any]] { !onDevice ? [[:]] : leftovers ? [home, away] : [home] }
+
+    /// Whether the other keychain may still hold one of ours: until a move
+    /// has looked, and after it while one waits to be asked about.
+    nonisolated(unsafe) private static var leftovers = true
 
     /// A test world's items also carry its name as their security domain,
     /// which — unlike a label — is part of what makes an item itself to the
@@ -127,7 +179,7 @@ enum Vault {
     /// One kept under both names, ours and the earlier one, reads once: ours.
     private static func rows(where extra: [String: Any]) -> [[String: Any]] {
         var seen = Set<String>()
-        return labels.flatMap { rows(labelled: $0, where: extra) }.filter { row in
+        return drawers.flatMap { drawer in labels.flatMap { rows(labelled: $0, where: extra.merging(drawer) { _, new in new }) } }.filter { row in
             let server = row[kSecAttrServer as String] as? String ?? ""
             return seen.insert(server + "\u{1}" + account(of: row)).inserted
         }
@@ -155,20 +207,27 @@ enum Vault {
     /// One item's secret, by the two things that name it: ours, or else one
     /// kept under the earlier name.
     private static func secret(host: String, user: String) -> String? {
-        for label in labels {
-            var out: CFTypeRef?
-            let status = SecItemCopyMatching([
-                kSecClass as String: kSecClassInternetPassword,
-                kSecAttrLabel as String: label,
-                kSecAttrServer as String: host,
-                kSecAttrAccount as String: user,
-                kSecReturnData as String: true,
-                kSecMatchLimit as String: kSecMatchLimitOne,
-            ] as CFDictionary, &out)
-            if status == errSecSuccess, let data = out as? Data { return String(data: data, encoding: .utf8) }
-            if status != errSecItemNotFound {
-                NSLog("Vault: keychain read failed (%d)", status)
-                return nil
+        for drawer in drawers {
+            for label in labels {
+                var out: CFTypeRef?
+                let status = SecItemCopyMatching([
+                    kSecClass as String: kSecClassInternetPassword,
+                    kSecAttrLabel as String: label,
+                    kSecAttrServer as String: host,
+                    kSecAttrAccount as String: user,
+                    kSecReturnData as String: true,
+                    kSecMatchLimit as String: kSecMatchLimitOne,
+                ].merging(drawer) { _, new in new } as CFDictionary, &out)
+                if status == errSecSuccess, let data = out as? Data {
+                    // Read from the other keychain: it moves to the one
+                    // chosen now, the read just allowed.
+                    if isAway(drawer) { move(host: host, user: user, label: label, data: data) }
+                    return String(data: data, encoding: .utf8)
+                }
+                if status != errSecItemNotFound {
+                    NSLog("Vault: keychain read failed (%d)", status)
+                    return nil
+                }
             }
         }
         return nil
@@ -242,9 +301,12 @@ enum Vault {
         if let used { fields[kSecAttrComment as String] = String(used.timeIntervalSince1970) }
 
         // Ours, or one kept under the earlier name, which this moves over to
-        // ours (`fields` carries our label).
+        // ours (`fields` carries our label). Only one in the keychain chosen
+        // is updated: one in the other is written anew in the chosen one and
+        // let go from the other.
+        let home = Self.home
         for each in labels {
-            let status = SecItemUpdate(identity(each) as CFDictionary, fields as CFDictionary)
+            let status = SecItemUpdate(identity(each).merging(home) { _, new in new } as CFDictionary, fields as CFDictionary)
             if status == errSecSuccess { return true }
             guard status == errSecItemNotFound else {
                 NSLog("Vault: keychain update failed (%d)", status)
@@ -252,12 +314,112 @@ enum Vault {
             }
         }
 
-        var fresh = identity(label).merging(fields) { _, new in new }
-        fresh[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked
+        var fresh = identity(label).merging(fields) { _, new in new }.merging(home) { _, new in new }
+        if thisMacOnly {
+            fresh[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            fresh[kSecAttrSynchronizable as String] = false
+        } else {
+            fresh[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked
+        }
         if let domain { fresh[kSecAttrSecurityDomain as String] = domain }
         let status = SecItemAdd(fresh as CFDictionary, nil)
+        if status == errSecMissingEntitlement && onDevice {
+            // Refused this Mac's own after all: the login keychain, as before.
+            onDevice = false
+            return save(host: host, user: user, password: password, used: used, clear: clear)
+        }
         if status != errSecSuccess { NSLog("Vault: keychain add failed (%d)", status) }
+        if status == errSecSuccess && onDevice {
+            let away = Self.away
+            for each in labels { SecItemDelete(identity(each).merging(away) { _, new in new } as CFDictionary) }
+        }
         return status == errSecSuccess
+    }
+
+    // MARK: - moving between the keychains
+
+    /// One kept in the other keychain, written in the one chosen with what
+    /// it says (when it was used, http or https) and then let go from the
+    /// other. Let go only once the chosen one holds it: one it already holds
+    /// is the newer, and the other's goes.
+    @discardableResult
+    private static func move(host: String, user: String, label old: String, data: Data) -> Bool {
+        let identity: [String: Any] = [
+            kSecClass as String: kSecClassInternetPassword,
+            kSecAttrServer as String: host,
+            kSecAttrAccount as String: user,
+            kSecAttrLabel as String: old,
+        ].merging(away) { _, new in new }
+        var row: [String: Any] = [:]
+        var found: CFTypeRef?
+        if SecItemCopyMatching(identity.merging([kSecReturnAttributes as String: true,
+                                                 kSecMatchLimit as String: kSecMatchLimitOne]) { _, new in new } as CFDictionary,
+                               &found) == errSecSuccess, let attributes = found as? [String: Any] {
+            row = attributes
+        }
+        var fresh: [String: Any] = [
+            kSecClass as String: kSecClassInternetPassword,
+            kSecAttrServer as String: host,
+            kSecAttrAccount as String: user,
+            kSecAttrLabel as String: label,
+            kSecValueData as String: data,
+            kSecAttrAuthenticationType as String: kSecAttrAuthenticationTypeHTMLForm,
+            kSecAttrProtocol as String: row[kSecAttrProtocol as String] as? String ?? (kSecAttrProtocolHTTPS as String),
+            kSecAttrAccessible as String: thisMacOnly ? kSecAttrAccessibleWhenUnlockedThisDeviceOnly : kSecAttrAccessibleWhenUnlocked,
+        ].merging(home) { _, new in new }
+        if thisMacOnly { fresh[kSecAttrSynchronizable as String] = false }
+        if let comment = row[kSecAttrComment as String] as? String { fresh[kSecAttrComment as String] = comment }
+        if let domain { fresh[kSecAttrSecurityDomain as String] = domain }
+        let status = SecItemAdd(fresh as CFDictionary, nil)
+        guard status == errSecSuccess || status == errSecDuplicateItem else {
+            NSLog("Vault: keychain move failed (%d)", status)
+            return false
+        }
+        SecItemDelete(identity as CFDictionary)
+        return true
+    }
+
+    /// At launch, and when the setting changes: every one in the other
+    /// keychain that can be read without asking moves to the one chosen.
+    /// One in the login keychain kept by another app or build would have
+    /// the Mac ask, item by item, and every keychain call waits on that
+    /// question; the login keychain ignores a query's own "don't ask", so
+    /// its questions are off for the move. Those stay until a password is
+    /// shown, filled or saved, when the Mac asks anyway and `secret` moves
+    /// it. One at a time, off the main thread.
+    static func settleSoon() {
+        guard onDevice else { return }
+        leftovers = true
+        settling.async { settle() }
+    }
+
+    private static let settling = DispatchQueue(label: "Vault.settle", qos: .utility)
+
+    private static func settle() {
+        guard onDevice else { return }
+        let away = Self.away
+        SecKeychainSetUserInteractionAllowed(false)
+        defer {
+            SecKeychainSetUserInteractionAllowed(true)
+            leftovers = labels.contains { !rows(labelled: $0, where: away).isEmpty }
+        }
+        for old in labels {
+            for row in rows(labelled: old, where: away) {
+                guard let host = row[kSecAttrServer as String] as? String else { continue }
+                let user = account(of: row)
+                var out: CFTypeRef?
+                let status = SecItemCopyMatching([
+                    kSecClass as String: kSecClassInternetPassword,
+                    kSecAttrLabel as String: old,
+                    kSecAttrServer as String: host,
+                    kSecAttrAccount as String: user,
+                    kSecReturnData as String: true,
+                    kSecMatchLimit as String: kSecMatchLimitOne,
+                    kSecUseAuthenticationUI as String: kSecUseAuthenticationUIFail,
+                ].merging(away) { _, new in new } as CFDictionary, &out)
+                if status == errSecSuccess, let data = out as? Data { move(host: host, user: user, label: old, data: data) }
+            }
+        }
     }
 
     /// It was just used to sign in. Lists put it first from now on.
@@ -269,14 +431,14 @@ enum Vault {
     /// Under either name: one kept under both goes from both.
     @discardableResult
     static func forget(host: String, user: String) -> Bool {
-        labels.map { label in
+        drawers.flatMap { drawer in labels.map { label in
             SecItemDelete([
                 kSecClass as String: kSecClassInternetPassword,
                 kSecAttrServer as String: host,
                 kSecAttrAccount as String: user,
                 kSecAttrLabel as String: label,
-            ] as CFDictionary) == errSecSuccess
-        }.contains(true)
+            ].merging(drawer) { _, new in new } as CFDictionary) == errSecSuccess
+        } }.contains(true)
     }
 
     // MARK: - sites that asked not to be asked

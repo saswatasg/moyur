@@ -2903,12 +2903,10 @@ final class Bench {
             // its top level, which of them its » holds, and that menu, every
             // folder in it opened. "width": the window that wide first (a
             // hidden probe's, on no screen). "pick": the »'s item of that
-            // title chosen, as a click on it would. "iconsOnly": Settings'
-            // Show icons only switched first; the answer has each one's
+            // title chosen, as a click on it would. The answer has each one's
             // tooltip ("tips"). "path": a PNG of the bar as drawn there.
             guard Store.testing else { answer(["error": "bar only works on a --test run — it would size your window"]); return }
             guard let window = browser.window else { answer(["error": "no window"]); return }
-            if let on = request["iconsOnly"] as? Bool { browser.prefs.bookmarksIconsOnly = on }
             if let on = request["newTabOnly"] as? Bool { browser.prefs.bookmarksNewTabOnly = on }
             if let width = request["width"] as? Double {
                 var frame = window.frame
@@ -2941,7 +2939,6 @@ final class Bench {
                         let f = Bench.barFrames[node.id] ?? .zero
                         return [Double(f.minX), Double(f.minY), Double(f.width), Double(f.height)]
                     }
-                    let iconsOnly = browser.prefs.bookmarksIconsOnly
                     var saved = ""
                     if let path = request["path"] as? String, let view = window.contentView {
                         let laid = roots.compactMap { Bench.barFrames[$0.id] }.filter { $0.height > 0 }
@@ -2954,9 +2951,9 @@ final class Bench {
                         }
                     }
                     answer(["width": Double(window.frame.width), "roots": roots.map(\.label), "frames": frames,
-                            "iconsOnly": iconsOnly, "saved": saved,
-                            "tips": roots.map { BookmarksBar.Item.tip($0, iconsOnly: iconsOnly) },
-                            "bare": roots.map { BookmarksBar.Item.bare($0, iconsOnly: iconsOnly) },
+                            "saved": saved,
+                            "tips": roots.map { BookmarksBar.Item.tip($0) },
+                            "bare": roots.map { BookmarksBar.Item.bare($0) },
                             "hidden": hidden.map(\.label), "menu": lines(menu.items, 0),
                             "tabsBefore": before, "tabsAfter": browser.tabs.count,
                             "active": browser.active?.address?.absoluteString ?? "",
@@ -6689,6 +6686,8 @@ final class Bench {
             // Settings › Privacy's two switches (see Privacy.swift).
             if let on = request["gpc"] as? Bool, Store.testing { browser.prefs.sendsPrivacySignal = on }
             if let on = request["clickids"] as? Bool, Store.testing { browser.prefs.removesClickIDs = on }
+            // Settings' Keep passwords on this Mac only, switched as its switch does.
+            if let on = request["thisMacOnly"] as? Bool, Store.testing { browser.prefs.passwordsThisMacOnly = on }
             if let on = request["folded"] as? Bool { browser.folded = on }
             // The window's own full screen as the chrome sees it, without
             // the window going there: a test run never takes the screen.

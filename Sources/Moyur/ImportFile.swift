@@ -13,7 +13,8 @@ import Darwin
 
 enum ImportFile {
     /// A folder of its own for what an import unpacks or copies (a Safari
-    /// export's Passwords.csv in the clear, another browser's databases),
+    /// export's bookmarks and history, another browser's databases; never a
+    /// passwords file, which is read from the ZIP in memory),
     /// named for this process so another copy of Moyur running beside it
     /// never takes it for a leftover.
     nonisolated static func scratchFolder() -> URL {
@@ -170,6 +171,13 @@ enum ImportFile {
         if values?.isSymbolicLink == true {
             return found
         } else if isZIP {
+            // Its passwords file (Safari's holds them in the clear, and its
+            // cards) is read from the ZIP into memory, never written out;
+            // only the rest is unpacked.
+            for text in try zippedCSVs(url, control: control) {
+                found.passwords.append(text)
+                counter.advance()
+            }
             if let folder = try unzip(url, control: control, counter: counter) {
                 defer { try? FileManager.default.removeItem(at: folder) }
                 try collect(in: folder, into: &found, control: control, counter: counter)
@@ -342,9 +350,46 @@ enum ImportFile {
         return data
     }
 
-    /// The ZIP opened into a folder of its own, by the Mac's own ditto.
-    /// Its child is stopped if the import is cancelled, and the temporary
-    /// folder is removed on every unsuccessful path.
+    /// The ZIP's .csv files, at its top or one folder down as `collect`
+    /// looks, each read by the Mac's own unzip straight into memory.
+    private static func zippedCSVs(_ zip: URL, control: Control) throws -> [String] {
+        try control.checkCancellation()
+        guard let listing = run("/usr/bin/unzip", ["-Z1", zip.path], control: control),
+              let names = String(data: listing, encoding: .utf8)
+        else { return [] }
+        let wanted = names.split(separator: "\n").map(String.init).filter { name in
+            let parts = name.split(separator: "/")
+            return name.lowercased().hasSuffix(".csv") && parts.count <= 2
+                && !parts.contains { $0.hasPrefix(".") || $0 == "__MACOSX" }
+        }.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+        return try wanted.compactMap { name in
+            try control.checkCancellation()
+            // unzip reads a member's name as a pattern: its wildcards escaped.
+            let literal = name.replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+                .replacingOccurrences(of: "*", with: "\\*").replacingOccurrences(of: "?", with: "\\?")
+            return run("/usr/bin/unzip", ["-p", zip.path, literal], control: control).flatMap { String(data: $0, encoding: .utf8) }
+        }
+    }
+
+    /// A tool's output, or nil when it failed. Stopped if the import is.
+    private static func run(_ tool: String, _ arguments: [String], control: Control) -> Data? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = arguments
+        let out = Pipe()
+        process.standardOutput = out
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return nil }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return process.terminationStatus == 0 ? data : nil
+    }
+
+    /// The ZIP opened into a folder of its own, by the Mac's own unzip,
+    /// without its .csv files (`zippedCSVs` read those). Its child is
+    /// stopped if the import is cancelled, and the temporary folder is
+    /// removed on every unsuccessful path.
     private static func unzip(_ zip: URL, control: Control, counter: ProgressCounter) throws -> URL? {
         let folder = ImportFile.scratchFolder()
         var keepFolder = false
@@ -354,8 +399,8 @@ enum ImportFile {
 
         try control.checkCancellation()
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        process.arguments = ["-x", "-k", zip.path, folder.path]
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+        process.arguments = ["-qq", "-o", "-C", zip.path, "-x", "*.csv", "-d", folder.path]
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         do {
