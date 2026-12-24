@@ -76,7 +76,7 @@ struct AccountList: View {
                     .font(.system(size: 10.5))
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(Palette.faint)
+            .foregroundStyle(Palette.muted)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(Palette.wash.opacity(0.5))
@@ -107,7 +107,7 @@ struct AccountList: View {
                 if at == asked.othersFrom {
                     Text("Other accounts on \(Vault.registrable(asked.host))")
                         .font(.system(size: 10.5))
-                        .foregroundStyle(Palette.faint)
+                        .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 5)

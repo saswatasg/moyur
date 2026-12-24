@@ -333,6 +333,7 @@ struct DownloadsPanel: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                 Spacer()
+                Pill("Open Folder") { NSWorkspace.shared.open(browser.downloadsFolder) }
                 if !loot.kept.isEmpty {
                     Pill("Clear list") { loot.forgetAll() }
                 }

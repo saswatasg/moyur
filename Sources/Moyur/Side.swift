@@ -2549,7 +2549,15 @@ private struct SideRow: View, Equatable {
                 } else {
                     // The site's icon, or with Letters its letter: beside the
                     // title either way, as Settings says (#919).
-                    if !tab.isBlank {
+                    if tab.isBlank {
+                        // In line with the rows round it: with nothing here
+                        // its title stood where their icons are.
+                        Image(systemName: "plus.magnifyingglass")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(colour)
+                            .frame(width: prefs.roomyTabs ? 17 : 15)
+                            .accessibilityHidden(true)
+                    } else {
                         Mark(icon: prefs.glyph == .icons ? tab.icon : nil, letter: tab.monogram, size: prefs.roomyTabs ? 17 : 15,
                              dim: putAway || dim, contrast: prefs.highContrastText)
                             // A coding agent at work here: a dot on the
@@ -2798,7 +2806,7 @@ struct Quiet: View {
                         .transition(.opacity)
                 }
             }
-            .foregroundStyle(hovering ? Palette.ink.opacity(0.7) : greys.faint)
+            .foregroundStyle(hovering ? Palette.ink : greys.muted)
             .padding(.leading, centred ? 0 : 10)
             .frame(height: height)
             .frame(maxWidth: .infinity, alignment: .leading)

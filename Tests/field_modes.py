@@ -6,7 +6,7 @@ Build first (`./build.sh` or `./build.sh debug`), then
 `python3 Tests/field_modes.py`. It uses the split suite's harness: started
 hidden in a world of its own, keys pressed through the app's own event queue.
 
-Reported as: ⌘T, ⌘K and a blank tab all showed "Enter a web address", though
+Reported as: ⌘T, ⌘K and a blank tab all showed "Search or enter an address", though
 Return opens a new tab after ⌘T, a page already open after ⌘K and this tab
 after ⌘L. ⌘K only ever finds open tabs.
 """
@@ -44,19 +44,19 @@ def main():
         blank = next(x["id"] for x in sv.cmd({"do": "tabs"})["tabs"] if not x.get("url"))
         sv.sp("select", id=blank); time.sleep(0.6)
         s = look()
-        t.ok("a blank tab: Enter a web address", s["placeholder"] == "Enter a web address" and s["name"] == "Address", s)
+        t.ok("a blank tab: Search or enter an address", s["placeholder"] == "Search or enter an address" and s["name"] == "Address", s)
 
         b = sv.page("bravo")
         sv.sp("select", id=b); time.sleep(0.5)
         press("t")
         s = look()
-        t.ok("⌘T: New tab", s["placeholder"] == "New tab: enter a web address" and s["name"] == "Address, new tab", s)
+        t.ok("⌘T: New tab", s["placeholder"] == "New tab: search or enter an address" and s["name"] == "Address, new tab", s)
         bare(53, "\x1b")
 
         press("l")
         bare(51, "\x7f")
         s = look()
-        t.ok("⌘L, emptied: This tab", s["placeholder"] == "This tab: enter a web address" and s["name"] == "Address, this tab", s)
+        t.ok("⌘L, emptied: This tab", s["placeholder"] == "This tab: search or enter an address" and s["name"] == "Address, this tab", s)
         bare(53, "\x1b")
 
         press("k")
@@ -64,7 +64,7 @@ def main():
         t.ok("⌘K: Switch to an open tab", s["placeholder"] == "Switch to an open tab", s)
         press("t")
         s = look()
-        t.ok("⌘K, then ⌘T: New tab again", s["placeholder"] == "New tab: enter a web address", s)
+        t.ok("⌘K, then ⌘T: New tab again", s["placeholder"] == "New tab: search or enter an address", s)
     finally:
         t.done()
         sv.finish()

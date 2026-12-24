@@ -217,7 +217,7 @@ struct ArchivePanel: View {
                     .foregroundStyle(Palette.muted)
                 Text("· kept for 30 days")
                     .font(.system(size: 12))
-                    .foregroundStyle(Palette.faint)
+                    .foregroundStyle(Palette.muted)
                 Spacer()
                 if !archive.tabs.isEmpty {
                     Pill("Clear") { archive.clear() }

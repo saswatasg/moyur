@@ -53,9 +53,9 @@ final class RestingInkTests: XCTestCase {
     }
 
     /// Where the tab titles' grey lands over a ground: Greys.white's muted,
-    /// black at 0.45 in a light window, white at 0.5281 in a dark one.
+    /// black at 0.56 in a light window, white at 0.5281 in a dark one.
     private func titles(over ground: CGFloat, dark: Bool) -> CGFloat {
-        dark ? 0.5281 + (1 - 0.5281) * ground : (1 - 0.45) * ground
+        dark ? 0.5281 + (1 - 0.5281) * ground : (1 - 0.56) * ground
     }
 
     func testDoorsAndLettersStandOffAnyGroundAsTheTitlesDo() throws {
@@ -85,6 +85,20 @@ final class RestingInkTests: XCTestCase {
         }
     }
 
+    /// Every theme's quiet text reads: 4.5 to 1 on the page and on the
+    /// window's ground, WCAG's line for small text (4.3 for Plain's light
+    /// window, whose greys are given, not mixed).
+    func testEveryThemesQuietTextReads() {
+        for theme in MoyurTheme.all {
+            for (look, tones) in [("light", theme.light), ("dark", theme.dark)] {
+                guard let tones else { continue }
+                let least = theme.id == "plain" ? 4.3 : 4.5
+                XCTAssertGreaterThanOrEqual(Hex.contrast(tones.muted, tones.page), least, "\(theme.id), \(look), on the page")
+                XCTAssertGreaterThanOrEqual(Hex.contrast(tones.muted, tones.window), least, "\(theme.id), \(look), on the window")
+            }
+        }
+    }
+
     func testOnThePlainGroundTheyAreTheGreyTheyWere() throws {
         _ = NSApplication.shared
         // Moyur: the first greys are the Plain theme.
@@ -94,7 +108,7 @@ final class RestingInkTests: XCTestCase {
         for dark in [true, false] {
             let rep = try picture(Door(icon: "bookmark") {}, on: Palette.ground, dark: dark)
             let ground = grey(rep, 0, 0)
-            let muted: CGFloat = dark ? 0.58 : 0.55
+            let muted: CGFloat = dark ? 0.58 : 0.44
             XCTAssertEqual(ink(rep, ground: ground), muted, accuracy: 2 / 255, dark ? "dark" : "light")
         }
     }

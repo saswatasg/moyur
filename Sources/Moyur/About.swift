@@ -68,12 +68,12 @@ struct AboutView: View {
             }
             Text(verbatim: AboutView.copyright)
                 .font(.system(size: 10.5))
-                .foregroundStyle(Palette.faint)
+                .foregroundStyle(Palette.muted)
                 .padding(.top, 16)
             // What Moyur's licence allows, in a line, and the licence itself.
             Text(AboutView.terms)
                 .font(.system(size: 10.5))
-                .foregroundStyle(Palette.faint)
+                .foregroundStyle(Palette.muted)
                 .multilineTextAlignment(.center)
                 .padding(.top, 2)
             AboutView.Links(size: 10.5)

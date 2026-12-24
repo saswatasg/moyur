@@ -31,12 +31,26 @@ struct MoyurTheme: Identifiable, Equatable {
             self.ink = i
             self.accent = Hex.color(accent)
             self.highlight = highlight.map(Hex.color) ?? self.accent
-            muted = Hex.mix(i, p, 0.50)
+            muted = Self.quiet(i, page: p, window: w)
             faint = Hex.mix(i, p, 0.80)
             hairline = Hex.mix(i, p, 0.90)
             wash = Hex.mix(i, p, 0.925)
             hover = Hex.mix(i, p, 0.958)
             resting = Hex.mix(i, p, 0.78)
+        }
+
+        /// The quiet text: halfway from ink to page, or nearer the ink where
+        /// halfway is too pale to read. 4.5 to 1 on the page and on the
+        /// window's ground, WCAG's line for small text, as far as the ink
+        /// itself allows.
+        static func quiet(_ ink: NSColor, page: NSColor, window: NSColor) -> NSColor {
+            var share: CGFloat = 0.50
+            var tone = Hex.mix(ink, page, share)
+            while share > 0.24, min(Hex.contrast(tone, page), Hex.contrast(tone, window)) < 4.5 {
+                share -= 0.02
+                tone = Hex.mix(ink, page, share)
+            }
+            return tone
         }
 
         /// Every one given: Plain's, which are the first greys exactly.
@@ -119,9 +133,10 @@ struct MoyurTheme: Identifiable, Equatable {
 extension MoyurTheme {
     static let defaultID = "moyur"
 
-    /// The first greys, exactly as they were: the one theme that changes nothing.
+    /// The first greys: the one theme that changes nothing. Its quiet text in
+    /// light was 0.55, 3.4 to 1 on white, until it was made readable.
     static let plain = MoyurTheme("plain", "Plain", group: "Plain", note: "Greys that follow the Mac",
-        light: Tones(greys: 0.955, page: 1.0, ink: 0.09, muted: 0.55, faint: 0.83, hairline: 0.91,
+        light: Tones(greys: 0.955, page: 1.0, ink: 0.09, muted: 0.44, faint: 0.83, hairline: 0.91,
                      wash: 0.937, hover: 0.965, resting: 0.80),
         dark: Tones(greys: 0.075, page: 0.11, ink: 0.93, muted: 0.58, faint: 0.32, hairline: 0.20,
                     wash: 0.175, hover: 0.15, resting: 0.30))

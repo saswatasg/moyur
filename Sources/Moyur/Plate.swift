@@ -36,7 +36,7 @@ struct Plate<Content: View, Foot: View>: View {
     }
 
     /// In a tab of its own (see InternalPages.swift): the same title and
-    /// content, as wide as the card was, down the middle of the page. No
+    /// content, all of them one width, down the middle of the page. No
     /// card, no shadow, no cross — the tab is what closes.
     private var page: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -57,7 +57,9 @@ struct Plate<Content: View, Foot: View>: View {
             Color.clear.frame(height: 12)
         }
         .padding(.horizontal, 22)
-        .frame(maxWidth: width, maxHeight: .infinity, alignment: .topLeading)
+        // One width for them all: as tabs beside each other, History,
+        // Bookmarks, Downloads and Passwords each began at an edge of its own.
+        .frame(maxWidth: 620, maxHeight: .infinity, alignment: .topLeading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 

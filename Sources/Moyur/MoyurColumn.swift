@@ -82,7 +82,7 @@ struct ColumnRowFace: View {
             if let detail, !detail.isEmpty {
                 Text(detail)
                     .font(.system(size: 11.5))
-                    .foregroundStyle(on ? Palette.accent : greys.faint)
+                    .foregroundStyle(on ? Palette.accent : greys.muted.opacity(0.8))
                     .monospacedDigit()
                     .lineLimit(1)
                     .truncationMode(.tail)

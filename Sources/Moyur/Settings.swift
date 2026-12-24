@@ -484,9 +484,8 @@ struct SettingsPanel: View {
             titled(id, head) { ShortcutsPage(browser: browser, store: .shared, prefs: prefs) }
         case "proxy":
             titled(id, head) {
-                VPNSettings()
-                Rule()
-                ProxySettings()
+                Card { VPNSettings() }
+                Card { ProxySettings() }
             }
         case "moyurtheme":
             // Light, dark or auto first, then every theme.
@@ -1451,7 +1450,7 @@ struct SettingsPanel: View {
                 }
                 Text(AboutView.terms)
                     .font(.system(size: 12))
-                    .foregroundStyle(Palette.faint)
+                    .foregroundStyle(Palette.muted)
             }
         }
     }
@@ -1644,7 +1643,9 @@ struct Pictures<Option: Hashable>: View {
     @Binding var selection: Option
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        // Onto a second line where one is too narrow: five of them in a
+        // row pushed all of Settings off both its edges.
+        FlowRow(spacing: 14) {
             ForEach(options, id: \.0) { option, title, picture in
                 let on = option == selection
                 Button { withAnimation(Motion.settle) { selection = option } } label: {

@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.8.1"),
         Release(version: "1.8.0"),
         Release(version: "1.7.2"),
         Release(version: "1.7.1"),
@@ -291,6 +292,25 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.8.1", date: "25 December 2026",
+            headline: "Easier to read, and tidier from new tabs to Settings.",
+            new: [
+                "Every theme has a \u{2022}\u{2022}\u{2022} beside its name, to make a copy to edit or share one of yours. It took a right-click before.",
+                "Downloads has an Open Folder button.",
+            ],
+            better: [
+                "Quiet text, like New tab and the notes beside your tools, stands out more in most themes.",
+                "On a new tab, your sites sit in the middle, your to-dos and notes stand clear of the theme\u{2019}s picture, and the box says you can search from it.",
+                "History, Bookmarks, Downloads and Passwords share one width, and bringing bookmarks or passwords in is one line: another browser, or a file.",
+                "VPN and proxy settings are laid out like the rest, and the proxy\u{2019}s Apply shows only when there\u{2019}s something to apply.",
+            ],
+            fixed: [
+                "In a small window, Settings \u{203A} How it looks ran past both sides and cut off its close button.",
+                "The proxy\u{2019}s note was cut short after three lines.",
+                "The welcome tour pointed to the wrong page for Sync with iCloud.",
+            ]
+        ),
         Notes(
             version: "1.8.0", date: "24 December 2026",
             headline: "Moyur\u{2019}s own AI, in the side panel: ask it anything, or tell it to do something and watch it work.",
@@ -798,7 +818,7 @@ struct ReleaseNotesPanel: View {
                 if !note.date.isEmpty {
                     Text(note.date)
                         .font(.system(size: 12))
-                        .foregroundStyle(Palette.faint)
+                        .foregroundStyle(Palette.muted)
                 }
             }
             Text(note.headline)

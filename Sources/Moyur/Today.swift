@@ -440,24 +440,28 @@ struct TodayBoard: View {
 
     @ViewBuilder
     private func grid(_ sites: [Today.Site]) -> some View {
-        if sites.count < Today.columns {
-            // Fewer than a row: a column's width each, centred under the
-            // field. In the grid they sat at its left, out past the field's
-            // edge, with the rest of the row empty (6 Dec 2026).
-            GeometryReader { box in
-                let each = (box.size.width - Today.gap * CGFloat(Today.columns - 1)) / CGFloat(Today.columns)
-                HStack(spacing: Today.gap) {
-                    ForEach(sites) { site in chip(site).frame(width: max(0, each)) }
+        // Every row as wide a chip each, centred under the field: a row
+        // that isn't full sat at the left, out past the field's edge, with
+        // the rest of it empty.
+        let rows = stride(from: 0, to: sites.count, by: Today.columns).map { Array(sites[$0..<min($0 + Today.columns, sites.count)]) }
+        let height = CGFloat(rows.count) * Today.chipHeight + CGFloat(max(0, rows.count - 1)) * Today.gap
+        GeometryReader { box in
+            // A few sites in a narrow window share all of it, up to the
+            // width four have in a wide one: at a quarter each, their names
+            // were cut short with room to spare.
+            let across = CGFloat(min(Today.columns, max(1, sites.count)))
+            let widest = (Metrics.fieldWidth + 120 - Today.gap * CGFloat(Today.columns - 1)) / CGFloat(Today.columns)
+            let each = min(widest, (box.size.width - Today.gap * (across - 1)) / across)
+            VStack(spacing: Today.gap) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: Today.gap) {
+                        ForEach(row) { site in chip(site).frame(width: max(0, each)) }
+                    }
                 }
-                .frame(width: box.size.width)
             }
-            .frame(height: Today.chipHeight)
-        } else {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Today.gap), count: Today.columns),
-                      spacing: Today.gap) {
-                ForEach(sites) { site in chip(site) }
-            }
+            .frame(width: box.size.width)
         }
+        .frame(height: height)
     }
 
     private func chip(_ site: Today.Site) -> some View {
@@ -494,6 +498,9 @@ struct TodayBoard: View {
             .frame(maxWidth: .infinity, minHeight: Today.chipHeight, maxHeight: Today.chipHeight)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(lit ? Palette.ink.opacity(0.07) : Palette.ink.opacity(0.035)))
+            // Solid under the tint: in a small window the row lies on the
+            // theme's picture, which came through the names.
+            .background(Palette.ground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -575,6 +582,8 @@ struct TodayBoard: View {
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.ink.opacity(0.03)))
+        // Solid under the tint, as the sites are: the picture came through.
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline))
     }
 
@@ -643,17 +652,24 @@ struct TodayBoard: View {
         HStack(spacing: 6) {
             if blocked > 0 {
                 Image(systemName: "shield").font(.system(size: 10))
-                Text("\(blocked.formatted()) ads and trackers blocked this week")
+                Text(blocked == 1 ? "1 ad or tracker blocked this week" : "\(blocked.formatted()) ads and trackers blocked this week")
                     .font(.system(size: 11).monospacedDigit())
             }
-            Spacer(minLength: 8)
+            // Together under the field, not at the far ends of the row,
+            // where Edit sites lay on the theme's picture and was lost.
             if sites, !shy {
+                if blocked > 0 { Text(verbatim: "·").font(.system(size: 11)) }
                 Button(editing ? "Done" : "Edit sites") { editing.toggle() }
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: editing ? .semibold : .regular))
                     .foregroundStyle(editing ? Palette.ink : Palette.muted)
             }
         }
+        // Ground of its own: the theme's picture runs under it.
+        .padding(.horizontal, 10)
+        .frame(height: Today.footHeight)
+        .background(Palette.ground.opacity(0.88), in: Capsule())
+        .frame(maxWidth: .infinity)
         .foregroundStyle(Palette.muted)
         .frame(height: Today.footHeight)
     }

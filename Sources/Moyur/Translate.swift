@@ -1079,7 +1079,7 @@ struct TranslateMenu: View {
                 Divider().overlay(Palette.hairline)
                 Text("Translated on this Mac. Nothing is sent anywhere.")
                     .font(.system(size: 10.5))
-                    .foregroundStyle(Palette.faint)
+                    .foregroundStyle(Palette.muted)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
             }

@@ -233,7 +233,7 @@ struct WelcomePanel: View {
                     if asked, !isDefault {
                         Text("macOS asks in its own dialog")
                             .font(.system(size: 13))
-                            .foregroundStyle(Palette.faint)
+                            .foregroundStyle(Palette.muted)
                     }
                 }
             }
@@ -289,9 +289,9 @@ struct WelcomePanel: View {
     private var devices: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 14) {
-                Choice("Sync with iCloud", "Open tabs, pins, spaces, bookmarks and a few settings, on your other Macs. End-to-end encrypted, in your own iCloud.", on: $syncs, plain: true)
+                Choice("Sync with iCloud", "Open tabs, pins, spaces, bookmarks and a few settings, on your other Macs. End-to-end encrypted, in your own iCloud.", on: $syncs)
                 Rule(inset: 0)
-                Choice("Handoff", "The page in front shows up on your iPhone and iPad.", on: $handsOff, plain: true)
+                Choice("Handoff", "The page in front shows up on your iPhone and iPad.", on: $handsOff)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -315,7 +315,7 @@ struct WelcomePanel: View {
                 if unreadable.isEmpty {
                     Text("No other browser found on this Mac, so nothing to bring")
                         .font(.system(size: 13))
-                        .foregroundStyle(Palette.faint)
+                        .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -337,7 +337,7 @@ struct WelcomePanel: View {
                     // are in the full sheet (File › Bring Things Over…).
                     Text("\((source ?? sources[0]).name) can bring: \((source ?? sources[0]).canBringLine.lowercased())")
                         .font(.system(size: 12))
-                        .foregroundStyle(Palette.faint)
+                        .foregroundStyle(Palette.muted)
                     if importsPasswords {
                         Choice("Passwords", "macOS will ask once for that browser's keychain key", on: $wantsPasswords,
                                chooser: chooser(.passwords, source ?? sources[0], on: wantsPasswords))
@@ -375,7 +375,7 @@ struct WelcomePanel: View {
             if !unreadable.isEmpty {
                 Text(unreadable.map(\.message).joined(separator: "\n"))
                     .font(.system(size: 13))
-                    .foregroundStyle(Palette.faint)
+                    .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -388,7 +388,7 @@ struct WelcomePanel: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(syncs
                      ? "Had Moyur on another Mac? Sync with iCloud is on, so its pins, bookmarks, history, themes and settings come here once you start browsing. Or restore a backup you made there."
-                     : "Had Moyur on another Mac? Turn on Sync with iCloud on the first page and its pins, bookmarks, history, themes and settings come here. Or restore a backup you made there.")
+                     : "Had Moyur on another Mac? Turn on Sync with iCloud on the next page and its pins, bookmarks, history, themes and settings come here. Or restore a backup you made there.")
                     .font(.system(size: 13))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -710,15 +710,13 @@ struct WelcomePanel: View {
         let detail: String
         @Binding var on: Bool
         /// The line under in the darker grey, for one that must be read.
-        var plain = false
         /// Choose, for a kind that opens into a list.
         var chooser: AnyView? = nil
 
-        init(_ title: String, _ detail: String, on: Binding<Bool>, plain: Bool = false, chooser: AnyView? = nil) {
+        init(_ title: String, _ detail: String, on: Binding<Bool>, chooser: AnyView? = nil) {
             self.title = title
             self.detail = detail
             _on = on
-            self.plain = plain
             self.chooser = chooser
         }
 
@@ -726,7 +724,7 @@ struct WelcomePanel: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 13.5)).foregroundStyle(Palette.ink)
-                    Text(detail).font(.system(size: 11.5)).foregroundStyle(plain ? Palette.muted : Palette.faint)
+                    Text(detail).font(.system(size: 11.5)).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()

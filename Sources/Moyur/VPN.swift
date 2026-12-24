@@ -619,7 +619,7 @@ struct VPNSettings: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
             if let profile = vpn.profile {
                 Line(L.t("vpn.settings.has", profile.name), status) {
                     Switch(on: Binding(get: { vpn.on }, set: { $0 ? vpn.turnOn() : vpn.turnOff() }))
@@ -643,8 +643,7 @@ struct VPNSettings: View {
                     Pill(L.t("shield.settings.remove")) { vpn.setBypass(site, false) }
                 }
             }
-            small(L.t("vpn.settings.only"))
-            small(L.t("vpn.calls"))
+            small(L.t("vpn.settings.only") + " " + L.t("vpn.calls"))
         }
     }
 
@@ -653,5 +652,7 @@ struct VPNSettings: View {
             .font(.system(size: 11.5))
             .foregroundStyle(Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 14)
+            .padding(.bottom, 11)
     }
 }

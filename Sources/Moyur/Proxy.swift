@@ -370,12 +370,12 @@ struct ProxySettings: View {
         """
     }
 
+    /// Something to apply, or to say: off and left off, there is no button.
+    private var pending: Bool { draft != proxy.value || draft.mode != .system || message != nil }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if VPN.shared.on {
-                small("While the VPN is on, everything goes through it instead of this proxy.")
-            }
-            Line("Send everything through a proxy", draft.mode == .system ? "Off: Moyur follows the Mac's own network settings." : note) {
+        VStack(alignment: .leading, spacing: 0) {
+            Line("Send everything through a proxy", draft.mode == .system ? "Off: Moyur follows the Mac's own network settings." : nil) {
                 Picker("Proxy", selection: $draft.mode) {
                     ForEach(ProxySettingsValue.Mode.allCases) { Text($0.title).tag($0) }
                 }
@@ -383,31 +383,43 @@ struct ProxySettings: View {
                 .pickerStyle(.menu)
                 .frame(width: 180)
             }
-            if draft.mode != .system {
-                Rule()
-                TextField("Host, such as 127.0.0.1", text: $draft.host)
-                TextField("Port, such as 7890", text: $draft.port)
-                TextField("User name, if the proxy asks for one", text: $draft.username)
-                SecureField("Password, if the proxy asks for one", text: $password)
-                small(draft.mode == .http
-                    ? "HTTP proxies are reached with CONNECT, so the proxy has to allow tunnelling."
-                    : "SOCKS5, as an SSH tunnel or a local client offers.")
-                if !draft.username.isEmpty {
-                    small("The user name and password are sent to the proxy as they are, which anyone between this Mac and the proxy can read. For a proxy that isn't on this Mac or your own network, prefer one that needs no password. The password itself is kept in the keychain, and removed when the proxy is turned off.")
-                }
-            }
-            if let validation = draft.validation { small(validation) }
-            HStack(spacing: 10) {
-                Pill("Apply", filled: true) {
-                    do {
-                        try proxy.save(draft, password: password)
-                        message = draft.mode == .system ? "Proxy turned off." : "Proxy applied. Reload a page to fetch it through the proxy."
-                    } catch {
-                        message = error.localizedDescription
+            if pending || VPN.shared.on {
+                VStack(alignment: .leading, spacing: 12) {
+                    if VPN.shared.on {
+                        small("While the VPN is on, everything goes through it instead of this proxy.")
+                    }
+                    if draft.mode != .system {
+                        // In full here: under the title it was cut at three lines.
+                        small(note)
+                        TextField("Host, such as 127.0.0.1", text: $draft.host)
+                        TextField("Port, such as 7890", text: $draft.port)
+                        TextField("User name, if the proxy asks for one", text: $draft.username)
+                        SecureField("Password, if the proxy asks for one", text: $password)
+                        small(draft.mode == .http
+                            ? "HTTP proxies are reached with CONNECT, so the proxy has to allow tunnelling."
+                            : "SOCKS5, as an SSH tunnel or a local client offers.")
+                        if !draft.username.isEmpty {
+                            small("The user name and password are sent to the proxy as they are, which anyone between this Mac and the proxy can read. For a proxy that isn't on this Mac or your own network, prefer one that needs no password. The password itself is kept in the keychain, and removed when the proxy is turned off.")
+                        }
+                    }
+                    if let validation = draft.validation { small(validation) }
+                    if pending {
+                        HStack(spacing: 10) {
+                            Pill("Apply", filled: true) {
+                                do {
+                                    try proxy.save(draft, password: password)
+                                    message = draft.mode == .system ? "Proxy turned off." : "Proxy applied. Reload a page to fetch it through the proxy."
+                                } catch {
+                                    message = error.localizedDescription
+                                }
+                            }
+                            .disabled(draft.validation != nil)
+                            if let message { small(message) }
+                        }
                     }
                 }
-                .disabled(draft.validation != nil)
-                if let message { small(message) }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 13)
             }
         }
         .textFieldStyle(.roundedBorder)

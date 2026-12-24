@@ -108,11 +108,29 @@ struct ThemeGallery: View {
                         ForEach(store.themes.filter { $0.group == group }) { theme in
                             ThemeCard(theme: theme, chosen: store.chosenID == theme.id) { store.select(theme.id) }
                                 .contextMenu { menu(for: theme, store) }
+                                .overlay(alignment: .topTrailing) {
+                                    Menu { menu(for: theme, store) } label: {
+                                        Image(systemName: "ellipsis")
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(Palette.muted)
+                                            .frame(width: 22, height: 18)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .menuStyle(.button)
+                                    .buttonStyle(.plain)
+                                    .menuIndicator(.hidden)
+                                    .fixedSize()
+                                    // Beside the name, under the picture.
+                                    .padding(.top, 76)
+                                    .padding(.trailing, 4)
+                                    .help("Copy, edit or share \(theme.name)")
+                                    .accessibilityLabel("More for \(theme.name)")
+                                }
                         }
                     }
                 }
             }
-            Text("Right-click a theme to make a copy to edit, or to share one of yours.")
+            Text("The ••• on a theme makes a copy to edit, or shares one of yours.")
                 .font(.system(size: 11.5))
                 .foregroundStyle(Palette.muted)
         }

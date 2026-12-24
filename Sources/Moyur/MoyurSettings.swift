@@ -323,7 +323,8 @@ struct DialStops: View {
 
     var body: some View {
         let store = DockStore.shared
-        HStack(alignment: .top, spacing: 10) {
+        // Onto a second line in a narrow window, as Pictures does.
+        FlowRow(spacing: 10) {
             ForEach(DockStore.Stop.allCases) { stop in
                 let on = store.stop == stop
                 Button { withAnimation(Motion.settle) { store.turn(to: stop, in: browser) } } label: {

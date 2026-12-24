@@ -229,7 +229,7 @@ private struct TodoPane: View {
                     .foregroundStyle(Palette.accent)
             }
             .font(.system(size: 11))
-            .foregroundStyle(Palette.faint)
+            .foregroundStyle(Palette.muted)
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
         }

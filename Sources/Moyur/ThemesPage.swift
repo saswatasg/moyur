@@ -8,22 +8,29 @@ struct ThemesPage: View {
     private let theme = ThemeStore.shared
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            preview
-            VStack(alignment: .leading, spacing: 10) {
-                Segmented(options: HomeTheme.allCases.map { ($0, $0.title) },
-                          selection: Binding(get: { prefs.homeTheme }, set: choose))
-                    .fixedSize()
-                note
-                if prefs.homeTheme == .custom {
-                    HStack(spacing: 8) {
-                        Pill(prefs.homeThemeImage == nil ? "Choose Picture…" : "Choose Another…") { pick() }
-                        if prefs.homeThemeImage != nil {
-                            Pill("Remove") {
-                                HomeTheme.forget(prefs.homeThemeImage)
-                                prefs.homeThemeImage = nil
-                                prefs.homeTheme = .art
-                            }
+        // Beside each other, or in a narrow window one over the other: too
+        // wide for it, this row pushed all of Settings off both its edges.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 16) { preview; choices }
+            VStack(alignment: .leading, spacing: 12) { preview; choices }
+        }
+    }
+
+    private var choices: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Segmented(options: HomeTheme.allCases.map { ($0, $0.title) },
+                      selection: Binding(get: { prefs.homeTheme }, set: choose))
+                .fixedSize()
+            // Its ideal width is one long line, which would never fit beside.
+            note.frame(idealWidth: 200, maxWidth: .infinity, alignment: .leading)
+            if prefs.homeTheme == .custom {
+                HStack(spacing: 8) {
+                    Pill(prefs.homeThemeImage == nil ? "Choose Picture…" : "Choose Another…") { pick() }
+                    if prefs.homeThemeImage != nil {
+                        Pill("Remove") {
+                            HomeTheme.forget(prefs.homeThemeImage)
+                            prefs.homeThemeImage = nil
+                            prefs.homeTheme = .art
                         }
                     }
                 }
