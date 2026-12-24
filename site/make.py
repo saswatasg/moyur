@@ -60,6 +60,8 @@ def platforms():
 # What people ask before they download, answered here and in the page's data
 # for search engines.
 FAQ = [
+    ("What is the Moyur browser?",
+     "Moyur is a web browser for the Mac, built on the WebKit already in macOS. It keeps your tabs in a column you can read, stops ads and cookie banners, and lets your coding agents browse beside you. Moyur, ময়ূর, is the peacock in Bengali."),
     ("Is Moyur free?",
      "Yes, for personal use: Moyur is free to download and use, with no account, and all of its source is on GitHub. It is under the PolyForm Noncommercial licence, so using it to make money needs a commercial licence."),
     ("Which Macs does it run on?",
@@ -186,6 +188,10 @@ def e(text):
     return html.escape(text, quote=True)
 
 
+# Shows Bing Webmaster Tools the site is ours. Bing asks for it to stay.
+BING_CHECK = '\n<meta name="msvalidate.01" content="D4ABE9AE8672394BE6CE539FC3157F4B">'
+
+
 def page(path, title, description, body, home=False, data=""):
     canonical = ADDRESS + ("/" if path == "/" else path)
     nav = "".join(f'<a href="{href}"{" class=opt" if opt else ""}{" aria-current=page" if href == path else ""}>{name}</a>'
@@ -214,7 +220,7 @@ def page(path, title, description, body, home=False, data=""):
 <meta name="twitter:description" content="{e(description)}">
 <meta name="twitter:image" content="{ADDRESS}/assets/img/og.png">
 <meta name="theme-color" content="#050d0b">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark">{BING_CHECK if home else ''}
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/train.js" defer></script>
 <script src="/assets/site.js" defer></script>{data}
@@ -391,7 +397,7 @@ def faq():
 def search_data(current, builds):
     """What the home page says about itself to search engines."""
     app = {
-        "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Moyur",
+        "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Moyur", "alternateName": "Moyur Browser",
         "description": "A calm browser for the Mac, free for personal use: a quiet tab column, ads and cookie banners handled, your own VPN, and coding agents that ask before they press.",
         "applicationCategory": "BrowserApplication", "operatingSystem": "macOS 14 or later",
         "softwareVersion": current["version"], "url": ADDRESS + "/", "downloadUrl": ADDRESS + "/Moyur.dmg",
@@ -400,12 +406,15 @@ def search_data(current, builds):
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         "releaseNotes": ADDRESS + "/releases",
     }
+    # The name to show for the site, and the one people search for.
+    site = {"@context": "https://schema.org", "@type": "WebSite", "name": "Moyur",
+            "alternateName": ["Moyur Browser", "moyur.saswatasg.com"], "url": ADDRESS + "/"}
     asked = {"@context": "https://schema.org", "@type": "FAQPage",
              "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in FAQ]}
     # "</" never appears inside the data, so nothing in it can end the element.
     def block(d):
         return '\n<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False).replace("</", "<\\/") + "</script>"
-    return block(app) + block(asked)
+    return block(site) + block(app) + block(asked)
 
 
 def counted():
@@ -551,8 +560,8 @@ def main():
         shutil.copy(BRAND / name, OUT / "assets" / name)
 
     pages = [
-        ("index.html", "/", "Moyur: a calm browser for the Mac",
-         "Moyur is a calm browser for the Mac, free for personal use. A quiet tab column, ads blocked, cookie banners answered “only necessary”, your own VPN, and coding agents that ask before they press.",
+        ("index.html", "/", "Moyur Browser: a calm browser for the Mac",
+         "The Moyur browser is a calm browser for the Mac, free for personal use. A quiet tab column, ads blocked, cookie banners answered “only necessary”, your own VPN, and coding agents that ask before they press.",
          fill((SRC / "index.html").read_text(), values), True),
         ("releases.html", "/releases", "Releases",
          "Every Moyur release: what each one brought and how it was built.", releases(found), False),
