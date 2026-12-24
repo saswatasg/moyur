@@ -574,7 +574,7 @@ final class Bench {
             // A view drawn off every screen into a PNG at "path", to look
             // at: "today", a new tab's greeting and board around a stand-in
             // for the field; "settings" with "room", one of Settings' six
-            // pages. "dark" for the dark look. Test runs only.
+            // pages; "panel", what the side panel shows. "dark" for the dark look. Test runs only.
             guard Store.testing else { answer(["error": "drawn only works on a --test run"]); return }
             guard let path = request["path"] as? String else { answer(["error": "drawn needs a path"]); return }
             let width = request["width"] as? Double ?? 1000
@@ -598,8 +598,11 @@ final class Bench {
                 // "tab": as in a tab of its own, the whole height given.
                 root = AnyView(SettingsPanel(browser: browser, prefs: browser.prefs)
                     .environment(\.asTab, request["tab"] as? Bool == true))
+            case "panel":
+                // The side panel as it stands, at the size given.
+                root = AnyView(SidePanelView(browser: browser))
             default:
-                answer(["error": "drawn: today or settings"]); return
+                answer(["error": "drawn: today, settings or panel"]); return
             }
             let host = NSHostingView(rootView: root.frame(width: width, height: height).background(Palette.ground))
             host.appearance = NSAppearance(named: request["dark"] as? Bool == true ? .darkAqua : .aqua)
@@ -926,6 +929,7 @@ final class Bench {
                 switch which {
                 case "tabs": agents.toggleTabs(event: made)
                 case "always": agents.toggleAlways(event: made)
+                case "ask-yes", "ask-no": if let session = agents.session { agents.answerAsk(session, yes: which == "ask-yes", event: made) }
                 default: agents.answer(allow: which == "allow", event: made)
                 }
             case "stop": agents.stopSession()
@@ -4012,47 +4016,104 @@ final class Bench {
                 browser.prefs.aiProvider = provider
                 if let model = request["model"] as? String { browser.prefs.setAIModel(model, for: provider) }
                 answer(["provider": provider.rawValue, "model": browser.prefs.aiModel(for: provider)])
-            case "summarize", "question":
-                // The menu's Summarize Page or Ask About This Page… on a tab,
-                // then — for a question — the question typed and sent.
-                guard let tab = find(request, in: browser) else { answer(missing(request)); return }
-                browser.select(tab)
-                if request["action"] as? String == "summarize" { browser.summarizePage() } else { browser.askAboutPage() }
-                if let text = request["text"] as? String {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                        browser.assisting?.draft = text
-                        browser.assisting?.submit()
+            case "address":
+                // A service at an address of one's own, as setup keeps it:
+                // what was typed checked, and with "keep" kept.
+                guard let typed = request["url"] as? String else { answer(["error": "ai address URL"]); return }
+                let checked = AICustom.checked(typed)
+                if request["keep"] as? Bool == true, let checked { browser.prefs.setCustomAI(checked) }
+                answer(["checked": checked?.absoluteString ?? "", "kept": AICustom.address?.absoluteString ?? "",
+                        "origin": AIProvider.custom.origin, "key": AIKeys.hint(for: .custom) ?? ""])
+            case "chat":
+                // Moyur's chat in the side panel: opened, and "to" done to
+                // it as its buttons do. Then how it stands.
+                if let id = request["id"] as? String, !id.isEmpty {
+                    guard let tab = find(request, in: browser) else { answer(missing(request)); return }
+                    browser.select(tab)
+                }
+                let chat = browser.chat
+                switch request["to"] as? String ?? "state" {
+                case "open": browser.showChat()
+                case "toggle": browser.toggleSitePanel()
+                case "summarize": browser.summarizePage()
+                case "about": browser.askAboutPage()
+                case "ask":
+                    if let include = request["page"] as? Bool { chat.includesPage = include }
+                    chat.draft = request["text"] as? String ?? ""
+                    chat.submit()
+                case "agree": chat.agree()
+                case "decline": chat.decline()
+                case "stop": chat.stop()
+                case "retry": chat.retry()
+                case "new": chat.newChat()
+                case "off": browser.prefs.ai = false
+                case "setup": chat.settingUp.toggle()
+                case "press":
+                    // A button of the window pressed by its name, as
+                    // VoiceOver presses it: a hidden window's buttons take
+                    // no click. Only in a probe.
+                    guard Store.testing, let root = browser.window?.contentView else { answer(["error": "chat press only works in a probe"]); return }
+                    let name = request["text"] as? String ?? ""
+                    var names: [String] = [], left = 6000
+                    // Asked by selector: SwiftUI's own elements answer, but
+                    // aren't NSAccessibilityProtocol to Swift.
+                    func press(in element: AnyObject) -> Bool {
+                        left -= 1
+                        guard left > 0, let element = element as? NSObject else { return false }
+                        func ask(_ what: String) -> Any? {
+                            element.responds(to: Selector((what))) ? element.perform(Selector((what)))?.takeUnretainedValue() : nil
+                        }
+                        let label = ask("accessibilityLabel") as? String ?? ""
+                        if !label.isEmpty { names.append(label) }
+                        if label == name, element.responds(to: #selector(NSAccessibilityProtocol.accessibilityPerformPress)) {
+                            _ = element.perform(#selector(NSAccessibilityProtocol.accessibilityPerformPress))
+                            return true
+                        }
+                        for child in ask("accessibilityChildren") as? [AnyObject] ?? [] where press(in: child) { return true }
+                        return false
                     }
+                    // The names are only made once a screen reader asks.
+                    NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                    guard press(in: root) else { answer(["error": "nothing named \(name) to press", "names": names]); return }
+                case "type":
+                    // Real key presses in the chat's own field ("\r" is
+                    // Return), as a hand's go to it. Only in a probe.
+                    guard Store.testing, let window = browser.window, let root = window.contentView else { answer(["error": "chat type only works in a probe"]); return }
+                    func field(in view: NSView) -> NSTextField? {
+                        if let field = view as? NSTextField, field.isEditable, field.isEnabled, !field.isHiddenOrHasHiddenAncestor,
+                           field.placeholderAttributedString?.string.hasPrefix("Ask") == true || field.placeholderString?.hasPrefix("Ask") == true { return field }
+                        for sub in view.subviews { if let found = field(in: sub) { return found } }
+                        return nil
+                    }
+                    guard let found = field(in: root) else { answer(["error": "no chat field that can be typed in"]); return }
+                    window.makeFirstResponder(found)
+                    for letter in (request["text"] as? String ?? "").map(String.init) {
+                        guard let event = NSEvent.keyEvent(
+                            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                            windowNumber: window.windowNumber, context: nil, characters: letter, charactersIgnoringModifiers: letter,
+                            isARepeat: false, keyCode: letter == "\r" ? 36 : 0) else { continue }
+                        window.firstResponder?.keyDown(with: event)
+                    }
+                case "does": browser.prefs.aiDoes = request["on"] as? Bool ?? true
+                case "show": chat.showWork()
+                case "home": browser.prefs.panelHome = request["text"] as? String ?? ""
+                default: break
                 }
-                answer(["open": browser.assisting != nil])
-            case "agree":
-                browser.assisting?.agree()
-                answer(["open": browser.assisting != nil])
-            case "state":
-                guard let assistant = browser.assisting else { answer(["open": false]); return }
-                answer([
-                    "open": true, "reading": assistant.reading, "notice": assistant.notice ?? "", "trouble": assistant.trouble ?? "",
-                    "addressed": assistant.addressed,
-                    "place": assistant.place,
-                    "turns": assistant.turns.map { ["question": $0.question ?? "", "answer": $0.answer, "done": $0.done,
-                                                     "failed": $0.failed ?? "", "strays": $0.strays] as [String: Any] },
-                ])
-            case "picture":
-                // The panel as it stands, and Settings › Tools › AI, drawn off screen
-                // to PNGs — no window.
-                guard let path = request["path"] as? String else { answer(["error": "ai picture PATH"]); return }
-                var made: [String] = []
-                func draw<V: View>(_ view: V, _ file: String) {
-                    let renderer = ImageRenderer(content: view.padding(20).background(Palette.wash))
-                    renderer.scale = 2
-                    guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
-                          let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
-                    let url = URL(fileURLWithPath: path).appendingPathComponent(file)
-                    if (try? png.write(to: url)) != nil { made.append(url.path) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    answer([
+                        "shown": browser.sidePanelShown, "here": browser.panelHere ?? "", "ready": "\(chat.readiness)",
+                        "settingUp": chat.settingUp, "reading": chat.reading, "busy": chat.busy, "held": chat.held,
+                        "notice": chat.notice ?? "", "trouble": chat.trouble ?? "", "draft": chat.draft, "includes": chat.includesPage,
+                        "place": chat.place, "starting": chat.starting, "workTab": chat.workTab.map { Bench.short($0) } ?? "",
+                        "asks": AgentControl.shared.pendingForTest ?? [:], "panelSite": browser.prefs.panelSite,
+                        "turns": chat.turns.map { ["question": $0.question, "answer": $0.answer, "done": $0.done, "page": $0.page?.title ?? "",
+                                                   "pageText": $0.page?.text.count ?? 0, "origin": $0.origin, "shy": $0.shy,
+                                                   "addressed": $0.page?.addressed ?? false,
+                                                   "failed": $0.failed ?? "", "strays": $0.strays, "does": $0.does, "doing": $0.doing,
+                                                   "steps": $0.steps.map(\.words), "steered": $0.steered] as [String: Any] },
+                    ])
                 }
-                if let assistant = browser.assisting { draw(AssistantPanel(browser: browser, assistant: assistant, drawn: true), "ai-panel.png") }
-                draw(AISettings(browser: browser, prefs: browser.prefs, drawn: true).frame(width: 440), "ai-settings.png")
-                answer(["made": made])
             case "read":
                 // What of the page would go to the model, and nothing sent.
                 guard let tab = find(request, in: browser) else { answer(missing(request)); return }
@@ -4068,7 +4129,7 @@ final class Bench {
                 }
                 answer(["strays": AIPage.strays(in: text, from: read)])
             default:
-                answer(["error": "ai mock URL | key PROVIDER KEY | ask PROVIDER MODEL TEXT | read ID | check TEXT"])
+                answer(["error": "ai mock URL | key PROVIDER KEY | ask PROVIDER MODEL TEXT | address URL | chat | read ID | check TEXT"])
             }
 
         case "notifications":
@@ -6770,6 +6831,7 @@ final class Bench {
                 .merging(SidePanelPages.shared.siteReport(in: browser)) { a, _ in a }
             case .downloads: content = ["kind": "downloads"]
             case .todo: content = ["kind": "todo"]
+            case .chat: content = ["kind": "chat"]
             case .notes: content = ["kind": "notes", "editing": MoyurDesk.shared.editing(in: browser)?.uuidString ?? ""]
             case nil: break
             }
@@ -8187,6 +8249,7 @@ extension Bench {
         case .downloads: panel = "downloads"
         case .page: panel = "page"
         case .site: panel = "site"
+        case .chat: panel = "chat"
         case nil: panel = "none"
         }
         let todo = TodoStore.shared

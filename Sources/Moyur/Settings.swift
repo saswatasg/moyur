@@ -708,6 +708,7 @@ struct SettingsPanel: View {
         case .passwords, .privacy: keptControl(item.id)
         case .keyboard, .about: otherControl(item.id)
         case .agents: AgentSettingControl(id: item.id, prefs: prefs, browser: browser)
+        case .ai: Switch(on: $prefs.ai)
         default: EmptyView()
         }
     }

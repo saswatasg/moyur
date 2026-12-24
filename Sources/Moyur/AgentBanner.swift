@@ -27,7 +27,7 @@ struct AgentBar: View {
             // Which window it asked in is the session's to say, once it has
             // said hello: watched there, not here.
             if let session = agents.session {
-                AgentSessionBar(session: session, browser: browser)
+                AgentSessionBar(session: session, browser: browser, chatHere: browser.panelHere == "Moyur")
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -38,11 +38,13 @@ struct AgentBar: View {
 private struct AgentSessionBar: View {
     @ObservedObject var session: AgentSession
     let browser: Browser
+    /// The chat is in the side panel: what its own session asks is there.
+    let chatHere: Bool
 
     var body: some View {
         if session.browser === browser, session.consent.state == .asking {
             AgentQuestion(session: session)
-        } else if session.browser === browser, let pending = session.pending {
+        } else if session.browser === browser, let pending = session.pending, !(session.inside && chatHere) {
             AgentAskCard(session: session, ask: pending)
         }
     }
@@ -52,9 +54,11 @@ private struct AgentSessionBar: View {
 /// its words, with Done and Can't; or a press that could buy, send, post,
 /// delete or sign in, with Allow and Don't. Rising from the foot of the
 /// window as the question did; only your click answers it.
-private struct AgentAskCard: View {
+struct AgentAskCard: View {
     @ObservedObject var session: AgentSession
     let ask: AgentAsk
+    /// In the chat, among what it did, rather than over the window's foot.
+    var inChat = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -77,43 +81,43 @@ private struct AgentAskCard: View {
                 // Only when you turned it on in Settings › Agents, and
                 // never for a payment.
                 if ask.siteOffer, case .press(_, let site) = ask.kind {
-                    Button { AgentControl.shared.tickSite(event: NSApp.currentEvent) } label: {
+                    Button { AgentControl.shared.tickSite(session, event: NSApp.currentEvent) } label: {
                         HStack(spacing: 6) {
                             Image(systemName: session.siteTicked ? "checkmark.square.fill" : "square")
                             Text("Allow on \(site) for 10 minutes")
                         }
                         .foregroundStyle(Palette.muted)
                         .contentShape(Rectangle())
-                        .background(ClickSpot { AgentControl.shared.siteBox = $0 })
+                        .background(ClickSpot { session.siteSpot = $0 })
                     }
                 }
                 Spacer(minLength: 8)
-                Button { AgentControl.shared.answerAsk(yes: false, event: NSApp.currentEvent) } label: {
+                Button { AgentControl.shared.answerAsk(session, yes: false, event: NSApp.currentEvent) } label: {
                     Text(no)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 6)
                         .contentShape(Rectangle())
-                        .background(ClickSpot { AgentControl.shared.askNoButton = $0 })
+                        .background(ClickSpot { session.noSpot = $0 })
                 }
-                Button { AgentControl.shared.answerAsk(yes: true, event: NSApp.currentEvent) } label: {
+                Button { AgentControl.shared.answerAsk(session, yes: true, event: NSApp.currentEvent) } label: {
                     Text(yes)
                         .foregroundStyle(Palette.ground)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Palette.ink, in: Capsule())
-                        .background(ClickSpot { AgentControl.shared.askYesButton = $0 })
+                        .background(ClickSpot { session.yesSpot = $0 })
                 }
             }
             .font(.system(size: 12))
             .foregroundStyle(Palette.ink)
             .buttonStyle(.plain)
         }
-        .frame(maxWidth: 420, alignment: .leading)
-        .padding(16)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 20, y: 6)
-        .padding(.horizontal, 16)
+        .frame(maxWidth: inChat ? .infinity : 420, alignment: .leading)
+        .padding(inChat ? 12 : 16)
+        .background(inChat ? Palette.wash.opacity(0.6) : Palette.ground, in: RoundedRectangle(cornerRadius: inChat ? 10 : 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: inChat ? 10 : 16, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .shadow(color: .black.opacity(inChat ? 0 : 0.12), radius: 20, y: 6)
+        .padding(.horizontal, inChat ? 0 : 16)
     }
 
     private var icon: String {
@@ -121,20 +125,28 @@ private struct AgentAskCard: View {
         case .press: return "hand.raised"
         case .personal: return "person.crop.circle"
         case .person: return "person.wave.2"
+        case .visit: return "globe"
         }
     }
 
     private var title: String {
+        let who = session.inside ? "Moyur" : "“\(session.client)”"
         switch ask.kind {
-        case .person: return "“\(session.client)” needs you"
-        case .press(let label, _): return "“\(session.client)” wants to press “\(label)”"
-        case .personal: return "“\(session.client)” wants to use your own profile"
+        case .person: return "\(who) needs you"
+        case .press(let label, _): return "\(who) wants to press “\(label)”"
+        case .personal: return session.inside ? "Use your sign-ins for this?" : "\(who) wants to use your own profile"
+        case .visit(let site): return "Go to \(site)?"
         }
     }
 
     private var detail: String {
         switch ask.kind {
         case .person(let text): return text
+        case .visit:
+            return "You didn't name this site, and an address can carry words from what Moyur has read for you. Allow it if it fits what you asked."
+        case .personal where session.inside:
+            return "Moyur's tab would be signed in to the websites you're signed in to, for this chat, with a coloured border. "
+                + "It still asks before anything that could buy, send, post or delete."
         case .personal:
             return "Its tabs would have your sign-ins and cookies, for this session only, with a coloured border while it lasts. "
                 + "Otherwise agents use a profile of their own."

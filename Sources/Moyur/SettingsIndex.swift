@@ -112,7 +112,9 @@ enum SettingsIndex {
         .init(id: "agentwork", page: .agents, title: "While they work", icon: "hand.raised"),
         .init(id: "agentdoor", page: .agents, title: "Other programs", icon: "network"),
 
-        // Drawn by ExtensionsPage itself; here so the find field reaches it.
+        // Drawn by AISettings and ExtensionsPage themselves; here so the find
+        // field reaches them.
+        .init(id: "ai", page: .ai, title: "AI", icon: "text.bubble"),
         .init(id: "extensions", page: .extensions, title: "Installed", icon: "puzzlepiece.extension"),
     ]
 
@@ -809,6 +811,12 @@ enum SettingsIndex {
         .init(id: "note.panel", group: "links", icon: "sidebar.right",
               title: "Websites in the side panel", detail: "Always there: View › Side Panel, or right-click a tab",
               keys: ["panel.sites"], words: ["side panel", "claude", "chatgpt"], kind: .note, findOnly: true),
+        .init(id: "ai.on", group: "ai", icon: "text.bubble",
+              title: "Moyur's AI", detail: "Where answers come from, your keys, and what the side panel opens: Settings › Tools › AI",
+              keys: ["ai", "ai.does", "ai.provider", "ai.models", "ai.custom", "panel.home"],
+              words: ["ai", "chat", "assistant", "summarize", "api key", "side panel", "sidebar", "claude", "chatgpt", "gemini", "groq",
+                      "mistral", "openrouter", "anthropic", "openai", "ollama", "lm studio", "local model", "free", "do things", "tasks", "automate"],
+              findOnly: true),
         .init(id: "note.translate", group: "pages", icon: "translate",
               title: "Translate pages on this Mac", detail: "Always there: right-click a page › Translate Page",
               keys: ["translate.pages"], words: ["translate", "language"], kind: .note, findOnly: true),

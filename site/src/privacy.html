@@ -1,7 +1,7 @@
 <div class="page-head"><div class="narrow">
   <p class="kicker">Privacy</p>
   <h1>What Moyur keeps, and what it sends</h1>
-  <p class="lead">Short version: Moyur has no account and never sends what you browse. Once a week it sends an anonymous usage report, and crash reports as they happen, which you can turn off. Everything it sends and fetches on its own is listed below, every item of it.</p>
+  <p class="lead">Short version: Moyur has no account and never sends what you browse, except to an AI you set up and ask yourself. Once a week it sends an anonymous usage report, and crash reports as they happen, which you can turn off. Everything it sends and fetches on its own is listed below, every item of it.</p>
 </div></div>
 
 <div class="narrow prose" style="padding:24px 0 96px">
@@ -50,6 +50,7 @@
   <li><strong>Back Up</strong> writes one file, where you choose, with everything Moyur keeps except passwords, cookies and sign-ins. Nothing is sent anywhere. Give it a password and the file is encrypted (AES-256-GCM, the key made from your password); forget the password and nobody, us included, can open it.</li>
   <li><strong>Apple Passwords</strong> under the sign-in box talks to Apple’s Passwords helper on your Mac, after you pair it with the code it shows. Nothing of it is written anywhere.</li>
   <li><strong>The VPN</strong> sends Moyur’s traffic through the WireGuard server you chose. Moyur runs no VPN service and never sees that traffic.</li>
+  <li><strong>Moyur’s AI</strong>, from Moyur 1.8, sends what you ask, and the page if you include it, to the service you chose, with your own account or key: Moyur’s developer never sees it. Tell it to do something, and what is on the pages it opens for that goes there too, a step at a time. Moyur names the service and asks before the first time. What the service keeps is up to its own terms. With an AI on your Mac (Ollama or LM Studio), nothing leaves it. In a private tab only an AI on your Mac can answer. Keys are kept in this Mac’s keychain, and conversations aren’t saved: closing the window ends them. The steps it took on websites are kept on your Mac for 7 days, as a coding agent’s are, with passwords, codes and card numbers masked, and you can clear them in Settings › Agents.</li>
   <li><strong>Coding agents</strong> connect on this Mac only. What they did is kept on your Mac for 7 days, with passwords, codes and card numbers masked, and you can clear it in Settings › Agents.</li>
 </ul>
 

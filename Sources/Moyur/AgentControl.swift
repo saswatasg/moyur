@@ -575,6 +575,9 @@ struct AgentAsk: Identifiable {
         case press(label: String, site: String)
         /// Your own profile for its tabs: your sign-ins and cookies.
         case personal
+        /// A site you didn't name, for Moyur's own chat (AIHands), once it
+        /// has read something of yours: an address can carry words away.
+        case visit(site: String)
     }
     let id = UUID()
     let kind: Kind
@@ -667,6 +670,16 @@ final class AgentSession: ObservableObject, Identifiable {
     fileprivate var looks: [String: (from: Int, last: Int, doc: String)] = [:]
     fileprivate var lookLabels: [String: [Int: String]] = [:]
     fileprivate let fd: Int32
+    /// Moyur's own chat (AIHands), asking from inside the app: no socket, no
+    /// program and no question at the start; every other rule the same.
+    fileprivate(set) var inside = false
+    /// Its requests still to be answered, by number.
+    fileprivate var waiting: [Int: ([String: Any]) -> Void] = [:]
+    fileprivate var asks = 0
+    /// Its card's buttons, as drawn: in the window, or in the chat.
+    weak var yesSpot: NSView?
+    weak var noSpot: NSView?
+    weak var siteSpot: NSView?
     /// Which program connected, as macOS says: "python3, started by claude".
     fileprivate(set) var program: String
     /// Came through Moyur's HTTP door (AgentHTTP): its bridge is Moyur's own child.
@@ -830,7 +843,9 @@ final class AgentControl: ObservableObject {
     /// The one the window speaks of: the oldest still waiting on you (its
     /// question, or something it asks), else the one that asked last.
     var session: AgentSession? {
-        sessions.first { $0.consent.state == .connected || $0.consent.state == .asking || $0.pending != nil }
+        // The chat's own card can be in the panel: any other's comes first here.
+        sessions.first { !$0.inside && ($0.consent.state == .connected || $0.consent.state == .asking || $0.pending != nil) }
+            ?? sessions.first { $0.pending != nil }
             ?? sessions.filter { $0.consent.state == .allowed }.max { $0.stirred < $1.stirred }
             ?? sessions.last
     }
@@ -927,7 +942,7 @@ final class AgentControl: ObservableObject {
 
     func stop() {
         AgentHTTP.shared.stop()
-        for session in sessions { end(session, "the setting was turned off") }
+        for session in sessions where !session.inside { end(session, "the setting was turned off") }
         resting = []
         guard running else { return }
         accepting?.cancel()
@@ -954,8 +969,9 @@ final class AgentControl: ObservableObject {
         var quietly = Int32(1)
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &quietly, socklen_t(MemoryLayout<Int32>.size))
         fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
-        if sessions.count >= Self.mostAgents || Date() < quietUntil {
-            let busy = sessions.count >= Self.mostAgents
+        let here = sessions.filter { !$0.inside }.count
+        if here >= Self.mostAgents || Date() < quietUntil {
+            let busy = here >= Self.mostAgents
             let refusal = AgentRefusal(
                 code: busy ? "busy" : "not_now",
                 message: busy ? "\(Self.mostAgents) agents are using Moyur already" : "Moyur was just told no, or stopped",
@@ -1042,6 +1058,10 @@ final class AgentControl: ObservableObject {
 
     private func say(_ answer: [String: Any], to session: AgentSession) {
         guard known(session) else { return }
+        if session.inside {
+            if let n = answer["n"] as? Int { session.waiting.removeValue(forKey: n)?(answer) }
+            return
+        }
         var out = (try? JSONSerialization.data(withJSONObject: answer)) ?? Data(#"{"error":{"code":"internal","message":"unwritable answer"}}"#.utf8)
         out.append(0x0A)
         session.outbox.append(out)
@@ -1055,6 +1075,7 @@ final class AgentControl: ObservableObject {
 
     /// As much as the socket takes now; the rest when it takes more.
     private func flush(_ session: AgentSession) {
+        guard !session.inside else { return }
         while !session.outbox.isEmpty {
             let sent = session.outbox.withUnsafeBytes { Darwin.write(session.fd, $0.baseAddress!, $0.count) }
             if sent > 0 { session.outbox.removeFirst(sent); continue }
@@ -1181,9 +1202,16 @@ final class AgentControl: ObservableObject {
             // question, are not on a clock.
             if verb != "hello" {
                 let patience = min(60, (request["timeout"] as? Double ?? 20) + 15)
-                DispatchQueue.main.asyncAfter(deadline: .now() + patience) {
-                    answer(AgentRefusal(code: "no_answer", message: "No answer within \(Int(patience)) s").said)
+                func late(in wait: Double) {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak session] in
+                        guard !answered else { return }
+                        // Waiting on you, not on the page: your answer has a
+                        // clock of its own (ask).
+                        if session?.pending != nil { return late(in: 5) }
+                        answer(AgentRefusal(code: "no_answer", message: "No answer within \(Int(patience)) s").said)
+                    }
                 }
+                late(in: patience)
             }
             self.run(verb, request, in: session, answer)
         }
@@ -1251,6 +1279,74 @@ final class AgentControl: ObservableObject {
         }
     }
 
+    // MARK: Moyur's own chat
+
+    /// A session for the chat of a window, which you started by asking
+    /// (AIHands): in its own tabs and through every gate, as any agent's.
+    /// `before` gives back the tabs it had for the same conversation.
+    func enter(_ browser: Browser, from before: AgentSession? = nil) -> AgentSession {
+        let session = AgentSession(fd: -1, program: "Moyur's chat")
+        session.inside = true
+        session.greeted = true
+        session.client = "Moyur"
+        session.browser = browser
+        session.closing = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: browser.window, queue: .main
+        ) { [weak self, weak session] _ in
+            MainActor.assumeIsolated { if let self, let session { self.end(session, "the window closed") } }
+        }
+        session.consent.hello()
+        session.consent.answer(allow: true, seesTabs: false)
+        sessions.append(session)
+        began(session)
+        if let before, before.browser === browser {
+            session.take(before)
+            session.own.formIntersection(Set(browser.tabs.map(\.id)))
+            for tab in browser.tabs where session.own.contains(tab.id) { join(tab, session, browser) }
+        }
+        return session
+    }
+
+    /// One request of the chat's, answered as an agent's would be.
+    func perform(_ request: [String: Any], in session: AgentSession) async -> [String: Any] {
+        guard session.inside, known(session) else { return AgentRefusal(code: "stopped", message: "Stopped in Moyur").said }
+        return await withCheckedContinuation { done in
+            session.asks += 1
+            var request = request
+            request["n"] = session.asks
+            session.waiting[session.asks] = { done.resume(returning: $0) }
+            session.inbox.append(request)
+            pump(session)
+        }
+    }
+
+    /// Whether you let the chat go to a site you didn't name.
+    func mayVisit(_ site: String, in session: AgentSession) async -> Bool {
+        guard session.inside, live(session), session.pending == nil else { return false }
+        return await withCheckedContinuation { done in
+            var over = false
+            func finish(_ yes: Bool) { if !over { over = true; done.resume(returning: yes) } }
+            session.asks += 1
+            let n = session.asks
+            // Stopped while it waits: a no.
+            session.waiting[n] = { _ in finish(false) }
+            ask(session, .visit(site: site), timeout: 300) { [weak session] yes, _ in
+                session?.waiting[n] = nil
+                finish(yes)
+            }
+        }
+    }
+
+    /// Done, or stopped: its tabs stay where they are.
+    func leave(_ session: AgentSession) {
+        if session.inside { end(session, "done") }
+    }
+
+    /// The tab a page's handle names, while it is there.
+    func tab(_ handle: String, of session: AgentSession) -> Tab? {
+        session.pages[handle].flatMap { id in session.browser?.tabs.first { $0.id == id } }
+    }
+
     // MARK: ending
 
     /// Disconnect: the card's button pressed twice, File's item, the bench.
@@ -1305,7 +1401,7 @@ final class AgentControl: ObservableObject {
         let was = session.consent.state
         // Stopped, let in without asking or not: never let in again without
         // asking, until you tick "Always allow" for it again in the question.
-        if why.hasPrefix("stopped"), was == .allowed {
+        if why.hasPrefix("stopped"), was == .allowed, !session.inside {
             AgentTrust.shared.suspend(client: session.client, also: session.admittedBy)
             Self.log.notice("stopped: \(session.client, privacy: .public) is asked about again from now on")
         }
@@ -1323,9 +1419,12 @@ final class AgentControl: ObservableObject {
         session.source = nil
         work(on: nil, session)
         sessions.removeAll { $0 === session }
+        let unanswered = session.waiting.values
+        session.waiting = [:]
+        unanswered.forEach { $0(AgentRefusal(code: "stopped", message: "Stopped in Moyur").said) }
         // Its client gone without Stop or a no (restarted, or quiet a long
         // while): kept a while, for it to take back (resume).
-        if was == .allowed, ["the connection closed", "idle", "it said goodbye"].contains(why), !session.own.isEmpty {
+        if was == .allowed, !session.inside, ["the connection closed", "idle", "it said goodbye"].contains(why), !session.own.isEmpty {
             session.endedAt = Date()
             resting.append(session)
         }
@@ -1341,7 +1440,7 @@ final class AgentControl: ObservableObject {
         changed()
         // A question you said no to, walked away from, or an agent you
         // stopped, doesn't come straight back.
-        if was == .refused || was == .asking || (was == .allowed && why.hasPrefix("stopped")) {
+        if !session.inside, was == .refused || was == .asking || (was == .allowed && why.hasPrefix("stopped")) {
             quietUntil = Date().addingTimeInterval(Self.quiet)
         }
         Self.log.notice("ended: \(why, privacy: .public)")
@@ -1365,11 +1464,6 @@ final class AgentControl: ObservableObject {
     /// Stop, as drawn: in the column's foot or the strip.
     weak var stopButton: NSView?
 
-    /// Done and Can't (or Allow and Don't) on what an agent waits on you
-    /// for, as drawn.
-    weak var askYesButton: NSView?
-    weak var askNoButton: NSView?
-
     /// Put something to you in the window and wait for your click on it;
     /// after `timeout` seconds it goes, unanswered.
     fileprivate func ask(_ session: AgentSession, _ kind: AgentAsk.Kind, timeout: Double, why: String = "", siteOffer: Bool = false,
@@ -1378,6 +1472,7 @@ final class AgentControl: ObservableObject {
         case .person: UsageReports.shared.note("agent.ask.person")
         case .press: UsageReports.shared.note("agent.ask.press")
         case .personal: UsageReports.shared.note("agent.ask.personal")
+        case .visit: break
         }
         var asked = AgentAsk(kind: kind, asked: ProcessInfo.processInfo.systemUptime, reply: reply)
         asked.why = why
@@ -1397,9 +1492,9 @@ final class AgentControl: ObservableObject {
 
     /// Done or Can't, Allow or Don't, from the card in the window: only a
     /// fresh mouse click on that button.
-    func answerAsk(yes: Bool, event: NSEvent?) {
-        guard let session, let pending = session.pending,
-              AgentRules.isClick(event, on: yes ? askYesButton : askNoButton, in: session.browser?.window,
+    func answerAsk(_ session: AgentSession, yes: Bool, event: NSEvent?) {
+        guard known(session), let pending = session.pending,
+              AgentRules.isClick(event, on: yes ? session.yesSpot : session.noSpot, in: session.browser?.window,
                                  after: pending.asked + 0.5) else { return }
         session.pending = nil
         changed()
@@ -1409,10 +1504,9 @@ final class AgentControl: ObservableObject {
     }
 
     /// "Allow on this site for 10 minutes" ticked, by a fresh click on it.
-    weak var siteBox: NSView?
-    func tickSite(event: NSEvent?) {
-        guard let session, let pending = session.pending, pending.siteOffer,
-              AgentRules.isClick(event, on: siteBox, in: session.browser?.window, after: pending.asked + 0.5) else { return }
+    func tickSite(_ session: AgentSession, event: NSEvent?) {
+        guard known(session), let pending = session.pending, pending.siteOffer,
+              AgentRules.isClick(event, on: session.siteSpot, in: session.browser?.window, after: pending.asked + 0.5) else { return }
         session.siteTicked.toggle()
     }
 
@@ -1467,6 +1561,7 @@ final class AgentControl: ObservableObject {
         guard Store.testing, let pending = sessions.first(where: { $0.pending != nil })?.pending else { return nil }
         switch pending.kind {
         case .personal: return ["kind": "personal"]
+        case .visit(let site): return ["kind": "visit", "site": site]
         case .person(let text): return ["kind": "person", "message": text]
         case .press(let label, let site): return ["kind": "press", "label": label, "site": site, "why": pending.why, "siteOffer": pending.siteOffer]
         }
@@ -1509,12 +1604,14 @@ final class AgentControl: ObservableObject {
         case "allow": allowButton
         case "tabs": tabsBox
         case "always": alwaysBox
+        case "ask-yes": session?.yesSpot
+        case "ask-no": session?.noSpot
         default: refuseButton
         }
         guard let session, let view, let window = view.window else { return nil }
         let middle = view.convert(NSPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
         let spot = inside ? middle : NSPoint(x: middle.x, y: middle.y + view.bounds.height + 40)
-        let when = stale ? session.askedUptime + 0.2 : ProcessInfo.processInfo.systemUptime
+        let when = stale ? (session.pending?.asked ?? session.askedUptime) + 0.2 : ProcessInfo.processInfo.systemUptime
         return NSEvent.mouseEvent(with: .leftMouseUp, location: spot, modifierFlags: [], timestamp: when,
                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 0)
     }
@@ -1668,6 +1765,9 @@ final class AgentControl: ObservableObject {
 
     private func look(at session: AgentSession, now: Date) {
         if paused {
+            // The chat's own waits as long as you like: it has no client to
+            // leave hanging.
+            if session.inside { if session.busy, !session.working { session.busy = false }; return }
             // None let go for being idle while you hold them; a request held
             // a while is answered, so the agent isn't left hanging.
             session.stirred = now
@@ -1688,7 +1788,8 @@ final class AgentControl: ObservableObject {
         let busy = quiet < (idleForTest ?? Self.idle)
         if session.busy != busy { session.busy = busy }
         if !busy { work(on: nil, session) }
-        if quiet >= (letGoForTest ?? Self.letGo) {
+        // The chat ends its own session, when what you asked is done.
+        if !session.inside, quiet >= (letGoForTest ?? Self.letGo) {
             // Said first, so the client knows to ask again when it next
             // needs Moyur, rather than taking it for Stop.
             say(["error": ["code": "idle", "message": "Let go after a while with nothing asked",

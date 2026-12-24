@@ -94,8 +94,8 @@ def case_reachable(t):
     t.ok("under two hundred rows in the sections", 105 <= len(shown) <= 195, len(shown))
     # Moyur: the themes are a tab of Appearance now, and Tools & Focus and
     # Agents (0.4) are sections of their own, and Sync and backup (1.4.1).
-    t.ok("thirteen sections, Tools & Focus, Sync and Agents among them", len(every["pages"]) == 13
-         and {"tools", "sync", "agents"} <= set(every["pages"]) and "themes" not in every["pages"], every["pages"])
+    t.ok("fourteen sections, Tools & Focus, Sync, AI and Agents among them", len(every["pages"]) == 14
+         and {"tools", "sync", "ai", "agents"} <= set(every["pages"]) and "themes" not in every["pages"], every["pages"])
     t.ok("Moyur's own rows are in the index", {"moyur.language", "moyur.theme", "moyur.dial", "moyur.gestures"}
          <= {i["id"] for i in items}, sorted(i["id"] for i in items if i["id"].startswith("moyur.")))
     t.ok("“theme” finds the theme and its maker", {"moyur.theme", "moyur.themeMaker"}

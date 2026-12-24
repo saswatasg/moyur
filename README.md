@@ -29,9 +29,10 @@ The disk images are also attached to each [release](https://github.com/saswatasg
 - **Tabs that stay tidy.** Tab groups you can fold, save and reopen, tidy by site or make by dropping one tab on another with ⌥; duplicate tabs closed in one go; any site as an app in your Dock.
 - **For building sites.** Device Preview shows a page on up to four phones, tablets and displays at once, in a pane beside the page that stays put in full screen, each shaped like the device, mirrored or on its own, scaled by a drag of the corner like a photo, with the Web Inspector docked under every one. Every developer tool sits in the Develop menu, each on an easy ⌥⌘ key.
 - **Pages to keep.** A whole long page as one picture, the page recorded as a video with its sound, and PDFs highlighted and noted, all on your Mac.
-- **Private by default.** Ads and trackers blocked, cookie banners answered “only necessary”, your own WireGuard VPN, and Touch ID to lock Moyur's windows. No account, and nothing measured.
+- **Private by default.** Ads and trackers blocked, cookie banners answered “only necessary”, your own WireGuard VPN, and Touch ID to lock Moyur's windows. No account.
 - **Yours.** 33 languages, twelve of them Indian, and 20 themes, starting with Mor pankh, plus your own.
 - **Comes with you.** Sync with your own iCloud (tabs, pins, bookmarks, notes, saved tab groups, themes, settings and recent history) and send a tab to your other Mac, or one backup file, with a password if you like, for a new Mac.
+- **AI that you choose.** Ask in the side panel, about the page or anything else, with a model on your Mac, a free account or your own key. Tell it to do something and it works in a tab of its own, asking before it buys, sends, posts, deletes or signs in.
 - **For coding agents.** Claude Code, Codex, Claude and Cursor connect in a click and browse in tabs and sign-ins of their own. A press that could buy, send, post, delete or sign in waits for your Allow. [How to connect one](https://moyur.saswatasg.com/agents).
 
 ## Build it yourself

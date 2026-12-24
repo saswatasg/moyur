@@ -74,6 +74,8 @@ FAQ = [
      "Yes. Passwords, bookmarks, history, open tabs, Arc’s and Zen’s spaces, and extensions can come across, each one yours to leave behind."),
     ("Do Chrome extensions work?",
      "Yes. Open the Chrome Web Store from a new tab and its Add button adds the extension to Moyur; ones you have in Chrome, Arc or Brave can come across when you switch. Extensions need macOS 15.4 or later."),
+    ("Does Moyur have AI?",
+     "Only if you want it. Set it up in the side panel with an AI on your Mac, a free account such as Gemini or Groq, or your own key. Ask about the page you’re on, or tell it to do something: it works in a tab of its own and asks before it buys, sends, posts, deletes or signs in. Until you set it up, nothing is sent."),
     ("What happens when I get a new Mac?",
      "Everything can come back. Turn on Sync with iCloud and a new Mac signed in to the same iCloud gets your spaces, pins, bookmarks, notes, saved tab groups, themes, settings and the last 90 days of history. Or use Back Up in Settings for one file with all of it, locked with a password if you like, and Restore it on the new Mac. Passwords come back through Apple Passwords."),
     ("Is there a version for iPhone, Windows, Android or Linux?",

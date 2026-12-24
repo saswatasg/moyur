@@ -263,6 +263,7 @@ struct MoyurApp: App {
                         Button(browser.sidePanelShown ? "Close Side Panel" : "Show Side Panel") { browser.toggleSitePanel() }
                             .shortcut("view.sitePanel")
                         Divider()
+                        if AI.shipped { Button("Moyur") { browser.showChat() }.shortcut("view.chat") }
                         ForEach(PanelSites.offered, id: \.name) { site in
                             Button(site.name) { browser.showSiteInPanel(site.url) }
                         }
@@ -815,15 +816,6 @@ struct ContentView: View {
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
                 }
-                .overlay(alignment: .topTrailing) {
-                    if let assistant = browser.assisting, assistant.tab == tab.id {
-                        AssistantPanel(browser: browser, assistant: assistant)
-                            .padding(.top, browser.finding ? 64 : 14)
-                            .padding(.trailing, 14)
-                            .transition(.move(edge: .trailing).combined(with: .opacity))
-                    }
-                }
-                .animation(Motion.settle, value: browser.assisting?.id)
                 .overlay(alignment: .topLeading) {
                     if let asked = browser.suggesting, asked.tab == tab.id {
                         AccountList(browser: browser, asked: asked)
@@ -2022,10 +2014,6 @@ struct ContentView: View {
             if browser.closePanel() { return true }
             if browser.suggesting != nil {
                 browser.dropChoice()
-                return true
-            }
-            if browser.assisting != nil {
-                browser.closeAssistant()
                 return true
             }
             if browser.veiling {

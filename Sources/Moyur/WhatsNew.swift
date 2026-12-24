@@ -63,7 +63,7 @@ enum WhatsNew {
         Toggle(title: "Handoff to your iPhone", detail: "The page in front comes up in your iPhone's and iPad's app switcher.",
                since: fromTheStart, get: { $0.handoff }, set: { $0.handoff = $1 }, lead: true),
     ] + (AI.shipped ? [
-        Toggle(title: "AI on pages", detail: "Summarize a page or ask about it. Choose where it runs in Settings › Tools › AI.",
+        Toggle(title: "Moyur's AI", detail: "Ask in the side panel, or about the page you're on. Choose where answers come from there.",
                since: fromTheStart, get: { $0.ai }, set: { $0.ai = $1 }),
     ] : []) + [
         Toggle(title: "Lock Moyur with Touch ID", detail: "When Moyur opens and when your Mac locks, the windows stay covered until Touch ID or your password says it's you.",
@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.8.0"),
         Release(version: "1.7.2"),
         Release(version: "1.7.1"),
         Release(version: "1.7.0"),
@@ -290,6 +291,21 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.8.0", date: "24 December 2026",
+            headline: "Moyur\u{2019}s own AI, in the side panel: ask it anything, or tell it to do something and watch it work.",
+            new: [
+                "View \u{203A} Side Panel \u{203A} Moyur, beside Claude, ChatGPT, Gemini and Perplexity. Ask about the page you\u{2019}re on, or anything else.",
+                "You choose where answers come from: an AI on this Mac (Ollama or LM Studio), a free account (Gemini, Groq or Mistral), or a key of your own (Anthropic, OpenAI, OpenRouter or another service). Keys stay in this Mac\u{2019}s keychain.",
+                "Tell it to do something, like \u{201C}find a red kettle under \u{20B9}1,500\u{201D}, and it does, in a tab of its own that starts signed out, with each step in the list and Stop beside it. It asks before it uses your sign-ins, and before a press that could buy, send, post, delete or sign in. Passwords and card numbers it leaves to you. Settings \u{203A} Tools \u{203A} AI \u{203A} Do things when told turns it off.",
+            ],
+            better: [
+                "Summaries and questions about a page moved from a card over the page into the side panel, where the conversation stays while you browse.",
+            ],
+            fixed: [
+                "A coding agent waiting for your Allow was told nobody had answered after about a minute, though your later yes still went through. It waits for you now.",
+            ]
+        ),
         Notes(
             version: "1.7.2", date: "17 December 2026",
             headline: "Your passwords locked to this Mac, or kept to move with you: your choice.",

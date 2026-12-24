@@ -1122,6 +1122,11 @@ final class Preferences: ObservableObject {
     @Published var panelSite: String {
         didSet { store.set(panelSite, forKey: "panel.site") }
     }
+    /// What Show Side Panel opens: "Moyur", one of PanelSites' names, or
+    /// empty for whatever was there last.
+    @Published var panelHome: String {
+        didSet { store.set(panelHome, forKey: "panel.home") }
+    }
     /// Which window a floating video goes into: Moyur's own, as it always
     /// was, or macOS's picture in picture (see NativePiP.swift).
     @Published var floatStyle: FloatStyle {
@@ -1244,23 +1249,40 @@ final class Preferences: ObservableObject {
     /// Whether the shared pins are in the rows: asked for, and with Spaces
     /// on. Off, they wait in pins.json for the switch to come back.
     var showsSharedPins: Bool { sharesPins && usesSpaces }
-    /// The AI add-on: summaries of the page and questions about it (see
-    /// AIAssist). Off unless asked for; nothing is sent until you ask.
+    /// Posted when any of Moyur's AI settings has changed.
+    static let aiChanged = Notification.Name("MoyurAIChanged")
+    /// Moyur's AI: the chat in the side panel, summaries of the page and
+    /// questions about it (see AIAssist). Off until it is set up; nothing is
+    /// sent until you ask.
     @Published var ai: Bool {
         didSet {
             // Never on in a build without it (AI.shipped); a test run's
             // bench may still turn it on to exercise the code.
             if ai, !AI.shipped, !Store.testing { ai = false; return }
             store.set(ai, forKey: "ai")
+            NotificationCenter.default.post(name: Self.aiChanged, object: nil)
+        }
+    }
+    /// Told to do something, the chat does it, in a tab of its own (AIDo).
+    @Published var aiDoes: Bool {
+        didSet {
+            store.set(aiDoes, forKey: "ai.does")
+            NotificationCenter.default.post(name: Self.aiChanged, object: nil)
         }
     }
     /// Where its answers come from. None until you choose.
     @Published var aiProvider: AIProvider? {
-        didSet { store.set(aiProvider?.rawValue, forKey: "ai.provider") }
+        didSet {
+            store.set(aiProvider?.rawValue, forKey: "ai.provider")
+            NotificationCenter.default.post(name: Self.aiChanged, object: nil)
+        }
     }
     /// The model asked for at each provider, where it isn't the default.
     @Published private(set) var aiModels: [String: String] {
-        didSet { store.set(aiModels, forKey: "ai.models") }
+        didSet {
+            store.set(aiModels, forKey: "ai.models")
+            NotificationCenter.default.post(name: Self.aiChanged, object: nil)
+        }
     }
 
     func aiModel(for provider: AIProvider) -> String {
@@ -1276,6 +1298,24 @@ final class Preferences: ObservableObject {
         guard name.isEmpty || (!looksLikeKey && name.range(of: #"^[A-Za-z0-9._:/@\-]+$"#, options: .regularExpression) != nil)
         else { return }
         aiModels[provider.rawValue] = name
+    }
+
+    /// The address of a service of your own (AICustom.checked). Another
+    /// service than before: the old one's key, its model and what was agreed
+    /// to for it go first.
+    @MainActor func setCustomAI(_ address: URL) {
+        let before = AICustom.address.map { _ in AIProvider.custom.origin }
+        let old = AICustom.address
+        store.set(address.absoluteString, forKey: AICustom.setting)
+        if let before, let old, before != AIProvider.custom.origin {
+            store.set(old.absoluteString, forKey: AICustom.setting)
+            AIKeys.forget(.custom)
+            store.removeObject(forKey: MoyurChat.told(.custom))
+            store.removeObject(forKey: MoyurChat.toldDoing(.custom))
+            store.set(address.absoluteString, forKey: AICustom.setting)
+            aiModels[AIProvider.custom.rawValue] = nil
+        }
+        NotificationCenter.default.post(name: Self.aiChanged, object: nil)
     }
 
     /// Two pages share one place in the tab row.
@@ -1565,6 +1605,7 @@ final class Preferences: ObservableObject {
         let keepsSite = home == nil && peek == nil ? true : (home ?? false) || (peek ?? false)
         pinsGoHome = keepsSite
         ai = AI.shipped && store.bool(forKey: "ai")
+        aiDoes = store.object(forKey: "ai.does") as? Bool ?? true
         aiProvider = store.string(forKey: "ai.provider").flatMap(AIProvider.init(rawValue:))
         aiModels = store.dictionary(forKey: "ai.models") as? [String: String] ?? [:]
         // On for everyone who never touched it (25 Nov 2026).
@@ -1592,6 +1633,7 @@ final class Preferences: ObservableObject {
         floatsAway = store.bool(forKey: "float.away")
         floatsOnLeave = store.object(forKey: "float.leave") as? Bool ?? true
         panelSite = store.string(forKey: "panel.site") ?? ""
+        panelHome = store.string(forKey: "panel.home") ?? ""
         floatStyle = store.string(forKey: "float.style").flatMap(FloatStyle.init(rawValue:)) ?? .search
         escapeTwice = store.bool(forKey: "fullscreen.escapeTwice")
         keepsWindow = store.bool(forKey: "fullscreen.keepsWindow")

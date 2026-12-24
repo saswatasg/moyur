@@ -36,6 +36,8 @@ enum SidePanelContent: Equatable {
     case downloads
     /// Todo or Notes (MoyurDesk.swift), Moyur's own, beside every page.
     case todo, notes
+    /// Moyur's own chat (AIPanel.swift), beside every page.
+    case chat
 }
 
 /// The sites offered in View › Side Panel, as they are typed: a short list,
@@ -59,6 +61,8 @@ extension Preferences {
     /// The side panel's width, as you last left it, within reason.
     static let sidePanelWidths: ClosedRange<CGFloat> = 300...640
     static let sidePanelStart: CGFloat = 380
+    /// Moyur's chat, where `panelSite` has a website's address.
+    static let panelChat = "moyur"
 }
 
 /// What came of asking for the panel. `taken`: the panel dealt with it, up
@@ -134,11 +138,47 @@ extension Browser {
         return true
     }
 
-    /// View › Side Panel › Show Side Panel: the site last there, or Claude,
-    /// and closing whatever is there.
+    /// Moyur's chat in the side panel, where it already is included. A popup
+    /// window has no panel. Whatever page was there is let go.
+    @discardableResult
+    func showChat() -> Bool {
+        guard AI.shipped || Store.testing else { return false }
+        guard !isPopup else {
+            announce("Open this in a Moyur window to ask about it")
+            return false
+        }
+        prefs.panelSite = Preferences.panelChat
+        chat.refresh()
+        if sidePanelShown, sidePanel == .chat { return true }
+        if case .page(_, _, let tab?) = sidePanel { SidePanelPages.shared.unbind(tab, in: self) }
+        SidePanelPages.shared.drop(in: self)
+        sidePanel = .chat
+        sidePanelShown = true
+        return true
+    }
+
+    /// What is in the panel, by the name its menu has for it (PanelSwitch).
+    var panelHere: String? {
+        guard sidePanelShown else { return nil }
+        switch sidePanel {
+        case .chat: return "Moyur"
+        case .site(let first, _):
+            let host = (SidePanelPages.shared.siteArrived(in: self) ?? first).host()
+            return PanelSites.offered.first { $0.url.host() == host }?.name
+        default: return nil
+        }
+    }
+
+    /// View › Side Panel › Show Side Panel: what Settings › Tools › AI says
+    /// it opens with, or else what was last there, or Claude; and closing
+    /// whatever is there.
     func toggleSitePanel() {
         guard prefs.sitesInPanel else { return }
         if sidePanelShown { return closeSidePanel() }
+        let ours = AI.shipped || Store.testing
+        if ours, prefs.panelHome == "Moyur" { showChat(); return }
+        if let chosen = PanelSites.offered.first(where: { $0.name == prefs.panelHome }) { showSiteInPanel(chosen.url); return }
+        if ours, prefs.panelSite == Preferences.panelChat { showChat(); return }
         let last = URL(string: prefs.panelSite).flatMap { PanelSites.allowed($0) ? $0 : nil }
         showSiteInPanel(last ?? PanelSites.offered[0].url)
     }
@@ -832,6 +872,8 @@ struct SidePanelView: View {
             DeskPanel(browser: browser, page: .todo)
         case .notes:
             DeskPanel(browser: browser, page: .notes)
+        case .chat:
+            ChatPanel(browser: browser)
         case nil:
             Color.clear
         }
@@ -839,7 +881,8 @@ struct SidePanelView: View {
 }
 
 /// A website's line above it in the panel: where it is, since it stays
-/// beside every tab, then into a tab of its own, and close.
+/// beside every tab, and a menu of what else can be there (PanelSwitch),
+/// then into a tab of its own, and close.
 private struct SiteLine: View {
     @ObservedObject var browser: Browser
     @StateObject private var seen: Seen
@@ -867,11 +910,7 @@ private struct SiteLine: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(seen.host)
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(Palette.ink)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            PanelSwitch(browser: browser, title: seen.host)
             Spacer(minLength: 0)
             Door(icon: "arrow.up.forward.square", help: "Open in a Tab") { browser.sitePanelToTab() }
             Door(icon: "xmark", help: "Close") { browser.closeSidePanel() }

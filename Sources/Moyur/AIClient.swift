@@ -9,7 +9,8 @@ import OSLog
 // must), so none of this is left to App Transport Security.
 //
 // Three ways of writing a request cover every provider: OpenAI's chat
-// completions (OpenAI, OpenRouter, Ollama, LM Studio), Anthropic's messages
+// completions (OpenAI, OpenRouter, Groq, Mistral, Ollama, LM Studio and a
+// service at an address of your own), Anthropic's messages
 // and Gemini's generateContent. Each answer comes back a piece at a time, as
 // server-sent events, and is handed on as text.
 //
@@ -27,6 +28,8 @@ enum AIError: LocalizedError, Equatable {
     case noKey
     case refusedHost
     case http(Int, String)
+    /// Too many for now, and how many seconds until it will take more.
+    case wait(Double, String)
     case unreadable
     case unreachable(String)
 
@@ -35,6 +38,7 @@ enum AIError: LocalizedError, Equatable {
         case .noKey: return "No key is kept for this provider."
         case .refusedHost: return "That address isn't the provider's."
         case .http(let status, let said): return said.isEmpty ? "The provider answered \(status)." : "\(said) (\(status))"
+        case .wait(_, let said): return said.isEmpty ? "The provider's limit is reached for now." : said
         case .unreadable: return "The provider's answer couldn't be read."
         case .unreachable(let why): return why
         }
@@ -75,6 +79,13 @@ final class AIClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         if provider.isLocal || (Store.testing && AIProvider.mock != nil) {
             return (scheme == "http" || scheme == "https") && loopback && host == provider.host
         }
+        if provider == .custom {
+            // The very service whose address was given: its host, its port,
+            // the way it was checked to be reached (AICustom).
+            guard let base = AICustom.address else { return false }
+            return scheme == base.scheme && host == base.host()?.lowercased() && url.port == base.port
+                && url.path.hasPrefix(base.path) && (scheme == "https" || AICustom.loopback(host))
+        }
         return scheme == "https" && host == provider.host
     }
 
@@ -104,7 +115,11 @@ final class AIClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
                             body.append(byte)
                             if body.count > 4096 { break }
                         }
-                        throw AIError.http(http.statusCode, Self.said(body, hiding: key))
+                        let said = Self.said(body, hiding: key)
+                        if http.statusCode == 429, let after = http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init), after >= 0 {
+                            throw AIError.wait(after, said)
+                        }
+                        throw AIError.http(http.statusCode, said)
                     }
                     var event = ""
                     for try await line in bytes.lines {
@@ -153,13 +168,13 @@ final class AIClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
             ]
             // Only providers that keep nothing of the request.
             if provider == .openRouter { body["provider"] = ["zdr": true] }
-            // A limit on the answer, for every one: OpenAI's own models take
-            // it under its newer name.
-            body[provider == .openAI ? "max_completion_tokens" : "max_tokens"] = 2048
+            // A limit on the answer, for every one: OpenAI's own models and
+            // Groq take it under its newer name.
+            body[provider == .openAI || provider == .groq ? "max_completion_tokens" : "max_tokens"] = provider.answerLimit
         case .anthropic:
             url = provider.base.appendingPathComponent("messages")
             body = [
-                "model": model, "stream": true, "max_tokens": 2048, "system": system,
+                "model": model, "stream": true, "max_tokens": provider.answerLimit, "system": system,
                 "messages": messages.map { ["role": $0.role.rawValue, "content": $0.text] },
             ]
         case .gemini:
@@ -172,7 +187,7 @@ final class AIClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
             body = [
                 "systemInstruction": ["parts": [["text": system]]],
                 "contents": messages.map { ["role": $0.role == .user ? "user" : "model", "parts": [["text": $0.text]]] },
-                "generationConfig": ["maxOutputTokens": 2048],
+                "generationConfig": ["maxOutputTokens": provider.answerLimit],
             ]
         }
         guard allowed(url, for: provider) else { throw AIError.refusedHost }
@@ -180,8 +195,8 @@ final class AIClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        if !provider.isLocal {
-            guard let key, !key.isEmpty else { throw AIError.noKey }
+        if provider.needsKey, key?.isEmpty ?? true { throw AIError.noKey }
+        if !provider.isLocal, let key, !key.isEmpty {
             switch provider.wire {
             case .anthropic:
                 request.setValue(key, forHTTPHeaderField: "x-api-key")
@@ -243,6 +258,21 @@ final class AIClient: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
             }
         }
         return (json["data"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }
+    }
+
+    /// The models a service at an address of your own says it has, asked when
+    /// its address is saved. Empty when it doesn't say.
+    func customModels(key: String?) async -> [String] {
+        let url = AIProvider.custom.base.appendingPathComponent("models")
+        guard Self.allowed(url, for: .custom) else { return [] }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 8
+        if let key, !key.isEmpty { request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization") }
+        guard let (data, response) = try? await session.data(for: request, delegate: self),
+              (response as? HTTPURLResponse)?.statusCode == 200, data.count < 4_000_000,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return [] }
+        return (json["data"] as? [[String: Any]] ?? []).compactMap { $0["id"] as? String }.filter { $0.count <= 100 }.prefix(300).map { $0 }
     }
 
     // MARK: - reading
