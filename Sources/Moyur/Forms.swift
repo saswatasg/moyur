@@ -108,7 +108,7 @@ final class FormRelay: NSObject, WKScriptMessageHandler {
         return scheme == pageScheme && plain(host) == plain(pageHost) && usual(port) == usual(page.port)
     }
 
-    /// Whether sites are offered passkeys here (Settings › Privacy › Passwords).
+    /// Whether sites are offered passkeys here (Settings › Privacy and security › Passwords).
     ///
     /// A build without Apple's browser entitlement can't do them: WebKit then
     /// answers isUserVerifyingPlatformAuthenticatorAvailable() with false,

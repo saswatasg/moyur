@@ -3,7 +3,7 @@ import WebKit
 
 // Where an extension runs: Chrome's "Site access", per extension (#698).
 //
-// Settings › Tools › Extensions, an extension's "Runs on", and a right-click on its
+// Settings › Extensions, an extension's "Runs on", and a right-click on its
 // button. Every site it asked for (as ever, and the default), only the sites
 // you name, or only where you click its button. Held in WebKit's own
 // permissions: a site it isn't let onto is a site it has no grant for, so

@@ -1072,7 +1072,7 @@ struct TranslateMenu: View {
                              title: tab.shy ? "Translate \(PageTranslator.name(from)) in This Tab" : "Always Translate \(PageTranslator.name(from))") {
                             tab.setAlwaysTranslates(from, !on)
                         }
-                        .help(tab.shy ? "Only until this private tab closes" : "Settings › Browsing the web › Pages lists the languages always translated")
+                        .help(tab.shy ? "Only until this private tab closes" : "Settings › Languages and typing lists the languages always translated")
                     }
                 }
                 .padding(6)

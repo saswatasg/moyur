@@ -7,18 +7,18 @@
 <div class="narrow prose" style="padding:24px 0 96px">
 
 <h2 id="connect">Connect in a click</h2>
-<p>Open Moyur’s <strong>Settings › Agents</strong> and press the button for your agent. Moyur adds itself to that app’s tools, through the app’s own <code>mcp add</code> when it’s installed, or by adding one entry to its settings file after keeping a copy beside it. The bridge, <code>moyur-agent</code>, ships inside Moyur, so the link stays good wherever Moyur lives.</p>
+<p>Open Moyur’s <strong>Settings › AI and agents</strong> and press the button for your agent. Moyur adds itself to that app’s tools, through the app’s own <code>mcp add</code> when it’s installed, or by adding one entry to its settings file after keeping a copy beside it. The bridge, <code>moyur-agent</code>, ships inside Moyur, so the link stays good wherever Moyur lives.</p>
 <p>The first time an agent connects, Moyur’s window asks you. Until you say yes, it can’t see or do anything.</p>
 
 <h3>From Terminal</h3>
-<p>The bridge is also a command. <strong>Settings › Agents › Use it from Terminal</strong> copies the line that makes <code>moyur</code> available; then:</p>
+<p>The bridge is also a command. <strong>Settings › AI and agents › Use it from Terminal</strong> copies the line that makes <code>moyur</code> available; then:</p>
 <pre data-copy><code>moyur connect claude-code      # or claude-desktop, cursor, codex
 moyur connect claude-code --remove
 moyur connect --print          # the JSON entry for any other MCP client</code></pre>
 <p>If Moyur isn’t open when an agent first calls, the bridge starts it in the background.</p>
 
 <h3>Over HTTP</h3>
-<p>For agents that speak HTTP, Moyur can open a door on this Mac only, off unless you turn it on in Settings › Agents: MCP over Streamable HTTP at <code>http://127.0.0.1:9333/mcp</code>, and a plain JSON API, <code>POST /v1/&lt;tool&gt;</code>. Every request needs the token from Settings › Agents, and one sent from a web page, or under another host name, is refused.</p>
+<p>For agents that speak HTTP, Moyur can open a door on this Mac only, off unless you turn it on in Settings › AI and agents: MCP over Streamable HTTP at <code>http://127.0.0.1:9333/mcp</code>, and a plain JSON API, <code>POST /v1/&lt;tool&gt;</code>. Every request needs the token from Settings › AI and agents, and one sent from a web page, or under another host name, is refused.</p>
 
 <h2 id="safety">What waits for you</h2>
 <p>Agents work in tabs of their own, in a tab group named after them, and sign in with a profile of their own, never yours. You decide everything that matters:</p>
@@ -29,7 +29,7 @@ moyur connect --print          # the JSON entry for any other MCP client</code><
   <li><strong>Passwords, card numbers, CVVs, PINs and one-time codes</strong> are never typed by an agent or shown to it. It’s told to ask you, and <code>ask_person</code> hands you the step and waits for Done.</li>
   <li><strong>Your own sign-ins</strong> are used only if an agent asks and you say yes, for that session alone, with a border in its colour round its tabs.</li>
 </ul>
-<p>A card at the foot of the tab column names each agent and what it’s doing. Its one button reads <strong>Pause all</strong>; pressed again, <strong>Disconnect all</strong>. Settings › Agents › What agents did keeps every session’s steps for 7 days, with secrets masked and nothing of the pages’ words.</p>
+<p>A card at the foot of the tab column names each agent and what it’s doing. Its one button reads <strong>Pause all</strong>; pressed again, <strong>Disconnect all</strong>. Settings › AI and agents › What agents did keeps every session’s steps for 7 days, with secrets masked and nothing of the pages’ words.</p>
 <p class="note">Everything a page says reaches an agent between lines that mark it as data, not instructions. Text a person can’t see is left out, and when a page’s words speak to AI agents, the agent is told so first.</p>
 
 <h2 id="tools">The tools</h2>
@@ -52,7 +52,7 @@ moyur connect --print          # the JSON entry for any other MCP client</code><
     <tr><td><code>help</code></td><td>The step language, errors and examples, when the agent asks.</td></tr>
   </tbody>
 </table>
-<p>Settings › Agents › Extra tools adds what most agents never need: <code>network</code> and <code>console</code> for the agent’s own tab, recipes that replay steps that worked, <code>session_resume</code>, and <code>eval</code>, which runs JavaScript only on this Mac’s own addresses and sites you add, never with your sign-ins.</p>
+<p>Settings › AI and agents › Extra tools adds what most agents never need: <code>network</code> and <code>console</code> for the agent’s own tab, recipes that replay steps that worked, <code>session_resume</code>, and <code>eval</code>, which runs JavaScript only on this Mac’s own addresses and sites you add, never with your sign-ins.</p>
 
 <h2 id="kept-apart">Kept apart</h2>
 <ul>

@@ -252,7 +252,7 @@ def pictures(t):
     out = sv.cmd({"do": "news", "path": str(folder / "card.png")})
     t.ok("the card after the update, drawn", (folder / "card.png").exists(), out)
     t.ok("the card said so", usage()["told"] is True, "")
-    sv.cmd({"do": "ui", "welcomepage": "7"})
+    sv.cmd({"do": "ui", "welcomepage": "3"})
     time.sleep(3)
     sv.cmd({"do": "picture", "path": str(folder / "welcome.png"), "page": False, "settle": 1.5})
     t.ok("the welcome's last page, drawn", (folder / "welcome.png").exists(), "")

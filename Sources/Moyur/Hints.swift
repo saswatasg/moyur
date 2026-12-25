@@ -174,7 +174,7 @@ struct TipLine: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Put this hint away. Settings \u{203A} Basics turns hints off")
+            .help("Put this hint away. Settings \u{203A} About Moyur turns hints off")
             .accessibilityLabel("Put this hint away")
         }
         .frame(maxWidth: 460)

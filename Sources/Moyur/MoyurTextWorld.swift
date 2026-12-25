@@ -8,7 +8,7 @@ import Foundation
 //
 // Written by Claude, not yet by native speakers: every language should be
 // read by one before a release. Menu and Settings names (View, Help ›
-// Welcome Tour, Settings › Privacy) stay in English, as the rest of the
+// Welcome Tour, Settings › Privacy and security) stay in English, as the rest of the
 // window still is; Apple's own names (Reminders, Touch ID) are the ones
 // macOS uses in each language.
 

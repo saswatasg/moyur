@@ -108,7 +108,7 @@ extension Browser {
         return open(url, foreground: true, from: tab)
     }
 
-    /// Always Allow for the site the tab is on. Kept in Settings › Privacy;
+    /// Always Allow for the site the tab is on. Kept in Settings › Privacy and security;
     /// from a private tab, only for that tab, until it closes, and written
     /// nowhere. What was refused is put away: the next one opens.
     func allowPopups(from tab: Tab) {
@@ -201,7 +201,7 @@ struct BlockedPopupsMenu: View {
                     browser.allowPopups(from: tab)
                     done()
                 }
-                .help(tab.shy ? "Only until this private tab closes" : "Settings › Privacy and passwords lists the sites you allow")
+                .help(tab.shy ? "Only until this private tab closes" : "Settings › Privacy and security lists the sites you allow")
                 .padding(6)
             }
         }
@@ -233,7 +233,7 @@ struct BlockedPopupsMenu: View {
     }
 }
 
-/// Settings › Privacy: the sites allowed to open pop-ups, each with a way
+/// Settings › Privacy and security: the sites allowed to open pop-ups, each with a way
 /// to take it back. Nothing shows while there are none.
 struct PopupSiteList: View {
     @ObservedObject var prefs: Preferences

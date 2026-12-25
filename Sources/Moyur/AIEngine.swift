@@ -307,10 +307,10 @@ final class AIEngine: ObservableObject {
             }.value
             guard checked.0 else {
                 if let fd = checked.1 { close(fd) }
-                throw Stopped(why: "The engine's signature doesn't hold up. Remove it in Settings › Tools › AI and download it again.")
+                throw Stopped(why: "The engine's signature doesn't hold up. Remove it in Settings › AI and agents and download it again.")
             }
             guard let modelFD = checked.1 else {
-                throw Stopped(why: "The model isn't the one Moyur expects. Remove it in Settings › Tools › AI and download it again.")
+                throw Stopped(why: "The model isn't the one Moyur expects. Remove it in Settings › AI and agents and download it again.")
             }
             defer { close(modelFD) }
             try spawn(engine, modelFD: modelFD)
@@ -361,7 +361,7 @@ final class AIEngine: ObservableObject {
             kill(child, SIGKILL)
             var reaped: Int32 = 0
             waitpid(child, &reaped, 0)
-            throw Stopped(why: "The engine's signature doesn't hold up. Remove it in Settings › Tools › AI and download it again.")
+            throw Stopped(why: "The engine's signature doesn't hold up. Remove it in Settings › AI and agents and download it again.")
         }
         kill(child, SIGCONT)
         pid = child

@@ -593,8 +593,8 @@ final class Bench {
                     }
                 })
             case "settings":
-                let room = SettingsPanel.Room(rawValue: request["room"] as? String ?? "general") ?? .general
-                Store.settings.set(room.home.rawValue, forKey: "settings.page")
+                let room = SettingsPanel.Place(named: request["room"] as? String ?? "you") ?? .init(.you)
+                Store.settings.set(room.path, forKey: "settings.page")
                 // "tab": as in a tab of its own, the whole height given.
                 root = AnyView(SettingsPanel(browser: browser, prefs: browser.prefs)
                     .environment(\.asTab, request["tab"] as? Bool == true))
@@ -951,7 +951,7 @@ final class Bench {
                 let data = AgentActivity.shared.export()
                 answer((try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:])
                 return
-            // Settings › Agents › Clear, as its click would; answers once done.
+            // Settings › AI and agents › Clear, as its click would; answers once done.
             case "clear-profile":
                 AgentControl.clearAgentProfile { answer(["cleared": true]) }
                 return
@@ -1430,7 +1430,7 @@ final class Bench {
                 answer(["hit": hit.map { String(describing: type(of: $0)) } ?? "", "items": titles,
                         "tabsBefore": before, "tabsAfter": browser.tabs.count,
                         "urls": browser.tabs.map { $0.address?.absoluteString ?? "" },
-                        "tuning": browser.tuning, "settingsPage": browser.settingsPage.rawValue,
+                        "tuning": browser.tuning, "settingsPage": browser.settingsPage.path,
                         "folders": browser.pinFolders.map(\.name), "launching": browser.launching,
                         "activeBlank": browser.active?.isBlank ?? false])
             }
@@ -3525,14 +3525,13 @@ final class Bench {
                 }
             }
             var reply: [String: Any] = ["values": SettingsIndex.values(browser.prefs),
-                                        "settingsPage": browser.settingsPage.rawValue]
+                                        "settingsPage": browser.settingsPage.path]
             if let words = request["find"] as? String {
                 reply["found"] = SettingsIndex.find(words).map(SettingsIndex.describe)
             } else {
                 reply["items"] = SettingsIndex.items.map(SettingsIndex.describe)
-                reply["pages"] = SettingsPanel.Page.blocks.flatMap { $0 }.map(\.rawValue)
                 reply["rooms"] = SettingsPanel.Room.blocks.flatMap { $0 }.map { room in
-                    ["id": room.rawValue, "title": room.title, "parts": SettingsIndex.parts(of: room)] as [String: Any]
+                    ["id": room.rawValue, "title": room.title, "subs": SettingsIndex.plan(room).subs.map(\.id)] as [String: Any]
                 }
             }
             answer(reply)
@@ -3575,7 +3574,7 @@ final class Bench {
                     "stored": Store.settings.object(forKey: ICloudSync.onKey) != nil,
                     "file": FileManager.default.fileExists(atPath: Store.file("icloud.json").path),
                     "summary": icloud.summary(folderSyncOn: Sync.shared.on, otherwise: "off"),
-                    "new": SyncDefault.isNew(Store.settings), "welcoming": browser.welcoming,
+                    "new": SyncDefault.isNew(Store.settings), "welcoming": browser.welcoming, "welcome": WelcomePanel.benchState,
                     "starts": { let now = SyncDefault.startsNow(); return ["sync": now.sync, "handoff": now.handoff] }(),
                     "handoff": browser.prefs.handoff,
                     "handoffStored": Store.settings.object(forKey: "handoff") != nil,
@@ -3687,8 +3686,8 @@ final class Bench {
                 }
             }
             answer(["menus": menus, "ticks": ticks, "besides": besides, "fullScreenItems": fullScreen, "ai": browser.prefs.ai, "shipped": AI.shipped,
-                    "settingsPages": SettingsPanel.Page.allCases.filter { $0 != .ai || AI.shipped }.map(\.rawValue),
-                    "settingsPage": browser.settingsPage.rawValue])
+                    "settingsPages": SettingsIndex.paths,
+                    "settingsPage": browser.settingsPage.path])
 
         case "textcheck":
             // Text replacement, smart quotes and smart dashes: what the Mac
@@ -4160,7 +4159,7 @@ final class Bench {
             // with "forget", every login this test world kept — its own
             // label's, never another world's or the real one's. "keep" is
             // the save question's Save.
-            // "prove": Settings › Privacy › Passwords › Ask for Touch ID before
+            // "prove": Settings › Privacy and security › Passwords › Ask for Touch ID before
             // filling, switched; "proofAge": the last yes made that many
             // seconds old (0 forgets it). Every answer says how many times
             // a fill has asked ("proofs") — answered as `ui confirm`
@@ -4186,7 +4185,7 @@ final class Bench {
                 Vault.all().forEach { Vault.forget(host: $0.host, user: $0.user) }
                 browser.dropOffer()
             } else if let user = request["forget"] as? String {
-                // One account's, as Settings › Privacy › Passwords forgets it: "" is
+                // One account's, as Settings › Privacy and security › Passwords forgets it: "" is
                 // the login kept under no name.
                 Vault.all().filter { $0.user == user }.forEach { Vault.forget(host: $0.host, user: $0.user) }
             }
@@ -6655,7 +6654,7 @@ final class Bench {
             if let on = request["archive"] as? Bool { browser.archiving = on }
             if let on = request["bookmarks"] as? Bool { browser.bookmarking = on }
             // The Bring things over sheet: on, off, on at a browser by name,
-            // or on for the extensions alone, as Settings › Tools › Extensions opens it.
+            // or on for the extensions alone, as Settings › Extensions opens it.
             // A kind's list open as the sheet opens: bookmarks, history…
             if let text = request["importlist"] as? String { ImportPanel.benchOpens = ImportKind(rawValue: text) }
             // A file to choose from in the sheet, read as File… reads one.
@@ -6685,30 +6684,21 @@ final class Bench {
             if let on = request["sounding"] as? Bool, Store.testing, let tab = browser.tabs.last { browser.heard(tab, noisy: on, stilled: false) }
             if let on = request["tool-reader"] as? Bool, on != DockStore.shared.tools.contains(.reader) { DockStore.shared.toggle(.reader) }
             if let on = request["tool-settings"] as? Bool, on != DockStore.shared.tools.contains(.settings) { DockStore.shared.toggle(.settings) }
-            // Settings on a section and tab ("appearance/window"), with More
-            // options open after a "+" ("tabs/closing+"); a stop of the dial;
-            // a language; a theme being made.
-            if let spot = request["settingstab"] as? String {
-                let more = spot.hasSuffix("+")
-                let parts = spot.replacingOccurrences(of: "+", with: "").split(separator: "/").map(String.init)
-                if var page = parts.first.flatMap(SettingsPanel.Page.named) {
-                    if parts.count > 1 {
-                        SettingsTabs.shared.choose(parts[1], on: page)
-                        // Its More, opened in its own card.
-                        if more {
-                            SettingsTabs.shared.open(parts[1])
-                            page = SettingsPanel.Room.of(page).home
-                        }
-                    }
-                    browser.settingsPage = page
-                    browser.show(InternalPage(.settings, page.rawValue))
-                }
-            }
+            // Settings at a page or a small page ("look/themes"), by a name an
+            // older Moyur had for it too; a stop of the dial; a language; a
+            // theme being made.
+            if let place = (request["settingstab"] as? String).flatMap(SettingsPanel.Place.init(named:)) { browser.showSettings(place) }
+            // As a row or the rail in Settings goes there: a step, for Back.
+            if let place = (request["settingsgo"] as? String).flatMap(SettingsPanel.Place.init(named:)), Store.testing { browser.settingsMoved(to: place) }
+            // "Get to know Moyur": put up or away, and one of its buttons.
+            if let on = request["primer"] as? Bool { Primer.shared.on = on }
+            if let step = (request["primershow"] as? String).flatMap(Primer.Step.init), Store.testing { Primer.shared.show(step, in: browser) }
             if let stop = (request["dial"] as? String).flatMap(DockStore.Stop.init) { DockStore.shared.turn(to: stop, in: browser) }
             if let language = request["language"] as? String { DockStore.shared.speak(language) }
             if let on = request["thememaker"] as? Bool, on { ThemeGallery.makeNew() }
             // Reading Mode on the tab in front, as its door does.
             if let on = request["reader"] as? Bool, let tab = browser.active, on != tab.reader { browser.toggleReader() }
+            if request["welcomepress"] as? Bool == true, Store.testing { NotificationCenter.default.post(name: WelcomePanel.benchPress, object: nil) }
             if let page = (request["welcomepage"] as? String).flatMap(Int.init), Store.testing {
                 WelcomePanel.benchPage = page
                 browser.welcoming = false
@@ -6744,7 +6734,7 @@ final class Bench {
             if let on = request["address"] as? Bool { browser.prefs.showsAddress = on }
             // Settings › Videos wait for a click, moved as its switch moves it.
             if let on = request["waits"] as? Bool, Store.testing { browser.prefs.waitsForPlay = on }
-            // Settings › Privacy's two switches (see Privacy.swift).
+            // Settings › Privacy and security's two switches (see Privacy.swift).
             if let on = request["gpc"] as? Bool, Store.testing { browser.prefs.sendsPrivacySignal = on }
             if let on = request["clickids"] as? Bool, Store.testing { browser.prefs.removesClickIDs = on }
             // Settings' Keep passwords on this Mac only, switched as its switch does.
@@ -6807,7 +6797,7 @@ final class Bench {
             if request["renametab"] as? Bool == true, let tab = browser.active { browser.beginTabRename(tab) }
             if request["finishedit"] as? Bool == true { browser.finishTabEdit() }
             if #available(macOS 15.4, *), let on = request["extensions"] as? Bool { Extensions.shared.menuOpen = on }
-            // Settings › Privacy › Clear › Cache, answered once every store
+            // Settings › Privacy and security › Clear › Cache, answered once every store
             // of the profile has let go of it.
             if request["clearcache"] as? Bool == true {
                 browser.clearCache { answer(["ok": true]) }
@@ -6915,7 +6905,7 @@ final class Bench {
         case "popups":
             // The windows a tab's page was refused, as its sign offers them
             // (BlockedPopups.swift), and the sites allowed. open (newest is
-            // 0), allow and remove do what the sign and Settings › Privacy
+            // 0), allow and remove do what the sign and Settings › Privacy and security
             // do: test runs only, they open tabs and change settings.
             let action = request["action"] as? String ?? "state"
             guard Store.testing || ["state", "sites"].contains(action) else {
@@ -7592,7 +7582,7 @@ final class Bench {
             answer(["trace": ExtensionFetch.trace, "on": ExtensionFetch.on])
             if request["clear"] as? Bool == true { ExtensionFetch.trace.removeAll() }
         case "ext-safari":
-            // Settings › Tools › Extensions › From Safari apps: what it would list.
+            // Settings › Extensions › From Safari apps: what it would list.
             // In a test run, "in" names other folders to look through.
             let places = Store.testing ? (request["in"] as? [String])?.map { URL(fileURLWithPath: $0, isDirectory: true) } : nil
             // "add": a folder, added the way its Add button does — the
@@ -7628,7 +7618,7 @@ final class Bench {
             extensions.setPrivate(id, request["on"] as? Bool ?? true)
             answer(["private": context.hasAccessToPrivateData])
         case "ext-sites":
-            // Where an extension runs (Settings › Tools › Extensions › Runs on): set
+            // Where an extension runs (Settings › Extensions › Runs on): set
             // with "mode" (all, some, click) and "hosts", or "here": true for
             // the right-click's Run on This Site; read without them.
             guard Store.testing else { answer(["error": "only in a test run"]); return }

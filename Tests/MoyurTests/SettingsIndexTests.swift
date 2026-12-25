@@ -33,9 +33,9 @@ final class SettingsIndexTests: XCTestCase {
     }
 
     func testOldSectionNames() {
-        XCTAssertEqual(SettingsPanel.Page.named("shortcuts"), .keyboard)
-        XCTAssertEqual(SettingsPanel.Page.named("downloads"), .general)
-        XCTAssertEqual(SettingsPanel.Page.named("privacy"), .privacy)
+        XCTAssertEqual(SettingsPanel.Place(named: "shortcuts")?.room, .keyboard)
+        XCTAssertEqual(SettingsPanel.Place(named: "downloads")?.room, .downloads)
+        XCTAssertEqual(SettingsPanel.Place(named: "privacy")?.room, .privacy)
     }
 
     func testDefaultsForUntouchedKeys() {

@@ -6,7 +6,7 @@ import WebKit
 // macOS checks it before it first opens, and it is never opened. It doesn't
 // join your Downloads list. Each session sees its own files as d1, d2… with
 // `files downloads`, and each is a line in its activity log. `files save`
-// copies one into a folder you allowed in Settings › Agents, never over a
+// copies one into a folder you allowed in Settings › AI and agents, never over a
 // file that's there. 100 MB a file and 20 files a session at most: more is
 // refused, and a file that grows past the limit is stopped and its part
 // removed.
@@ -180,7 +180,7 @@ final class AgentDownloads: NSObject, WKDownloadDelegate {
             URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath).resolvingSymlinksInPath().standardizedFileURL.path
         }
         guard !folders.isEmpty else {
-            throw AgentRefusal(code: "no_folders", message: "no folder to save into", hint: "the person can allow a folder in Settings › Agents")
+            throw AgentRefusal(code: "no_folders", message: "no folder to save into", hint: "the person can allow a folder in Settings › AI and agents")
         }
         let given = (path.trimmingCharacters(in: .whitespaces) as NSString).expandingTildeInPath
         guard given.hasPrefix("/") else { throw AgentRefusal(code: "bad_path", message: "not a full path", hint: "such as ~/Projects/site/data.csv") }

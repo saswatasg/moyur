@@ -167,7 +167,7 @@ struct InternalPageView: View {
             BookmarksPanel(browser: browser, bookmarks: browser.bookmarks)
         case .passwords:
             // The list is read each time the page is drawn, whichever way it
-            // came: brought back from the last session, Settings › Privacy › Passwords ›
+            // came: brought back from the last session, Settings › Privacy and security › Passwords ›
             // Open… turning the Settings tab into it, Back or Forward. Here,
             // under `.id(page.kind)`, and not on the view around it, which a
             // tab going from one of these pages to another keeps: there it

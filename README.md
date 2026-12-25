@@ -23,7 +23,7 @@ The disk images are also attached to each [release](https://github.com/saswatasg
 
 ## What it does
 
-- **Calm by design.** One dial from Just the Page to Everything. Every action has a button, nothing shows twice, and Settings is nine plain pages, with a hint now and then when there's a quicker way.
+- **Calm by design.** One dial from Just the Page to Everything. Every action has a button, nothing shows twice, and Settings is fourteen plain pages with the rare ones a step in, with a hint now and then when there's a quicker way.
 - **Every day.** Today on each new tab, Todo in Apple Reminders, Notes beside the page, downloads that pick up again, focus sessions and Read Aloud.
 - **Two pages at once.** Drag a tab, link or bookmark to the page's edge to split, or ⌥-click a link to open it beside the page.
 - **Tabs that stay tidy.** Tab groups you can fold, save and reopen, tidy by site or make by dropping one tab on another with ⌥; duplicate tabs closed in one go; any site as an app in your Dock.
@@ -85,7 +85,7 @@ Not sure where to start? [Tell us what you found](https://moyur.saswatasg.com/fe
 
 ## Privacy
 
-Moyur never sends what you browse. Once a week it sends an anonymous usage report, and crash reports as they happen, which can be turned off in Settings › Privacy and passwords. What it sends and fetches, and why, is on [moyur.saswatasg.com/privacy](https://moyur.saswatasg.com/privacy).
+Moyur never sends what you browse. Once a week it sends an anonymous usage report, and crash reports as they happen, which can be turned off in Settings › Privacy and security. What it sends and fetches, and why, is on [moyur.saswatasg.com/privacy](https://moyur.saswatasg.com/privacy).
 
 ## Licence and credits
 

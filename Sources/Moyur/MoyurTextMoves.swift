@@ -2,7 +2,8 @@ import Foundation
 
 // Moyur's words for the welcome's Everyday moves page (Moyur 1.5): split
 // the page, open a link beside, scale a device, inspect the page, each
-// tried in a small scene (WelcomeMoves.swift). Every language in each list,
+// tried in a small scene. The page went in 1.9, for the list on a new
+// tab (Primer.swift); the words stay for when that list is translated. Every language in each list,
 // which follows its keys exactly; `L.gaps` names any that falls short.
 //
 // Written by Claude, not yet by native speakers: every language should be

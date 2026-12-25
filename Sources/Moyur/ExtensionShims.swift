@@ -6364,7 +6364,7 @@ enum ExtensionShims {
             for item in owner.installed { all.append(await managementInfo(item.id, owner: owner)) }
             return all
         case "management.setEnabled", "management.uninstallSelf":
-            throw Unsupported(what: "Extensions are turned on and off in Settings › Tools › Extensions")
+            throw Unsupported(what: "Extensions are turned on and off in Settings › Extensions")
 
         // MARK: language
         case "i18n.detectLanguage":

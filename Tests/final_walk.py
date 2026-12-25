@@ -129,30 +129,23 @@ def main():
         time.sleep(1)
         t.ok("⇧⌥⌘P closes every device", develop()["devices"] == [] and not develop()["paneShown"], develop())
 
-        # Settings: every page, and every card's More.
+        # Settings: every page, and every small page behind one.
         rooms = sv.cmd({"do": "settings"})["rooms"]
-        t.ok("nine pages", len(rooms) == 9, [r["title"] for r in rooms])
-        # A page is asked for by its section's name: Look's is "appearance".
-        home = {"look": "appearance"}
+        t.ok("fourteen pages", len(rooms) == 14, [r["title"] for r in rooms])
         failed = []
-        for room in rooms:
-            page_name = home.get(room["id"], room["id"])
-            for part in room["parts"]:
-                try:
-                    sv.cmd({"do": "ui", "settingstab": f"{page_name}/{part}+"})
-                    time.sleep(0.15)
-                    landed = sv.cmd({"do": "settings"})["settingsPage"]
-                    if landed != page_name:
-                        failed.append(f"{room['id']}/{part}: landed on {landed}")
-                except RuntimeError as e:
-                    failed.append(f"{room['id']}/{part}: {e}")
-        t.ok("every page and every card's More opens there", not failed, failed)
+        for path in [p for r in rooms for p in [r["id"]] + [f"{r['id']}/{x}" for x in r["subs"]]]:
+            sv.cmd({"do": "ui", "settingstab": path})
+            time.sleep(0.15)
+            landed = sv.cmd({"do": "settings"})["settingsPage"]
+            if landed != path:
+                failed.append(f"{path}: landed on {landed}")
+        t.ok("every page and small page opens", not failed, failed)
         t.ok("still answering after them all", "rooms" in sv.cmd({"do": "settings"}))
         sv.cmd({"do": "ui", "settings": False})
 
         # The welcome, page by page.
         shown = []
-        for n in range(8):
+        for n in range(4):
             sv.cmd({"do": "ui", "welcomepage": str(n)})
             time.sleep(1.6)
             shown.append(sv.cmd({"do": "icloud"}).get("welcoming"))

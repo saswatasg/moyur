@@ -21,7 +21,7 @@ import WebKit
 // CleanLink, the flag can't spare an address that carries a signature: it is
 // set per WKPreferences, not per navigation.
 //
-// Both on unless turned off in Settings › Privacy. A private tab always
+// Both on unless turned off in Settings › Privacy and security. A private tab always
 // has both, as in Safari's Private Browsing.
 //
 // Pages made through a Tab follow a switch from their next load. The side
@@ -29,7 +29,7 @@ import WebKit
 // Web.configuration, and keep them until they are made again; an
 // extension's offscreen documents get neither.
 
-/// Settings › Privacy › Tell sites not to sell or share your data.
+/// Settings › Privacy and security › Tell sites not to sell or share your data.
 enum PrivacySignal {
     @MainActor static var on = true
 
@@ -57,7 +57,7 @@ enum PrivacySignal {
     }
 }
 
-/// Settings › Privacy › Remove click trackers from links.
+/// Settings › Privacy and security › Remove click trackers from links.
 enum ClickIDs {
     /// What Settings says. Told to every open page at once: WebKit reads it
     /// on each navigation, so a switch moved reaches their next load.
@@ -107,7 +107,7 @@ enum ClickIDs {
     }
 }
 
-/// Settings › Privacy › Try HTTPS first, on unless turned off (25 Nov 2026).
+/// Settings › Privacy and security › Try HTTPS first, on unless turned off (25 Nov 2026).
 ///
 /// HTTPS first: a top-level http:// load is tried over
 /// https:// first, and over http:// again only where that fails, so a site

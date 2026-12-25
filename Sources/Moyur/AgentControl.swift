@@ -5,7 +5,7 @@ import WebKit
 // A coding agent on this Mac — Claude Code, Codex — using the window you
 // already have open, when you let it.
 //
-// Off unless switched on in Settings › Agents, and the switch
+// Off unless switched on in Settings › AI and agents, and the switch
 // leaves a mark in the keychain as the bench's does (SwitchMark): a setting
 // some other program wrote is put back to off at launch. On, Moyur listens
 // on a Unix socket, Agent/agent.sock in its own folder: the folder 0700 and
@@ -307,7 +307,7 @@ enum AgentRules {
     static func uploadable(_ path: String) throws -> URL {
         let folders = uploadFolders.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath).resolvingSymlinksInPath().standardizedFileURL.path }
         guard !folders.isEmpty else {
-            throw AgentRefusal(code: "uploads_off", message: "uploads are off", hint: "the person can allow a folder in Settings › Agents")
+            throw AgentRefusal(code: "uploads_off", message: "uploads are off", hint: "the person can allow a folder in Settings › AI and agents")
         }
         let given = (path.trimmingCharacters(in: .whitespaces) as NSString).expandingTildeInPath
         guard given.hasPrefix("/") else { throw AgentRefusal(code: "bad_path", message: "not a full path", hint: "such as ~/Downloads/cv.pdf") }
@@ -324,7 +324,7 @@ enum AgentRules {
         return file
     }
 
-    /// Sites the person added in Settings › Agents where `eval` may run,
+    /// Sites the person added in Settings › AI and agents where `eval` may run,
     /// besides this Mac's own addresses.
     static var evalHosts: [String] { Store.settings.stringArray(forKey: "agentEvalHosts") ?? [] }
 
@@ -626,7 +626,7 @@ final class AgentDialog {
 }
 
 /// Whose cookies and sign-ins an agent's tabs have, chosen with its first
-/// tab: the agent asks, or Settings › Agents says.
+/// tab: the agent asks, or Settings › AI and agents says.
 enum AgentProfile: String {
     /// Moyur's agent profile: apart from yours, and shared by every agent,
     /// so a sign-in done once is there for the next.
@@ -2045,7 +2045,7 @@ final class AgentControl: ObservableObject {
             case "network", "console":
                 let tab = try self.tab(request, session, browser, .drive)
                 guard AgentTrace.tools.contains(verb) else {
-                    throw AgentRefusal(code: "turned_off", message: "\(verb) is off", hint: "The person turns it on in Settings › Agents.")
+                    throw AgentRefusal(code: "turned_off", message: "\(verb) is off", hint: "The person turns it on in Settings › AI and agents.")
                 }
                 let limit = min(max(request["limit"] as? Int ?? 30, 1), AgentTrace.most)
                 guard let trace = session.traces[tab.id] else {
@@ -2071,7 +2071,7 @@ final class AgentControl: ObservableObject {
             case "eval":
                 let tab = try self.tab(request, session, browser, .drive)
                 guard AgentTrace.tools.contains("eval") else {
-                    throw AgentRefusal(code: "turned_off", message: "eval is off", hint: "The person turns it on in Settings › Agents.")
+                    throw AgentRefusal(code: "turned_off", message: "eval is off", hint: "The person turns it on in Settings › AI and agents.")
                 }
                 guard !tab.agentPersonal, session.profile != .personal else {
                     throw AgentRefusal(code: "personal_profile", message: "eval never runs in a tab with the person's own sign-ins",
@@ -2161,7 +2161,7 @@ final class AgentControl: ObservableObject {
         Store.testing ? Store.probeStore(0xA6E) : UUID(uuidString: "A6E47000-0000-4000-8000-4D4F59555241")!
     }
 
-    /// Settings › Agents › Clear: every cookie, sign-in and stored thing of
+    /// Settings › AI and agents › Clear: every cookie, sign-in and stored thing of
     /// the agent profile, for every agent. Yours aren't touched.
     static func clearAgentProfile(_ done: @escaping @MainActor () -> Void) {
         let store = agentStore ?? WKWebsiteDataStore(forIdentifier: agentStoreID)
@@ -2211,7 +2211,7 @@ final class AgentControl: ObservableObject {
     private func resume(_ request: [String: Any], _ session: AgentSession, _ browser: Browser,
                         _ answer: @escaping ([String: Any]) -> Void) throws {
         guard (Store.settings.stringArray(forKey: "agentTools") ?? []).contains("session_resume") else {
-            throw AgentRefusal(code: "tool_off", message: "Resuming is off", hint: "The person turns it on in Settings › Agents.")
+            throw AgentRefusal(code: "tool_off", message: "Resuming is off", hint: "The person turns it on in Settings › AI and agents.")
         }
         guard session.own.isEmpty else {
             throw AgentRefusal(code: "resume_first", message: "Resume before opening tabs of your own")
@@ -2314,7 +2314,7 @@ final class AgentControl: ObservableObject {
         func here() throws {
             guard AgentRules.evalAllows(web.url, added: AgentRules.evalHosts) else {
                 throw AgentRefusal(code: "eval_host", message: "eval runs only on this Mac's own addresses and sites the person added",
-                                   hint: "localhost, 127.0.0.1, names ending .localhost or .test; the person adds others in Settings › Agents.")
+                                   hint: "localhost, 127.0.0.1, names ending .localhost or .test; the person adds others in Settings › AI and agents.")
             }
         }
         try here()

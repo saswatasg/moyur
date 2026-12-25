@@ -606,7 +606,7 @@ struct VPNDoor: View {
     }
 }
 
-/// Settings › Privacy › VPN and proxy, above the proxy: the configuration a
+/// Settings › Privacy and security › VPN and proxy, above the proxy: the configuration a
 /// person brought, on or off, another file, Remove.
 struct VPNSettings: View {
     @ObservedObject private var vpn = VPN.shared

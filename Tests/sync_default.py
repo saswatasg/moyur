@@ -73,6 +73,7 @@ try:
     t.ok("and not again under earlier versions",
          not {"Sync with iCloud", "Handoff to your iPhone"} & set(rows["earlier"]), rows["earlier"])
     shot = "/private/tmp/claude-501/syncdef-shots/card-probe.png"
+    Path(shot).parent.mkdir(parents=True, exist_ok=True)
     t.ok("the card drawn off screen", "saved" in sv.cmd({"do": "news", "path": shot}), shot)
     sv.quit(); sv.launch()
     s = state()

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings › Privacy › Passwords: the switch for the Mac's Passwords app, and, once
+/// Settings › Privacy and security › Passwords: the switch for the Mac's Passwords app, and, once
 /// on, the pairing — Connect…, the code your Mac shows typed in here, and
 /// Disconnect. The code is typed into Moyur, never into a page.
 struct ApplePasswordsCard: View {

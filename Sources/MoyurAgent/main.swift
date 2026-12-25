@@ -16,7 +16,7 @@
 // changed since the last look. Screenshots only when asked for. The old
 // names (snapshot, page_text, open_tab, click…) still work for a release.
 //
-// It is also the `moyur` command (Settings › Agents › Use it from Terminal
+// It is also the `moyur` command (Settings › AI and agents › Use it from Terminal
 // gives the line that links it into /usr/local/bin): `moyur connect <client>` adds Moyur to an
 // agent's settings, `moyur connect --print` gives the entry for any other.
 // It holds no browser logic: every step is decided in Moyur.
@@ -52,7 +52,7 @@ func folder(_ world: String?) -> String {
 let socketPath = "\(folder(world))/Agent/agent.sock"
 
 /// Moyur's own settings, as the app keeps them (Store.settings): which of
-/// the optional tools the person turned on in Settings › Agents.
+/// the optional tools the person turned on in Settings › AI and agents.
 let settings: UserDefaults? = {
     guard let world else {
         return Bundle.main.bundleIdentifier == "com.pavo.browser" ? .standard : UserDefaults(suiteName: "com.pavo.browser")
@@ -60,9 +60,9 @@ let settings: UserDefaults? = {
     let clean = String(world.lowercased().unicodeScalars.filter { $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "-") })
     return UserDefaults(suiteName: clean.isEmpty || clean == "1" || clean == "test" ? "com.pavo.browser.test" : "com.pavo.browser.test.\(clean)")
 }()
-/// The tools listed only once turned on in Settings › Agents.
+/// The tools listed only once turned on in Settings › AI and agents.
 let optionalTools: Set<String> = ["session_resume", "network", "console", "recipe_save", "recipe_run", "eval"]
-/// Optional tools are off unless turned on in Settings › Agents; the two
+/// Optional tools are off unless turned on in Settings › AI and agents; the two
 /// recipe tools by one switch.
 func turnedOn(_ tool: String) -> Bool {
     let flag = tool.hasPrefix("recipe_") ? "recipes" : tool
@@ -227,7 +227,7 @@ final class Moyur {
         } else {
             if wake() { return try connect() }
             throw Refusal(code: "not_listening", message: "Moyur isn't open for coding agents",
-                          hint: "Ask the person to turn on Settings › Agents › \"Let coding agents use Moyur\".")
+                          hint: "Ask the person to turn on Settings › AI and agents › \"Let coding agents use Moyur\".")
         }
         let s = socket(AF_UNIX, SOCK_STREAM, 0)
         guard s >= 0 else { throw Refusal(code: "not_listening", message: "No socket") }
@@ -2208,7 +2208,7 @@ let usage = """
       moyur connect --print            the entry for any other MCP client, as JSON
 
     Moyur asks you in its window the first time an agent connects. Its HTTP
-    door, off unless turned on in Settings › Agents: http://127.0.0.1:9333/mcp
+    door, off unless turned on in Settings › AI and agents: http://127.0.0.1:9333/mcp
 
     """
 
@@ -2256,7 +2256,7 @@ func connectCommand() -> Int32 {
         }
         say(said)
         if !removing, !yours(socketPath) {
-            say("In Moyur, turn on Settings › Agents › Let coding agents use Moyur.")
+            say("In Moyur, turn on Settings › AI and agents › Let coding agents use Moyur.")
         }
         return 0
     } catch {

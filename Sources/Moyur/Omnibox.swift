@@ -149,7 +149,7 @@ struct Omnibox: View {
                     // A slow, almost invisible breath under the field. It is
                     // the only thing on an empty tab, and a thing that never
                     // moves at all reads as a picture of an app rather than
-                    // an app. Not over a theme (Settings › Look › Themes): the wall
+                    // an app. Not over a theme (Settings › Appearance › Themess): the wall
                     // moves the eye already, and the ink's haze lay over a
                     // picture as a white or dark smudge (idea 952).
                     UnlessThemed(over: over) { Breath() }

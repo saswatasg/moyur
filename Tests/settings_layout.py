@@ -84,7 +84,7 @@ def case_reachable(t):
     # Every result names its section and group.
     found = settings(find="video")["found"]
     t.ok("results carry section and group", found and all(i["page"] and i["groupTitle"] for i in found), found)
-    t.ok("…in Browsing › Video", any(i["page"] == "browsing" and i["groupTitle"] == "Video" for i in found))
+    t.ok("…in Pages and video › Video player", any(i["place"] == "media/video" and i["groupTitle"] == "Video" for i in found))
     shown = [i for i in items if not i["findOnly"]]
     # A budget, not a rule: raised from 150 on 25 Nov when Developer Mode,
     # Screenshots in Downloads and Preview pins on hover took it to 154; to
@@ -92,10 +92,7 @@ def case_reachable(t):
     # what the menu bar sets in Settings too (179); to 195 on 8 Dec 2026,
     # when Settings › Agents gave agents a page of seven rows (186).
     t.ok("under two hundred rows in the sections", 105 <= len(shown) <= 195, len(shown))
-    # Moyur: the themes are a tab of Appearance now, and Tools & Focus and
-    # Agents (0.4) are sections of their own, and Sync and backup (1.4.1).
-    t.ok("fourteen sections, Tools & Focus, Sync, AI and Agents among them", len(every["pages"]) == 14
-         and {"tools", "sync", "ai", "agents"} <= set(every["pages"]) and "themes" not in every["pages"], every["pages"])
+    t.ok("fourteen pages", len(every["rooms"]) == 14, [r["id"] for r in every["rooms"]])
     t.ok("Moyur's own rows are in the index", {"moyur.language", "moyur.theme", "moyur.dial", "moyur.gestures"}
          <= {i["id"] for i in items}, sorted(i["id"] for i in items if i["id"].startswith("moyur.")))
     t.ok("“theme” finds the theme and its maker", {"moyur.theme", "moyur.themeMaker"}
@@ -104,10 +101,10 @@ def case_reachable(t):
     t.ok("“gesture” finds swipes", "moyur.gestures" in {i["id"] for i in settings(find="gesture")["found"]})
     # Old addresses land in the new sections.
     sv.cmd({"do": "ui", "show": "moyur://settings/shortcuts"}); time.sleep(0.6)
-    t.ok("moyur://settings/shortcuts opens Keyboard & Mouse", settings()["settingsPage"] == "keyboard",
+    t.ok("moyur://settings/shortcuts opens Keyboard shortcuts", settings()["settingsPage"] == "keyboard/shortcuts",
          settings()["settingsPage"])
     sv.cmd({"do": "ui", "show": "moyur://settings/downloads"}); time.sleep(0.6)
-    t.ok("moyur://settings/downloads opens General", settings()["settingsPage"] == "general")
+    t.ok("moyur://settings/downloads opens Downloads", settings()["settingsPage"] == "downloads")
 
 
 def case_defaults(t):

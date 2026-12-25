@@ -41,7 +41,7 @@ final class ExtensionCapture: NSObject, WKScriptMessageHandlerWithReply, Observa
     static func key(_ id: String) -> String { "extensions.capture.\(id)" }
     static func allowed(_ id: String) -> Bool { Store.settings.bool(forKey: key(id)) }
 
-    /// The extensions you let record, for Settings › Tools › Extensions.
+    /// The extensions you let record, for Settings › Extensions.
     static var allowedIDs: [String] {
         Store.settings.dictionaryRepresentation().keys
             .filter { $0.hasPrefix("extensions.capture.") }

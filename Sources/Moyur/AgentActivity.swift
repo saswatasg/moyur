@@ -3,7 +3,7 @@ import Foundation
 // What each agent did (spec: visibility): a file per session in the Agent
 // folder, a line per request it made — when, the verb, its arguments with
 // secrets masked, and how it went, nothing of the page's content — kept 7
-// days. Settings › Agents › What agents did shows the latest and exports
+// days. Settings › AI and agents › What agents did shows the latest and exports
 // them all as JSON. The log is the person's: an agent never reads it.
 
 final class AgentActivity: @unchecked Sendable {

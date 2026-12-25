@@ -131,7 +131,7 @@ enum SettingsIndex {
     static let items: [SettingsItem] = ([
         // General
         .init(id: "general.default", group: "browser", icon: "link.badge.plus",
-              title: "Open links from other apps", detail: "Make Moyur the browser Mail, Slack and the rest send links to",
+              title: "Default browser", detail: "Make Moyur the browser Mail, Slack and the rest send links to",
               words: ["default browser"]),
         .init(id: "mail.webmail", group: "browser", icon: "envelope",
               title: "Email links open in", detail: "Write in Gmail or another webmail, in a tab, instead of your mail app",
@@ -146,7 +146,7 @@ enum SettingsIndex {
               more: "From another browser on this Mac, or from a file it exported. Nothing leaves your Mac.",
               words: ["import", "chrome", "safari", "arc", "migrate"]),
         .init(id: "general.welcome", group: "browser", icon: "hand.wave",
-              title: "Welcome tour", detail: "Language, layout, look and the tools, from the start; also in Help",
+              title: "Welcome tour", detail: "The four steps from the start, as on the first day; also in Help",
               words: ["welcome", "tour", "onboarding", "first run", "start", "setup", "introduction"]),
         .init(id: "general.exportSpaces", group: "browser", icon: "square.and.arrow.up.on.square",
               title: "Export spaces", detail: "Every space, its pins, folders and open tabs, to a file",
@@ -171,6 +171,9 @@ enum SettingsIndex {
               title: "Back up and restore", detail: "Everything in Moyur, in one file, for a new Mac",
               more: "Back Up… makes one file with your spaces, pins and their folders, bookmarks, all your history, Notes, open tabs, themes, profiles, extensions and settings. A password is optional: with one, the file is encrypted and nobody can open it without it; forgotten, it can't be got back. Restore… puts a backup in place of what Moyur has on this Mac, keeps what was here in a folder beside Moyur's, and restarts. Never in a backup: passwords (Apple Passwords keeps them, through iCloud Keychain), cookies, sign-ins and downloads.",
               words: ["backup", "back up", "restore", "new mac", "recover", "export", "file", "password", "encrypt", "move", "migrate", "everything"]),
+        .init(id: "primer.on", group: "browser", icon: "checklist",
+              title: "Get to know Moyur", detail: "Five things worth trying, on new tabs, ticked off as you do them",
+              keys: ["primer.on"], words: ["getting started", "checklist", "learn", "onboarding", "tips", "tutorial", "help"]),
         .init(id: "hints.on", group: "browser", icon: "lightbulb",
               title: "Show hints now and then", detail: "One line when what you're doing has a quicker way. At most one a day",
               more: "A hint shows only when it fits what is on screen, such as two tabs with the same page, never the same one twice, never in your first day, and goes by itself after a few seconds.",
@@ -210,7 +213,7 @@ enum SettingsIndex {
 
         // Appearance
         .init(id: "look", group: "theme", icon: "circle.lefthalf.filled",
-              title: "Appearance", detail: "Light, dark, or whatever the Mac is doing. Pages follow it too",
+              title: "Light or dark", detail: "Light, dark, or whatever the Mac is doing. Pages follow it too",
               keys: ["look"], words: ["dark mode", "light mode", "theme", "system"], kind: .wide),
         .init(id: "pages.dusk", group: "theme", icon: "moon",
               title: "Darken pages that stay light", detail: "Pages with no dark look of their own are darkened too",
@@ -221,24 +224,24 @@ enum SettingsIndex {
               more: "Chrome's colors: a flat tab strip, and DevTools' colors for the row and the code. The panels and the tools stay Web Inspector's. Always dark keeps the tools dark while Moyur is light.",
               keys: ["inspector.chrome", "inspector.dark"], words: ["devtools", "inspect", "console", "chrome", "dark"]),
         .init(id: "tabs.layout", group: "window", icon: "sidebar.left",
-              title: "Tabs", detail: "Across the top of the window, down a side as a column, or as icons only",
+              title: "Tabs", detail: "Across the top of the window, down a side, or as icons only",
               more: "Icons only is a narrow column of each tab's icon, the title in a tooltip. Nothing grows under the pointer.",
               keys: ["sidebar", "sidebar.position", "sidebar.icons"],
               words: ["sidebar", "vertical tabs", "column", "left", "right", "top", "tab bar", "position",
                       "icons only", "compact", "collapsed", "narrow", "favicons"], kind: .wide),
         .init(id: "sidebar.hides", group: "window", icon: "sidebar.squares.left",
-              title: "Putting the column away", detail: "What ⌘S does, or a column kept out of sight until the pointer reaches the edge",
-              more: "Hide: ⌘S hides the column and the page takes the whole window. Icons only: ⌘S leaves a narrow column of icons, and ⌘S again brings the titles back. Until the edge: the column stays hidden, and comes out while the pointer is at the window's edge.",
+              title: "Hiding the sidebar", detail: "What ⌘S does, or a sidebar kept out of sight until the pointer reaches the edge",
+              more: "Hide: ⌘S hides the sidebar and the page takes the whole window. Icons only: ⌘S leaves a narrow strip of icons, and ⌘S again brings the titles back. Until the edge: the sidebar stays hidden, and comes out while the pointer is at the window's edge.",
               keys: ["sidebar.hides", "sidebar.foldIcons"],
-              words: ["auto hide", "sidebar", "collapse", "collapsed", "compact", "narrow", "hide sidebar", "icons only", "favicons"],
+              words: ["auto hide", "sidebar", "collapse", "collapsed", "compact", "narrow", "hide sidebar", "hide the column", "icons only", "favicons"],
               parent: "tabs.layout"),
         .init(id: "sidebar.slides", group: "window", icon: "rectangle.lefthalf.inset.filled.arrow.left",
-              title: "Slide the column in and out", detail: "A gentler slide when ⌘S or the window's edge brings the column out or puts it away",
-              more: "With Reduce Motion on in System Settings › Accessibility › Display, the column fades in and out instead. With Reduce animations on, it comes and goes at once.",
+              title: "Slide the sidebar in and out", detail: "A gentler slide when ⌘S or the window's edge brings it out or puts it away",
+              more: "With Reduce Motion on in System Settings › Accessibility › Display, the sidebar fades in and out instead. With Reduce animations on, it comes and goes at once.",
               keys: [Motion.slidesKey], words: ["animation", "animate", "smooth", "slide", "sidebar", "arc"], parent: "tabs.layout"),
         .init(id: "layout.cards", group: "window", icon: "rectangle.inset.filled",
               title: "The page as a card", detail: "A little room around the page, with rounded corners",
-              more: "Off, the page reaches the window's edges and the column is white with its hairline.",
+              more: "Off, the page reaches the window's edges and the sidebar is white with its hairline.",
               keys: ["layout.cards"], words: ["edge to edge", "rounded", "margin"], kind: .wide, parent: "tabs.layout"),
         .init(id: "layout.cardsFullScreen", group: "window", icon: "arrow.up.left.and.arrow.down.right",
               title: "Keep the card in full screen", detail: "Off, the page goes edge to edge when the window fills the screen",
@@ -253,7 +256,7 @@ enum SettingsIndex {
               parent: "tabs.layout"),
         .init(id: "helm.shown", group: "window", icon: "arrow.left.arrow.right",
               title: "Back, forward and reload", detail: "Untick any you reach with the keys: the tabs get the room",
-              more: "⌘[, ⌘] and ⌘R work whichever are shown. In the column they sit beside the window's buttons; across the top, at the row's end.",
+              more: "⌘[, ⌘] and ⌘R work whichever are shown. In the sidebar they sit beside the window's buttons; across the top, at the row's end.",
               keys: ["helm.back.hidden", "helm.forward.hidden", "helm.reload.hidden"],
               words: ["toolbar", "buttons", "navigation", "hide", "back", "forward", "reload", "minimal", "clean"], kind: .wide),
         .init(id: "address.shown", group: "window", icon: "link",
@@ -277,19 +280,19 @@ enum SettingsIndex {
               keys: ["window.glass"], words: ["glass", "translucent", "transparent", "blur", "frosted", "vibrancy", "see through", "arc", "zen",
                                               "transparency", "grain"]),
         .init(id: "sidebar.roomy", group: "tablook", icon: "textformat.size.larger",
-              title: "Roomier tabs", detail: "Taller rows and larger titles in the column",
+              title: "Roomier tabs", detail: "Taller rows and larger titles in the sidebar",
               keys: ["sidebar.roomy"], words: ["bigger", "larger", "text size", "accessibility"], parent: "tabs.layout"),
         .init(id: "sidebar.doorsUp", group: "tablook", icon: "rectangle.topthird.inset.filled",
               title: "Buttons at the top", detail: "Bookmarks, extensions and downloads beside back, forward and reload, when they fit",
               keys: ["sidebar.doorsUp"], words: ["minimal", "toolbar", "footer", "bottom", "icons", "clean"], parent: "tabs.layout"),
         .init(id: "foot.shown", group: "tablook", icon: "square.grid.3x1.below.line.grid.1x2",
-              title: "Buttons under the column", detail: "Untick extensions, bookmarks or your profile to hide its button",
-              more: "Across the top, the same buttons at the row's end. A pinned extension keeps its own button, and Bookmarks and Settings › Tools › Extensions are still in the menus.",
+              title: "Buttons under the sidebar", detail: "Untick extensions, bookmarks or your profile to hide its button",
+              more: "Across the top, the same buttons at the row's end. A pinned extension keeps its own button, and Bookmarks and Settings › Extensions are still in the menus.",
               keys: ["foot.extensions.hidden", "foot.bookmarks.hidden", "foot.profile.hidden"],
               words: ["toolbar", "buttons", "footer", "bottom", "hide", "extensions", "puzzle", "bookmarks", "profile", "customise", "customize", "minimal", "clean"], kind: .wide),
         .init(id: "sidebar.foldButton", group: "tablook", icon: "sidebar.left",
               title: "Hide Tabs button", detail: "Folds the tabs away as ⌘S does; Show Tabs brings them back",
-              more: "At the far end of the column's bottom row with titles in the column, and with the tabs' own buttons across the top or with icons only. With the tabs folded away, the Show Tabs button in that corner, or ⌘S, brings them back.",
+              more: "At the far end of the sidebar's bottom row with titles in the sidebar, and with the tabs' own buttons across the top or with icons only. With the tabs folded away, the Show Tabs button in that corner, or ⌘S, brings them back.",
               keys: ["sidebar.foldButton"], words: ["hide sidebar", "collapse", "toggle", "fold", "traffic lights", "safari", "arc"], parent: "tabs.layout"),
         .init(id: "sidebar.narrowIcons", group: "tablook", icon: "rectangle.leftthird.inset.filled",
               title: "Narrow to icons", detail: "Pulled narrower than 200 points, the sidebar becomes a strip of site icons and its buttons",
@@ -514,13 +517,13 @@ enum SettingsIndex {
               keys: ["spaces"], words: ["workspaces", "profiles"]),
         .init(id: "spaces.commandNumbers", group: "spaces", icon: "command",
               title: "⌘1–⌘9 switch spaces", detail: "Tabs move to ⌃1–⌃9",
-              more: "The two sets of keys swap places. A space's key you changed in Keyboard & Mouse › Shortcuts stays as you set it. Mission Control's own Control-1 to Control-9, if you turned them on, take those keys first.",
+              more: "The two sets of keys swap places. A space's key you changed in Keyboard shortcuts stays as you set it. Mission Control's own Control-1 to Control-9, if you turned them on, take those keys first.",
               keys: [Preferences.spacesOnCommandKey],
               words: ["arc", "cmd", "command", "control", "ctrl", "spaces", "numbers", "digits", "shortcut", "keys", "⌘1", "⌃1", "switch spaces", "swap"],
               parent: "spaces"),
         .init(id: "spaces.buttons", group: "spaces", icon: "square.grid.3x1.below.line.grid.1x2",
               title: "One button per space", detail: "Every space beside the bookmarks, one click away",
-              more: "In place of the space's single icon and its menu. A click on the space you are in opens that menu. At the foot of the column the buttons are centred.",
+              more: "In place of the space's single icon and its menu. A click on the space you are in opens that menu. At the foot of the sidebar the buttons are centred.",
               keys: [Preferences.spaceButtonsKey],
               words: ["arc", "spaces", "buttons", "icons", "switcher", "dot", "footer", "bottom"],
               parent: "spaces"),
@@ -706,7 +709,7 @@ enum SettingsIndex {
               keys: ["launcher.key"], words: ["hotkey", "global shortcut", "shift command space"], parent: "launcher.on"),
         .init(id: "launcher.little", group: "anywhere", icon: "macwindow",
               title: "Open in a small window", detail: "Return opens the page in a small window over the app you're in, not in Moyur's window",
-              more: "As links from other apps can (Settings › Browsing the web › Links): a small window with the page and Open in Moyur, to read and close or to keep. A page already open in a tab, picked from the list, still goes to its tab.",
+              more: "As links from other apps can (Settings › Tabs and startup › Links from other apps): a small window with the page and Open in Moyur, to read and close or to keep. A page already open in a tab, picked from the list, still goes to its tab.",
               keys: ["launcher.little"], words: ["little arc", "little window", "small window", "quick look", "option command n"], parent: "launcher.on"),
 
         // About
@@ -716,7 +719,7 @@ enum SettingsIndex {
               title: "Install updates on its own", detail: "Off, Moyur tells you and waits for Install",
               keys: [Updater.installKey], words: ["automatic updates"]),
         .init(id: "updates.notice", group: "updates", icon: "arrow.down.circle",
-              title: "Show when an update is ready", detail: "\"Update ready\" and Restart at the foot of the column, or a pill by the tabs",
+              title: "Show when an update is ready", detail: "\"Update ready\" and Restart at the foot of the sidebar, or a pill by the tabs",
               more: "Only while a new version is waiting. Its × or right-click › Hide puts it away until the next version; Restart is also in the Moyur menu.",
               keys: [UpdateNotice.key], words: ["update ready", "restart to update", "update notice", "new version"]),
         .init(id: "about.feedback", group: "updates", icon: "envelope",
@@ -741,10 +744,10 @@ enum SettingsIndex {
               title: "Let a script drive Moyur", detail: "A local socket for testing; its tabs never take over",
               more: "Its tabs open beside yours with a flask on them. See ./bench.",
               keys: ["bench"], words: ["automation", "script", "developer"]),
-        // Settings › Agents (0.4), see AgentSettings.swift.
+        // Settings › AI and agents (0.4), see AgentSettings.swift.
         .init(id: "agents", group: "agentsin", icon: "cursorarrow.rays",
               title: "Let coding agents use Moyur", detail: "Claude Code, Codex and others can ask to browse in tabs of their own, while you watch",
-              more: "Each time one connects, the window asks you first, unless you ticked “Always allow” for it — offered only for Claude Code's own `claude`, signed by Anthropic; kept 30 days at most and 7 after its last use, never with your tabs, and asked again after you disconnect it; forget it here. Up to four at once, each in a coloured tab group of its own, with eight tabs at most. The card at the column's foot (or the tab strip) says what each is doing; its button, or ⌃⌥⌘., pauses them all, and pressed again disconnects them. Your tabs it can read only if you tick “Let it see my open tabs”, and never uses. A press that could buy, pay, send, post, delete or sign in waits for your yes, and it can ask you for what only you can do. It never sees passwords, card numbers, one-time codes, private tabs, cookies or Settings, and can't download files. It connects through a file on this Mac only, or the HTTP door below once you turn it on.",
+              more: "Each time one connects, the window asks you first, unless you ticked “Always allow” for it — offered only for Claude Code's own `claude`, signed by Anthropic; kept 30 days at most and 7 after its last use, never with your tabs, and asked again after you disconnect it; forget it here. Up to four at once, each in a coloured tab group of its own, with eight tabs at most. The card at the sidebar's foot (or the tab strip) says what each is doing; its button, or ⌃⌥⌘., pauses them all, and pressed again disconnects them. Your tabs it can read only if you tick “Let it see my open tabs”, and never uses. A press that could buy, pay, send, post, delete or sign in waits for your yes, and it can ask you for what only you can do. It never sees passwords, card numbers, one-time codes, private tabs, cookies or Settings, and can't download files. It connects through a file on this Mac only, or the HTTP door below once you turn it on.",
               keys: ["agents"],
               words: ["agent", "ai", "claude", "claude code", "codex", "mcp", "automation", "computer use", "developer"]),
         .init(id: "agents.connect", group: "agentsin", icon: "link",
@@ -812,7 +815,7 @@ enum SettingsIndex {
               title: "Websites in the side panel", detail: "Always there: View › Side Panel, or right-click a tab",
               keys: ["panel.sites"], words: ["side panel", "claude", "chatgpt"], kind: .note, findOnly: true),
         .init(id: "ai.on", group: "ai", icon: "text.bubble",
-              title: "Moyur's AI", detail: "Where answers come from, your keys, and what the side panel opens: Settings › Tools › AI",
+              title: "Moyur's AI", detail: "Where answers come from, your keys, and what the side panel opens",
               keys: ["ai", "ai.does", "ai.provider", "ai.models", "ai.custom", "panel.home"],
               words: ["ai", "chat", "assistant", "summarize", "api key", "side panel", "sidebar", "claude", "chatgpt", "gemini", "groq",
                       "mistral", "openrouter", "anthropic", "openai", "ollama", "lm studio", "local model", "free", "do things", "tasks", "automate"],
@@ -827,7 +830,7 @@ enum SettingsIndex {
               words: ["site access", "sites", "permissions", "host", "on click", "activetab", "memory", "extension"],
               kind: .note, findOnly: true),
         .init(id: "extensions.safariApps", group: "extensions", icon: "safari",
-              title: "From Safari apps", detail: "Off unless you turn it on, at the foot of Settings › Tools › Extensions",
+              title: "From Safari apps", detail: "Off unless you turn it on, at the foot of Settings › Extensions",
               more: "Lists the Safari extensions that came inside apps in Applications, to add as unpacked extensions. Only their JavaScript runs: native messaging and content blockers don't work.",
               keys: [SafariApps.key],
               words: ["safari", "safari extension", "app extension", "appex", "mac app"],
@@ -887,7 +890,7 @@ enum SettingsIndex {
             .filter { !movedToTools.contains($0.id) }
             .filter { item in
                 let group = SettingsIndex.group(item.group)
-                let hay = ([item.title, item.detail, item.more ?? "", group?.title ?? "", item.page.title]
+                let hay = ([item.title, item.detail, item.more ?? "", group?.title ?? "", item.page.title, trail(place(of: item))]
                     + item.words + item.keys).joined(separator: " ").lowercased()
                 return words.allSatisfy { hay.contains($0) }
             }
@@ -932,13 +935,13 @@ enum SettingsIndex {
     /// What a dimmed dependent row says instead of its own line.
     static func needs(_ item: SettingsItem) -> String {
         switch item.id {
-        case "swipe.history", "tabs.swipeBackCloses": return "Only with Swipes and edge reveal on, in Keyboard & Mouse"
+        case "swipe.history", "tabs.swipeBackCloses": return "Only with Swipes and edge reveal on, in Keyboard and mouse"
         case "pages.dusk": return "Only while Moyur isn't set to Light"
         case "toolbar.left", "tabs.compact", "address.width": return "Only with the tabs across the top"
-        case "sidebar.roomy", "sidebar.doorsUp", "sidebar.narrowIcons": return "Only with titles in the column"
+        case "sidebar.roomy", "sidebar.doorsUp", "sidebar.narrowIcons": return "Only with titles in the sidebar"
         case "icloud.erase": return "Only while Sync with iCloud is on"
         case "passwords.thisMacOnly": return "Only in Moyur as downloaded from its site"
-        case "tabs.clickRenames": return "Only with titles in the column or tabs across the top"
+        case "tabs.clickRenames": return "Only with titles in the sidebar or tabs across the top"
         case "profiles.oneWindow": return "Only with more than one profile"
         case "spaces.links", "links.ask", "spaces.buttons": return "Only with Spaces on"
         case "sidebar.player": return "Only with titles in the sidebar"
@@ -1148,6 +1151,6 @@ extension SettingsIndex {
         ["id": item.id, "page": item.page.rawValue, "group": item.group,
          "groupTitle": group(item.group)?.title ?? "", "title": item.title, "detail": item.detail,
          "keys": item.keys, "findOnly": item.findOnly, "note": item.kind == .note,
-         "parent": item.parent ?? "", "room": room(of: item).rawValue]
+         "parent": item.parent ?? "", "room": place(of: item).room.rawValue, "place": place(of: item).path]
     }
 }

@@ -1024,6 +1024,8 @@ final class Tab: ObservableObject, Identifiable {
     /// The pages Back and Forward go to, between Moyur's own pages.
     private var trail: [InternalPage] = []
     private var ahead: [InternalPage] = []
+    /// The page of Moyur's own that Back goes to.
+    var lastPage: InternalPage? { trail.last }
     /// The page this tab left for the web: Back from the first web page
     /// comes back to it, as Back from a link in chrome://history does.
     private var behind: InternalPage?
@@ -1035,7 +1037,9 @@ final class Tab: ObservableObject, Identifiable {
     /// leaves is one Back comes back to — not for another section of the
     /// same page, which only moves the address.
     func show(_ next: InternalPage, stepping: Bool = true) {
-        if let page, page != next, stepping, page.kind != next.kind {
+        // Settings' small pages are steps too: Back from one is its page.
+        let deeper = next.kind == .settings && next.detail?.contains("/") == true
+        if let page, page != next, stepping, page.kind != next.kind || deeper {
             trail.append(page)
             ahead = []
         }
@@ -1396,7 +1400,7 @@ final class Tab: ObservableObject, Identifiable {
         add(Isolate.watch, .atDocumentStart, mainFrameOnly: true, in: Web.world)
         // The store's "Add to Moyur" only where Moyur can add extensions.
         // Before macOS 15.4 it was drawn all the same, and pressing it did
-        // nothing at all; Settings › Tools › Extensions says what they need instead.
+        // nothing at all; Settings › Extensions says what they need instead.
         if #available(macOS 15.4, *) {
             add(StoreRelay.script, .atDocumentEnd, mainFrameOnly: true, in: Web.world)
         }
@@ -1483,7 +1487,7 @@ final class Tab: ObservableObject, Identifiable {
         // Only while a developer tools package has a tool open on this tab
         // (DevToolsPackages.swift).
         scripts += DevToolsPackages.scripts(for: self)
-        // An agent's tab, with Settings › Agents showing its fetches or
+        // An agent's tab, with Settings › AI and agents showing its fetches or
         // console (AgentTrace.swift).
         if agent, let traced = AgentTrace.script(for: controller) {
             scripts.append(traced)

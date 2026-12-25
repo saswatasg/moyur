@@ -3,7 +3,7 @@ import Security
 import SwiftUI
 import WebKit
 
-// Settings › Privacy › Proxy, off unless turned on: an HTTP CONNECT or SOCKS5
+// Settings › Privacy and security › Proxy, off unless turned on: an HTTP CONNECT or SOCKS5
 // proxy that everything Moyur fetches goes through, pages and the browser's
 // own requests alike. A proxy that only covered pages would be worse than
 // none, since the address of every site you open would still be read by
@@ -347,7 +347,7 @@ final class BrowserProxy: ObservableObject {
     var savedPassword: String { password }
 }
 
-/// Settings › Privacy › Proxy. Built on the pane in #510 (@standby2025),
+/// Settings › Privacy and security › Proxy. Built on the pane in #510 (@standby2025),
 /// with the review's two lines added: what actually goes through it, and
 /// that a password reaches a proxy in the clear.
 struct ProxySettings: View {

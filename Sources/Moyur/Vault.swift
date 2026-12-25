@@ -7,7 +7,7 @@ import LocalAuthentication
 // internet passwords keyed by site and account. Nothing is written to disk by
 // this app in any other form, and nothing is ever logged.
 //
-// Which keychain is Settings › Privacy and passwords › Keep passwords on this
+// Which keychain is Settings › Privacy and security › Keep passwords on this
 // Mac only. On, as it comes: the keychain of this Mac alone (the data
 // protection keychain, "this device only", never synced), its keys the Mac's
 // own, in the Secure Enclave where there is one, so a copy of the keychain
@@ -492,7 +492,7 @@ enum Vault {
 
     // MARK: - before a fill
 
-    /// Settings › Privacy › Passwords › Ask for Touch ID before filling (idea 993):
+    /// Settings › Privacy and security › Passwords › Ask for Touch ID before filling (idea 993):
     /// one of Moyur's own passwords goes into a page only once the Mac's
     /// owner has said so — Touch ID, the watch, or the Mac's password where
     /// there is no Touch ID — as Safari's "Use Touch ID to AutoFill" and

@@ -7,7 +7,7 @@ import WebKit
 // such way, the banner is hidden. A banner it doesn't know is left as the
 // site drew it. Moyur never says yes for you.
 //
-// Settings › Privacy has the one switch. Each site where it answered is
+// Settings › Privacy and security has the one switch. Each site where it answered is
 // written in Hidden on This Site…, with the way to leave that site's
 // banners to you.
 //
@@ -20,7 +20,7 @@ import WebKit
 
 enum CookieBanners {
     static let skipKey = "consent.skip"
-    /// Settings › Privacy's switch (Preferences.answersCookieBanners).
+    /// Settings › Privacy and security's switch (Preferences.answersCookieBanners).
     nonisolated(unsafe) static var on = true
 
     /// Where its files are: inside the app, or a test's folder.

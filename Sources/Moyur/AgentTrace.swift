@@ -2,7 +2,7 @@ import WebKit
 
 // What an agent's own tab fetched and logged (spec: optional tools
 // `network` and `console`), kept only while those tools are turned on in
-// Settings › Agents, and only for tabs agents open. A few lines at the
+// Settings › AI and agents, and only for tabs agents open. A few lines at the
 // start of each document wrap the page's fetch, XMLHttpRequest and
 // console, and say what went by: for each call its method, address,
 // status, type, size and the start of a text answer; for each message its

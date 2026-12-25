@@ -287,7 +287,7 @@ struct MoyurApp: App {
                     ))
                     .shortcut("view.duskPause")
                 }
-                // The AI add-on's, only once it is on (Settings › Tools › AI).
+                // The AI add-on's, only once it is on (Settings › AI and agents).
                 if browser.prefs.ai {
                     Divider()
                     Button("Summarize Page") { browser.summarizePage() }

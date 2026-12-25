@@ -408,7 +408,7 @@ final class Preferences: ObservableObject {
     }
     /// Sites whose pages may open windows without a click just before
     /// (BlockedPopups.swift), each a registrable domain. Empty until you
-    /// choose Always Allow on one; Settings › Privacy lists them.
+    /// choose Always Allow on one; Settings › Privacy and security lists them.
     @Published var popupSites: Set<String> {
         didSet { store.set(Array(popupSites).sorted(), forKey: "privacy.popupSites") }
     }
@@ -451,7 +451,7 @@ final class Preferences: ObservableObject {
     /// of links from another app — waits to load until it is gone to, as a
     /// tab brought back from the last session does (see Browser.open).
     /// Off unless asked for.
-    /// Settings › Privacy › Let sites ask to send notifications. On: a site
+    /// Settings › Privacy and security › Let sites ask to send notifications. On: a site
     /// asks on a card, and only what you allow ever reaches the Mac.
     @Published var siteNotifications: Bool {
         didSet { store.set(siteNotifications, forKey: "notifications.ask") }
@@ -619,7 +619,7 @@ final class Preferences: ObservableObject {
     @Published var shielded: Bool {
         didSet { store.set(shielded, forKey: "shield") }
     }
-    /// Settings › Privacy › Prevent cross-site tracking, turned off: WebKit's
+    /// Settings › Privacy and security › Prevent cross-site tracking, turned off: WebKit's
     /// tracking prevention off, as Safari's same switch does (see
     /// Store.keepsSignIns). On unless turned off.
     @Published var keepsSignIns: Bool {

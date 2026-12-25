@@ -35,7 +35,7 @@ struct SettingsPanel: View {
     @State private var mailHandler = Mail.handlerName
     /// A site shortcut being written, kept out of Preferences until it's saved.
     @State private var draft: Keyword?
-    @State private var page: Page = Page.named(Store.settings.string(forKey: "settings.page") ?? "") ?? .general
+    @State private var place: Place = Place(named: Store.settings.string(forKey: "settings.page") ?? "") ?? Place(.you)
     /// The chosen section's white, slid from one to the next as the tab
     /// column slides its live tab's (Side.swift).
     @Namespace private var chosen
@@ -45,6 +45,8 @@ struct SettingsPanel: View {
     /// A row gone to from a result, lit for a moment.
     @State private var lit: String?
 
+    /// The family a group of rows belongs to: which of the controls below
+    /// draws it. Where a row is found is SettingsRooms.swift's.
     enum Page: String, CaseIterable, Identifiable {
         case general, appearance, tools, tabs, browsing, spaces, passwords, privacy, sync, ai, extensions, keyboard, agents, about
         var id: String { rawValue }
@@ -66,127 +68,15 @@ struct SettingsPanel: View {
             case .about: return "About"
             }
         }
-        var icon: String {
-            switch self {
-            case .general: return "gearshape"
-            case .appearance: return "paintbrush"
-            case .tools: return "slider.horizontal.3"
-            case .tabs: return "square.on.square"
-            case .browsing: return "globe"
-            case .spaces: return "square.stack"
-            case .passwords: return "key"
-            case .privacy: return "hand.raised"
-            case .sync: return "icloud"
-            case .ai: return "text.bubble"
-            case .extensions: return "puzzlepiece.extension"
-            case .keyboard: return "keyboard"
-            case .agents: return "cursorarrow.rays"
-            case .about: return "info.circle"
-            }
-        }
-        /// A section by its name in an address or in the settings file,
-        /// the old names included: Downloads is in General now, Shortcuts
-        /// is Keyboard & Mouse.
-        static func named(_ name: String) -> Page? {
-            switch name.lowercased() {
-            case "downloads", "language": return .general
-            case "shortcuts", "mouse": return .keyboard
-            // Moyur: Themes went into Appearance; the tools and focus have a section.
-            case "themes", "theme": return .appearance
-            case "dial": return .appearance
-            case "focus", "dock": return .tools
-            case "icloud", "backup", "devices": return .sync
-            case "proxy", "vpn": return .privacy
-            default: return Page(rawValue: name.lowercased())
-            }
-        }
-        /// The rail's three blocks: the browser, your data and tools, About.
-        static var blocks: [[Page]] {
-            [[.general, .appearance, .tools, .tabs, .browsing, .spaces],
-             [.passwords, .privacy, .sync] + (AI.shipped ? [.ai] : []) + [.extensions, .keyboard, .agents],
-             [.about]]
-        }
-    }
-
-    /// The pages down the rail: six (0.3.1), and Agents (0.4). Each
-    /// gathers the groups of the sections above, in one short scroll, with
-    /// no tabs inside it and nothing behind More options: what was there is
-    /// in Advanced. The
-    /// sections still name a row's family (its control) and the page asked
-    /// for by name (moyur://settings/passwords opens Privacy).
-    /// Each page is named for what it is about, in plain words, and holds
-    /// everything on that and nothing else (2026-12-14). A group's rows most
-    /// people never need wait under More in the group's own card, not on a
-    /// page of leftovers.
-    enum Room: String, CaseIterable, Identifiable {
-        case general, look, tabs, browsing, privacy, sync, tools, keyboard, agents
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .general: return "Basics"
-            case .look: return "How it looks"
-            case .tabs: return "Tabs and windows"
-            case .browsing: return "Browsing the web"
-            case .privacy: return "Privacy and passwords"
-            case .sync: return "Sync and backup"
-            case .tools: return "Tools"
-            case .keyboard: return "Keyboard and mouse"
-            case .agents: return "Agents"
-            }
-        }
-        var icon: String {
-            switch self {
-            case .general: return "gearshape"
-            case .look: return "paintbrush"
-            case .tabs: return "square.on.square"
-            case .browsing: return "globe"
-            case .privacy: return "hand.raised"
-            case .sync: return "icloud"
-            case .tools: return "slider.horizontal.3"
-            case .keyboard: return "keyboard"
-            case .agents: return "cursorarrow.rays"
-            }
-        }
-        /// The section that stands for it, kept as the page Settings is on.
-        var home: Page {
-            switch self {
-            case .general: return .general
-            case .look: return .appearance
-            case .tabs: return .tabs
-            case .browsing: return .browsing
-            case .privacy: return .privacy
-            case .sync: return .sync
-            case .tools: return .tools
-            case .keyboard: return .keyboard
-            case .agents: return .agents
-            }
-        }
-        /// Where a section asked for by name is.
-        static func of(_ page: Page) -> Room {
-            switch page {
-            case .general, .about: return .general
-            case .appearance: return .look
-            case .tabs, .spaces: return .tabs
-            case .browsing: return .browsing
-            case .passwords, .privacy: return .privacy
-            case .sync: return .sync
-            case .tools, .ai, .extensions: return .tools
-            case .keyboard: return .keyboard
-            case .agents: return .agents
-            }
-        }
-        /// The rail's two blocks: the everyday pages, then the ones for
-        /// tools, keys and agents.
-        static let blocks: [[Room]] = [[.general, .look, .tabs, .browsing, .privacy, .sync], [.tools, .keyboard, .agents]]
     }
 
     /// The page on screen.
-    private var room: Room { Room.of(page) }
+    private var room: Room { place.room }
 
     private static let rail: CGFloat = 232
     private static let column: CGFloat = 600
     private static let width: CGFloat = 720
-    private static let height: CGFloat = 540
+    private static let height: CGFloat = 580
     /// Where a row's words start, past its icon. What goes under a row's
     /// words (pictures, lists, fields) starts there too.
     static let textInset: CGFloat = 52
@@ -225,23 +115,33 @@ struct SettingsPanel: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { follow(asked) }
         .onChange(of: asked) { _, asked in follow(asked) }
-        .onChange(of: page) { _, page in
-            Store.settings.set(page.rawValue, forKey: "settings.page")
-            browser.settingsMoved(to: page)
+        .onChange(of: place) { _, place in
+            Store.settings.set(place.path, forKey: "settings.page")
+            browser.settingsMoved(to: place)
         }
     }
 
     private func follow(_ asked: String?) {
-        guard let asked, let wanted = Page.named(asked), wanted != .ai || AI.shipped else { return }
-        // A section that is a part of its page (AI, Extensions, Shortcuts)
-        // is scrolled to there.
-        switch asked.lowercased() {
-        case "ai", "extensions", "shortcuts", "proxy", "vpn", "passwords", "about":
-            SettingsTabs.shared.target = ["vpn": "proxy", "about": "updates"][asked.lowercased()] ?? asked.lowercased()
-        default: break
+        guard let asked, let wanted = Place(named: asked), wanted != place else { return }
+        go(wanted)
+    }
+
+    /// To a page or a small page. From the rail nothing slides; a small
+    /// page comes in from the right and leaves the same way.
+    private func go(_ next: Place) {
+        query = ""
+        withAnimation(Motion.reduced ? nil : Motion.quick) { place = next }
+    }
+
+    /// Back from a small page to its page: the tab's own Back, when that is
+    /// where it leads, so the two never disagree.
+    private func up() {
+        let page = Place(room)
+        if asTab, let tab = browser.pageTab(.settings), tab.lastPage == InternalPage(.settings, page.path) {
+            tab.back()
+        } else {
+            go(page)
         }
-        guard wanted != page else { return }
-        page = wanted
     }
 
     private var card: some View {
@@ -258,7 +158,7 @@ struct SettingsPanel: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .shadow(color: .black.opacity(0.16), radius: 34, y: 12)
-        .onChange(of: page) { _, page in Store.settings.set(page.rawValue, forKey: "settings.page") }
+        .onChange(of: place) { _, place in Store.settings.set(place.path, forKey: "settings.page") }
     }
 
     // MARK: - the rail
@@ -277,6 +177,7 @@ struct SettingsPanel: View {
                 .padding(.bottom, 10)
             FindField(text: $query, focus: $finding)
                 .padding(.bottom, 10)
+            ScrollView(showsIndicators: false) { VStack(alignment: .leading, spacing: 2) {
             ForEach(Array(Room.blocks.enumerated()), id: \.offset) { index, block in
                 if index > 0 {
                     Rectangle().fill(Palette.hairline).frame(height: 1)
@@ -285,14 +186,13 @@ struct SettingsPanel: View {
                 ForEach(block) { item in
                     PageRow(title: item.title, icon: item.icon, on: !searching && room == item,
                             count: searching ? counts[item] ?? 0 : nil, chosen: chosen) {
-                        query = ""
-                        page = item.home
+                        go(Place(item))
                     }
                 }
             }
-            Spacer(minLength: 0)
+            } }
         }
-        .animation(slide, value: page)
+        .animation(slide, value: place.room)
         .padding(8)
         .frame(width: SettingsPanel.rail, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -408,11 +308,17 @@ struct SettingsPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 if !searching {
-                    Image(systemName: room.icon)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(Palette.ink)
+                    if let small = place.page {
+                        Door(icon: "chevron.left", help: "Back to \(room.title)") { up() }
+                            .accessibilityLabel("Back to \(room.title)")
+                            .accessibilityIdentifier(small.id)
+                    } else {
+                        Image(systemName: room.icon)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Palette.ink)
+                    }
                 }
-                Text(searching ? "Settings matching “\(query.trimmingCharacters(in: .whitespaces))”" : room.title)
+                Text(searching ? "Settings matching “\(query.trimmingCharacters(in: .whitespaces))”" : place.page?.title ?? room.title)
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
@@ -429,7 +335,7 @@ struct SettingsPanel: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
-                        if searching { results } else { roomBody(room) }
+                        if searching { results } else { pageBody }
                     }
                     .environment(\.ruleInset, 0)
                     .padding(.bottom, 24)
@@ -440,115 +346,113 @@ struct SettingsPanel: View {
                     .frame(maxWidth: .infinity)
                 }
                 .onAppear { DispatchQueue.main.async { arrive(reader) } }
-                .onChange(of: SettingsTabs.shared.target) { _, _ in DispatchQueue.main.async { arrive(reader) } }
             }
             // A page of its own opens at its top. One scroll view kept for
             // them all opened Tabs as far down as General had been read.
-            .id(searching ? "found" : room.rawValue)
+            .id(searching ? "found" : place.path)
         }
         .padding(.top, 18)
         .padding(.bottom, 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// A row gone to, or a part asked for (Change shortcuts…, a theme
-    /// being made, moyurtheme), brought into view once the page is drawn.
+    /// A row gone to from a result, brought into view once its page is drawn.
     private func arrive(_ reader: ScrollViewProxy) {
-        if let lit {
-            reader.scrollTo(lit, anchor: .center)
-        } else if let target = SettingsTabs.shared.target {
-            reader.scrollTo("part." + target, anchor: .top)
-            SettingsTabs.shared.target = nil
-        }
+        if let lit { reader.scrollTo(lit, anchor: .center) }
     }
 
-    /// A page: its parts one under another, each under its heading.
+    /// The page, or the small page, on screen: its cards one under another.
     @ViewBuilder
-    private func roomBody(_ room: Room) -> some View {
-        ForEach(SettingsIndex.parts(of: room), id: \.self) { id in
-            part(id, in: room)
+    private var pageBody: some View {
+        ForEach(place.page?.sections ?? SettingsIndex.plan(room).sections) { section in
+            self.section(section)
         }
     }
 
     @ViewBuilder
-    private func part(_ id: String, in room: Room) -> some View {
-        let head = SettingsIndex.heading(id)
+    private func section(_ section: SettingsSection) -> some View {
+        let lines = section.rows.flatMap(lines)
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                if let title = section.title {
+                    Text(title)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Palette.muted)
+                        .padding(.leading, 2)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                // A part draws cards of its own.
+                ForEach(lines.filter(\.isPart)) { drawnPart($0.id) }
+                let rows = lines.filter { !$0.isPart }
+                if !rows.isEmpty {
+                    Card {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, line in
+                            if index > 0 { Rule() }
+                            switch line {
+                            case .row(let item):
+                                row(item)
+                                after(item, searched: false)
+                            case .link(let small):
+                                SettingsLink(icon: small.icon, title: small.title, detail: words(for: small)) {
+                                    go(Place(room, small.id))
+                                }
+                            case .part: EmptyView()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// One line of a card.
+    private enum SettingsLine: Identifiable {
+        case row(SettingsItem), link(SettingsSub), part(String)
+        var id: String {
+            switch self {
+            case .row(let item): item.id
+            case .link(let small): small.id
+            case .part(let name): name
+            }
+        }
+        var isPart: Bool { if case .part = self { true } else { false } }
+    }
+
+    private func lines(_ word: String) -> [SettingsLine] {
+        if word.hasPrefix(">") {
+            // A small page with nothing on it now has no row.
+            return SettingsIndex.plan(room).subs.filter { small in
+                small.id == word.dropFirst() && small.sections.flatMap(\.rows).contains { $0.hasPrefix("part:") || !lines($0).isEmpty }
+            }.map(SettingsLine.link)
+        }
+        if word.hasPrefix("part:") { return [.part(String(word.dropFirst(5)))] }
+        return SettingsIndex.items(for: word).filter(shown).map(SettingsLine.row)
+    }
+
+    /// What a row says is behind it: how things are now, where one word
+    /// says it.
+    private func words(for small: SettingsSub) -> String {
+        switch small.id {
+        case "themes": return "\(ThemeStore.shared.current.name). \(small.detail)"
+        case "proxy": return VPN.shared.on ? "VPN is on" : BrowserProxy.shared.value.mode != .system ? "Proxy is on" : small.detail
+        case "usage": return usage.on ? "On. \(small.detail)" : "Off"
+        default: return small.detail
+        }
+    }
+
+    @ViewBuilder
+    private func drawnPart(_ id: String) -> some View {
         switch id {
         case "ai":
-            if AI.shipped {
-                titled(id, head) { AISettings(browser: browser, prefs: prefs) }
-            }
-        case "extensions":
-            titled(id, head) { ExtensionsPage(browser: browser) }
-        case "shortcuts":
-            titled(id, head) { ShortcutsPage(browser: browser, store: .shared, prefs: prefs) }
+            if AI.shipped { AISettings(browser: browser, prefs: prefs) }
+        case "extensions": ExtensionsPage(browser: browser)
+        case "shortcuts": ShortcutsPage(browser: browser, store: .shared, prefs: prefs)
         case "proxy":
-            titled(id, head) {
-                Card { VPNSettings() }
-                Card { ProxySettings() }
-            }
-        case "moyurtheme":
-            // Light, dark or auto first, then every theme.
-            titled(id, head) {
-                if let looks = SettingsIndex.group("theme"), !rows(of: looks.id, in: room).isEmpty { card(looks, in: room) }
-                ThemeGallery()
-                    .padding(.top, 6)
-            }
-        case "updates":
-            if let group = SettingsIndex.group(id) {
-                titled(id, head) {
-                    aboutHeader
-                    card(group, in: room)
-                }
-            }
-        default:
-            let groupID = id.hasPrefix("more.") ? String(id.dropFirst(5)) : id
-            if let group = SettingsIndex.group(groupID), !rows(of: groupID, in: room).isEmpty {
-                titled(id, head) { card(group, in: room) }
-            }
-        }
-    }
-
-    /// A part under its heading, marked for arrive(_:).
-    private func titled<Body: View>(_ id: String, _ head: (title: String, icon: String),
-                                    @ViewBuilder _ body: () -> Body) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: head.icon).font(.system(size: 10.5, weight: .medium))
-                Text(head.title).font(.system(size: 12, weight: .medium))
-            }
-            .foregroundStyle(Palette.muted)
-            .padding(.leading, 2)
-            .accessibilityAddTraits(.isHeader)
-            body()
-        }
-        .id("part." + id)
-    }
-
-    /// A group's rows: every one of them, on the group's own page.
-    private func rows(of group: String, in room: Room) -> [SettingsItem] {
-        SettingsIndex.items(in: group).filter(shown)
-    }
-
-    /// One group's card: the rows most people want, then More, which opens
-    /// on the rest in the same card.
-    private func card(_ group: SettingsGroup, in room: Room) -> some View {
-        let all = rows(of: group.id, in: room)
-        let main = all.filter { !SettingsIndex.isMore($0) }
-        let extra = all.filter(SettingsIndex.isMore)
-        let open = SettingsTabs.shared.isOpen(group.id)
-        return Card {
-            rows(main, searched: false)
-            if !extra.isEmpty {
-                if !main.isEmpty { Rule() }
-                MoreFold(open: open, count: extra.count) {
-                    withAnimation(Motion.quick) { SettingsTabs.shared.toggle(group.id) }
-                }
-                if open {
-                    Rule()
-                    rows(extra, searched: false)
-                }
-            }
+            Card { VPNSettings() }
+            Card { ProxySettings() }
+        case "themes": ThemeGallery()
+        case "about": aboutHeader
+        default: EmptyView()
         }
     }
 
@@ -595,32 +499,32 @@ struct SettingsPanel: View {
         // gone missing (idea 483).
         let found = all.filter { $0.kind != .note }
         let always = all.filter { $0.kind == .note }
-        let byGroup = Dictionary(grouping: found, by: \.group)
-        ForEach(SettingsIndex.groups.filter { byGroup[$0.id] != nil }) { group in
-            VStack(alignment: .leading, spacing: 8) {
-                Button {
-                    let first = byGroup[group.id]?.first
-                    let there = first.map(SettingsIndex.room(of:)) ?? SettingsIndex.room(ofGroup: group.id)
-                    query = ""
-                    page = there.home
-                    if let first, SettingsIndex.isMore(first) { SettingsTabs.shared.open(group.id) }
-                    SettingsTabs.shared.target = group.id == "theme" ? "moyurtheme" : group.id
-                    lit = first?.findOnly == false ? first?.id : nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { withAnimation(Motion.quick) { lit = nil } }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: group.icon).font(.system(size: 10.5, weight: .medium))
-                        Text("\(SettingsIndex.room(ofGroup: group.id).title) › \(group.title)")
-                            .font(.system(size: 12, weight: .medium))
-                        Image(systemName: "arrow.right").font(.system(size: 9, weight: .semibold)).opacity(0.6)
+        // By where they are, in the rail's order.
+        let there = Dictionary(grouping: found, by: { SettingsIndex.place(of: $0).path })
+        ForEach(SettingsIndex.paths.filter { there[$0] != nil }, id: \.self) { path in
+            let rows = there[path] ?? []
+            if let place = Place(named: path) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button {
+                        let first = rows.first
+                        go(place)
+                        lit = first?.findOnly == false ? first?.id : nil
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { withAnimation(Motion.quick) { lit = nil } }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: place.page?.icon ?? place.room.icon).font(.system(size: 10.5, weight: .medium))
+                            Text(SettingsIndex.trail(place))
+                                .font(.system(size: 12, weight: .medium))
+                            Image(systemName: "arrow.right").font(.system(size: 9, weight: .semibold)).opacity(0.6)
+                        }
+                        .foregroundStyle(Palette.muted)
+                        .padding(.leading, 2)
+                        .contentShape(Rectangle())
                     }
-                    .foregroundStyle(Palette.muted)
-                    .padding(.leading, 2)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .help("Open \(SettingsIndex.trail(place))")
+                    Card { self.rows(rows, searched: true) }
                 }
-                .buttonStyle(.plain)
-                .help("Open \(SettingsIndex.room(ofGroup: group.id).title) at \(group.title)")
-                Card { rows(byGroup[group.id] ?? [], searched: true) }
             }
         }
         if !always.isEmpty {
@@ -645,7 +549,7 @@ struct SettingsPanel: View {
         // ⌃ while it picks the tabs (Settings › Tabs and spaces).
         case "tabs.shortcuts" where prefs.usesSpaces && prefs.spacesOnCommand: return "Show tab numbers while ⌃ is held"
         // Moyur: with gestures off the edge brings nothing; the button does.
-        case "sidebar.hides" where !DockStore.shared.gestures: return "Keep the column folded away"
+        case "sidebar.hides" where !DockStore.shared.gestures: return "Keep the sidebar folded away"
         default: return item.title
         }
     }
@@ -699,7 +603,7 @@ struct SettingsPanel: View {
     @ViewBuilder
     private func pageControl(_ item: SettingsItem) -> some View {
         switch item.page {
-        case .general: generalControl(item.id)
+        case .general, .sync: generalControl(item.id)
         case .appearance: appearanceControl(item.id)
         case .tabs: tabsControl(item.id)
         case .browsing: browsingControl(item.id)
@@ -708,7 +612,10 @@ struct SettingsPanel: View {
         case .keyboard, .about: otherControl(item.id)
         case .agents: AgentSettingControl(id: item.id, prefs: prefs, browser: browser)
         case .ai: Switch(on: $prefs.ai)
-        default: EmptyView()
+        // Drawn by themselves (drawnPart). Every page named, none left to a
+        // default: from 1.4.1 to 1.8.1 iCloud, Handoff and Back Up had no
+        // switch or button here, their page having none (.sync).
+        case .tools, .extensions: EmptyView()
         }
     }
 
@@ -792,6 +699,7 @@ struct SettingsPanel: View {
             }
         case "quit.confirm": Switch(on: $prefs.confirmsQuit)
         case "hints.on": Switch(on: Binding(get: { Hints.shared.on }, set: { Hints.shared.on = $0 }))
+        case "primer.on": PrimerSwitch()
         case "downloads.folder": Pill("Change…") { chooseFolder() }
         case "downloads.lanes": LanesPicker()
         case "downloads.ask": Switch(on: $prefs.asksWhereToSave)
@@ -1995,7 +1903,7 @@ struct Pill: View {
     }
 }
 
-/// Settings › Privacy: saved choices, reset one permission at a time.
+/// Settings › Privacy and security: saved choices, reset one permission at a time.
 private struct PermissionSites: View {
     let browser: Browser
     @ObservedObject var prefs: Preferences
@@ -2120,45 +2028,6 @@ private struct RememberedAgents: View {
         let format = RelativeDateTimeFormatter()
         format.unitsStyle = .full
         return Date().timeIntervalSince(date) < 60 ? "just now" : format.localizedString(for: date, relativeTo: Date())
-    }
-}
-
-/// The last line of a card with rows held back: how many, and a chevron
-/// that opens them.
-struct MoreOptions: View {
-    let count: Int
-    let open: Bool
-    let toggle: () -> Void
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: toggle) {
-            HStack(spacing: 8) {
-                Text(open ? "Fewer options" : "More options")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Palette.ink.opacity(0.8))
-                if !open {
-                    Text("\(count)")
-                        .font(.system(size: 10.5, weight: .medium).monospacedDigit())
-                        .foregroundStyle(Palette.muted)
-                        .padding(.horizontal, 6)
-                        .frame(height: 16)
-                        .background(Palette.wash, in: Capsule())
-                }
-                Spacer()
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Palette.muted)
-                    .rotationEffect(.degrees(open ? 180 : 0))
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 38)
-            .background(hovering ? Palette.hover : .clear)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .accessibilityLabel(open ? "Fewer options" : "\(count) more options")
     }
 }
 

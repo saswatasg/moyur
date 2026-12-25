@@ -3,7 +3,7 @@ import SwiftUI
 /// Bringing things over from another browser, all in one place: which
 /// browser, which of its profiles, and what of it. Opened from Settings ›
 /// Passwords and from Bring in… in Bookmarks and Passwords; the Welcome has
-/// the short version of it. From Settings › Tools › Extensions it opens on the
+/// the short version of it. From Settings › Extensions it opens on the
 /// extensions alone.
 ///
 /// What each browser holds is counted as the sheet opens, off the main
@@ -446,7 +446,7 @@ struct ImportPanel: View {
                 if wantsArc, arc.pinned > 0, !browser.prefs.listsPins {
                     Rule()
                     Line("Keep them as pinned rows",
-                         "As in \(source.name): each pinned page a row with its name, under your pins. Turned on, it stays in Settings › Tabs and windows › Pinned rows"
+                         "As in \(source.name): each pinned page a row with its name, under your pins. Turned on, it stays in Settings › Tabs and startup › Pinned tabs"
                          + (browser.prefs.sidebar ? "" : "; rows show with the tabs down the side")) {
                         Pill("Turn on pinned rows") {
                             withAnimation(Motion.glide) { browser.prefs.listsPins = true }
@@ -458,7 +458,7 @@ struct ImportPanel: View {
                 if wantsArc, arc.pinned > 0, browser.prefs.listsPins, !browser.prefs.pinFolders {
                     Rule()
                     Line("Keep its folders as folders",
-                         "As in \(source.name): each folder of pinned pages a folder of rows, nested as it was, rather than a tab group. Turned on, it stays in Settings › Tabs and windows › Folders in pinned rows") {
+                         "As in \(source.name): each folder of pinned pages a folder of rows, nested as it was, rather than a tab group. Turned on, it stays in Settings › Tabs and startup › Pinned tabs") {
                         Pill("Turn on folders") {
                             withAnimation(Motion.glide) { browser.prefs.pinFolders = true }
                         }

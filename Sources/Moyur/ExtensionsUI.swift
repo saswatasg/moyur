@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-/// Settings › Tools › Extensions: what is installed, and the two ways in — a Chrome
+/// Settings › Extensions: what is installed, and the two ways in — a Chrome
 /// Web Store link, or a folder.
 struct ExtensionsPage: View {
     @ObservedObject var browser: Browser
@@ -496,7 +496,7 @@ struct StoreOffer: View {
     }
 }
 
-/// Settings › Tabs and windows › New tabs › Home page: what a new tab opens to, while an
+/// Settings › Appearance › New tab page › Home page: what a new tab opens to, while an
 /// extension offers a page for it. Moyur's own page with the address field
 /// ready, or the page of an extension that asked to take its place, and
 /// the way back from one that did. With nothing offered there is nothing to

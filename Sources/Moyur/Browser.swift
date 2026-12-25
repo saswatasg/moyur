@@ -225,7 +225,7 @@ final class Browser: NSObject, ObservableObject {
         get { pageTab(.settings) != nil }
         set {
             guard newValue else { return putAway(.settings) }
-            show(InternalPage(.settings, settingsPage.rawValue))
+            show(InternalPage(.settings, settingsPage.path))
             // Already open: its Find a setting takes the keys again, as it
             // does as Settings first opens (SettingsPanel).
             settingsFind += 1
@@ -363,7 +363,7 @@ final class Browser: NSObject, ObservableObject {
         fileImport?.message = "Cancelling…"
         fileImportControl?.cancel()
     }
-    /// The sheet opened from Settings › Tools › Extensions: only the extensions
+    /// The sheet opened from Settings › Extensions: only the extensions
     /// ticked, on a browser that has some. Read once as it opens.
     var bringingExtensions = false
 
@@ -605,12 +605,14 @@ final class Browser: NSObject, ObservableObject {
     /// published: only the panel reads it, as it appears.
     var settingsQueries: [UUID: String] = [:]
     /// The Settings page it opens on next.
-    var settingsPage: SettingsPanel.Page {
-        get {
-            let page = SettingsPanel.Page.named( Store.settings.string(forKey: "settings.page") ?? "") ?? .general
-            return page == .ai && !AI.shipped ? .general : page
-        }
-        set { Store.settings.set(newValue.rawValue, forKey: "settings.page") }
+    var settingsPage: SettingsPanel.Place {
+        get { SettingsPanel.Place(named: Store.settings.string(forKey: "settings.page") ?? "") ?? .init(.you) }
+        set { Store.settings.set(newValue.path, forKey: "settings.page") }
+    }
+    /// Settings, open at a page or a small page, and its find field ready.
+    func showSettings(_ place: SettingsPanel.Place) {
+        settingsPage = place
+        tuning = true
     }
     /// What is looked for and what the page answered, kept apart in
     /// `seeking` for the find bar alone to watch: published here, every
@@ -1418,7 +1420,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     /// "Use your Apple passwords?" clicked: the switch turned on, as in
-    /// Settings › Privacy › Passwords, and the pairing card where the list was. Once
+    /// Settings › Privacy and security › Passwords, and the pairing card where the list was. Once
     /// paired, the caret goes back to the box and the accounts come up.
     func useApplePasswords() {
         lowering?.cancel()
@@ -1754,7 +1756,7 @@ final class Browser: NSObject, ObservableObject {
         case .failure(Chromium.Trouble.noPassphrase):
             announce("\(name) didn't give up its keychain key")
         case .failure(Mozilla.Trouble.primaryPassword):
-            announce("\(name) has a primary password — export your passwords from it (Settings › Privacy and passwords › Passwords › ⋯ › Export) and bring in the CSV file")
+            announce("\(name) has a primary password — export your passwords from it (Settings › Passwords and autofill › Your passwords › ⋯ › Export) and bring in the CSV file")
         case .failure:
             announce("Nothing readable in \(name)")
         }
@@ -4794,6 +4796,7 @@ final class Browser: NSObject, ObservableObject {
             let left = onLeft ? dragged : target
             let right = onLeft ? target : dragged
             splits.append(TabSplit(tabs: [left.id, right.id], focused: dragged.id))
+            Primer.shared.tick(.split)
             members = [left.id, right.id]
         }
         tabs = row
@@ -4833,6 +4836,7 @@ final class Browser: NSObject, ObservableObject {
         right.groupID = current.groupID
         guard let index = tabs.firstIndex(where: { $0.id == current.id }) else { return }
         splits.append(TabSplit(tabs: [current.id, right.id], focused: right.id))
+        Primer.shared.tick(.split)
         tabs.insert(right, at: index + 1)
         focusPane(right)
         editing = true
@@ -10344,7 +10348,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
     /// A page asking to send notifications. Asked over its own page, as the
     /// camera is, and only for the page's own origin; kept per origin under
     /// the same "capture." keys, so Forget choices takes it back. A private
-    /// tab, or Settings › Privacy's switch off, is refused without a card.
+    /// tab, or Settings › Privacy and security's switch off, is refused without a card.
     @objc(_webView:requestNotificationPermissionForSecurityOrigin:decisionHandler:)
     func askedForNotifications(_ webView: WKWebView, origin: WKSecurityOrigin, decisionHandler: @escaping (Bool) -> Void) {
         if tab(for: webView)?.agent == true { return decisionHandler(false) }
@@ -11077,7 +11081,7 @@ extension Browser {
     func show(_ page: InternalPage) -> Tab {
         // A pop-up window holds its one page: Moyur's own open beside it.
         if websitePopup { return tabDestination.show(page) }
-        if page.kind == .settings, let detail = page.detail, let section = SettingsPanel.Page.named( detail) {
+        if page.kind == .settings, let detail = page.detail, let section = SettingsPanel.Place(named: detail) {
             settingsPage = section
         }
         if page.kind == .passwords { relist() }
@@ -11120,7 +11124,7 @@ extension Browser {
             show(page)
             return
         }
-        if page.kind == .settings, let detail = page.detail, let section = SettingsPanel.Page.named( detail) {
+        if page.kind == .settings, let detail = page.detail, let section = SettingsPanel.Place(named: detail) {
             settingsPage = section
         }
         // As show(_:) does: the list read before the page is drawn.
@@ -11138,9 +11142,12 @@ extension Browser {
 
     /// Settings moved to another of its sections: the tab's address says
     /// so, and comes back there after a relaunch.
-    func settingsMoved(to section: SettingsPanel.Page) {
-        guard let tab = pageTab(.settings), tab.page?.detail != section.rawValue else { return }
-        tab.show(InternalPage(.settings, section.rawValue), stepping: false)
+    func settingsMoved(to place: SettingsPanel.Place) {
+        // An address by an old name (moyur://settings/shortcuts) is already
+        // there, and is kept as it was written.
+        guard let tab = pageTab(.settings), tab.page?.detail.flatMap(SettingsPanel.Place.init(named:)) != place else { return }
+        // A small page is a step in, so Back comes back out of it.
+        tab.show(InternalPage(.settings, place.path), stepping: place.sub != nil)
         writeSessionSoon()
     }
 }

@@ -132,18 +132,16 @@ def main():
         lone = Client("alpha")
         out, err = lone.tool("tabs")
         lone.close()
-        t.ok("not listening, the bridge points at Settings › Agents", err and "Settings › Agents" in out, out)
+        t.ok("not listening, the bridge points at Settings › AI and agents", err and "Settings › AI and agents" in out, out)
 
         sv.launch()
 
         # ---- the page
         s = sv.cmd({"do": "settings"})
         rooms = [r["title"] for r in s["rooms"]]
-        t.ok("Agents is a page of its own, the last", rooms[-2:] == ["Keyboard and mouse", "Agents"], rooms)
-        parts = next((r["parts"] for r in s["rooms"] if r["id"] == "agents"), [])
-        t.ok("…with its three groups", parts == ["agentsin", "agentwork", "agentdoor"], parts)
-        on_page = [i["id"] for i in s["items"] if i.get("room") == "agents"]
-        t.ok("…holding every agent row",
+        t.ok("AI and agents is a page", "AI and agents" in rooms, rooms)
+        on_page = [i["id"] for i in s["items"] if i.get("place") == "ai/agents"]
+        t.ok("…with every agent row on its Coding agents page",
              on_page == ["agents", "agents.connect", "agents.command", "agents.profile", "agents.light", "agents.allowance",
                          "agents.uploads", "agents.tools", "agents.activity", "agents.http"], on_page)
         dev = [i["id"] for i in s["items"] if i["group"] == "developer"]

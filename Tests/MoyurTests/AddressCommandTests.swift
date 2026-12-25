@@ -78,12 +78,12 @@ final class AddressCommandTests: XCTestCase {
         XCTAssertEqual(AddressCommand.listed("hide el", in: browser).first, .menu("view.hide"))
         XCTAssertEqual(AddressCommand.listed("bar bookm", in: browser).first, .menu("bookmarks.bar"))
         XCTAssertEqual(AddressCommand.listed("priv tab", in: browser).first, .menu("file.newPrivateTab"))
-        XCTAssertEqual(AddressCommand.listed("appear", in: browser).first, .page(.appearance))
-        XCTAssertEqual(AddressCommand.listed("privacy", in: browser).first, .page(.privacy))
+        XCTAssertEqual(AddressCommand.listed("appear", in: browser).first, .page(.init(.look)))
+        XCTAssertEqual(AddressCommand.listed("privacy", in: browser).first, .page(.init(.privacy)))
         XCTAssertTrue(AddressCommand.listed("zoom", in: browser).starts(with: [.menu("view.zoomIn"), .menu("view.zoomOut")]))
         XCTAssertEqual(AddressCommand.menu("view.hide").title, "Hide Elements…")
         XCTAssertEqual(AddressCommand.menu("view.hide").key, ShortcutStore.shared.key(for: "view.hide")?.display)
-        XCTAssertEqual(AddressCommand.page(.privacy).title, "Privacy Settings")
+        XCTAssertEqual(AddressCommand.page(.init(.privacy)).title, "Settings › Privacy and security")
 
         // Never an address, nor two letters, nor what a word above already is.
         XCTAssertTrue(AddressCommand.listed("reload.com", in: browser).isEmpty)

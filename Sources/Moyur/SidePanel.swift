@@ -169,7 +169,7 @@ extension Browser {
         }
     }
 
-    /// View › Side Panel › Show Side Panel: what Settings › Tools › AI says
+    /// View › Side Panel › Show Side Panel: what Settings › AI and agents says
     /// it opens with, or else what was last there, or Claude; and closing
     /// whatever is there.
     func toggleSitePanel() {

@@ -8,7 +8,7 @@ extension L {
         "shield.line": "বিজ্ঞাপন আৰু ট্ৰেকাৰ বন্ধ কৰক",
         "shield.state.on": "এই ছাইটত বিজ্ঞাপন আৰু ট্ৰেকাৰ বন্ধ কৰা হৈছে।",
         "shield.state.visit": "আপুনি এই ছাইট এৰি নোযোৱালৈকে ইয়াত বিজ্ঞাপনৰ অনুমতি আছে।",
-        "shield.state.always": "এই ছাইটত বিজ্ঞাপনৰ সদায় অনুমতি আছে। Settings › Privacyত ইয়াৰ নাম আছে।",
+        "shield.state.always": "এই ছাইটত বিজ্ঞাপনৰ সদায় অনুমতি আছে। Settings › Privacy and securityত ইয়াৰ নাম আছে।",
         "shield.state.breaks": "Moyur-এ ইয়াত বন্ধ নকৰে, কাৰণ বন্ধ কৰিলে এই ছাইট ঠিকমতে নচলে।",
         "shield.allowFor": "এই ছাইটত বিজ্ঞাপনৰ অনুমতি দিয়ক:",
         "shield.visit": "এইবাৰৰ বাবে",

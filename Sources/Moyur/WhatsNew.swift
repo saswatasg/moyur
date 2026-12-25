@@ -204,6 +204,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.9.0"),
         Release(version: "1.8.1"),
         Release(version: "1.8.0"),
         Release(version: "1.7.2"),
@@ -292,6 +293,21 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.9.0", date: "25 December 2026",
+            headline: "Settings you can find your way around, and a shorter welcome.",
+            new: [
+                "Settings is fourteen pages named for what you\u{2019}d look for, like Passwords and autofill or Tabs and startup. What most people change is on the page, and the rest is behind a row with a \u{203A}, with Back to return. Nothing is gone, search finds every setting, and old links to a page still work.",
+                "The welcome is four short steps: bring your things over, choose where tabs go, pick a look, and a few last choices.",
+                "Get to know Moyur, a list on new tabs after the welcome: five things to try, each with a button that does it or shows you, ticked once you have. Already using Moyur? Turn it on in Settings \u{203A} About Moyur.",
+            ],
+            better: [
+                "Plainer words in Settings: the sidebar is called the sidebar.",
+            ],
+            fixed: [
+                "Sync with iCloud, Handoff, and Back up and restore had lost their switches and buttons in Settings since 1.4.1. They\u{2019}re back, in Settings \u{203A} You and Moyur.",
+            ]
+        ),
         Notes(
             version: "1.8.1", date: "25 December 2026",
             headline: "Easier to read, and tidier from new tabs to Settings.",

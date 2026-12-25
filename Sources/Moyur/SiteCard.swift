@@ -495,7 +495,7 @@ struct SiteCard: View {
                         }.padding(.horizontal, MenuMetrics.text).frame(height: MenuMetrics.row)
                     }
                     if !prefs.siteNotifications {
-                        Text("Notifications are off in Settings › Privacy and passwords.")
+                        Text("Notifications are off in Settings › Privacy and security.")
                             .font(.system(size: 11)).foregroundStyle(Color(nsColor: .secondaryLabelColor))
                             .frame(width: 230, alignment: .leading)
                             .padding(.horizontal, MenuMetrics.text).padding(.vertical, 6)

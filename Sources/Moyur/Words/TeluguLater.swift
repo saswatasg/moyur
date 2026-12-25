@@ -8,7 +8,7 @@ extension L {
         "shield.line": "ప్రకటనలు, ట్రాకర్లను ఆపండి",
         "shield.state.on": "ఈ సైట్‌లో ప్రకటనలు, ట్రాకర్లు ఆపబడ్డాయి.",
         "shield.state.visit": "మీరు ఈ సైట్ వదిలే వరకు ఇక్కడ ప్రకటనలు అనుమతించబడతాయి.",
-        "shield.state.always": "ఈ సైట్‌లో ప్రకటనలు ఎప్పుడూ అనుమతించబడతాయి. Settings › Privacyలో ఇది ఉంది.",
+        "shield.state.always": "ఈ సైట్‌లో ప్రకటనలు ఎప్పుడూ అనుమతించబడతాయి. Settings › Privacy and securityలో ఇది ఉంది.",
         "shield.state.breaks": "ఆపితే ఈ సైట్ పాడవుతుంది కాబట్టి Moyur ఇక్కడ ఆపదు.",
         "shield.allowFor": "ఈ సైట్‌లో ప్రకటనలను అనుమతించండి:",
         "shield.visit": "ఈ సందర్శనకు",

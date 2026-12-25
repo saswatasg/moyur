@@ -8,7 +8,7 @@ extension L {
         "shield.line": "বিজ্ঞাপন আর ট্র্যাকার আটকান",
         "shield.state.on": "এই সাইটে বিজ্ঞাপন আর ট্র্যাকার আটকানো আছে।",
         "shield.state.visit": "এই সাইট ছেড়ে না যাওয়া পর্যন্ত এখানে বিজ্ঞাপন চলবে।",
-        "shield.state.always": "এই সাইটে বিজ্ঞাপন সবসময় চলবে। Settings › Privacy-তে এর নাম আছে।",
+        "shield.state.always": "এই সাইটে বিজ্ঞাপন সবসময় চলবে। Settings › Privacy and security-তে এর নাম আছে।",
         "shield.state.breaks": "Moyur এখানে আটকায় না, কারণ আটকালে এই সাইট ঠিকমতো চলে না।",
         "shield.allowFor": "এই সাইটে বিজ্ঞাপন চলতে দিন:",
         "shield.visit": "এবারের মতো",

@@ -42,8 +42,7 @@ enum ColumnMenu {
         menu.addItem(.separator())
         add("Hide Sidebar") { [weak browser] in browser?.toggleFold() }
         add("Sidebar Settings…") { [weak browser] in
-            browser?.settingsPage = .tabs
-            browser?.tuning = true
+            browser?.showSettings(.init(.look, "sidebar"))
         }
         return menu
     }

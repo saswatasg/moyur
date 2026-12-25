@@ -8,7 +8,7 @@ extension L {
         "shield.line": "जाहिराती आणि ट्रॅकर अडवा",
         "shield.state.on": "या साइटवर जाहिराती आणि ट्रॅकर अडवले आहेत.",
         "shield.state.visit": "तुम्ही ही साइट सोडेपर्यंत इथे जाहिरातींना परवानगी आहे.",
-        "shield.state.always": "या साइटवर जाहिरातींना नेहमी परवानगी आहे. Settings › Privacy मध्ये तिचे नाव आहे.",
+        "shield.state.always": "या साइटवर जाहिरातींना नेहमी परवानगी आहे. Settings › Privacy and security मध्ये तिचे नाव आहे.",
         "shield.state.breaks": "Moyur इथे अडवत नाही, कारण अडवल्याने ही साइट बिघडते.",
         "shield.allowFor": "या साइटवर जाहिरातींना परवानगी द्या:",
         "shield.visit": "या भेटीपुरते",

@@ -37,12 +37,12 @@ struct Installed: Codable, Identifiable, Equatable {
     /// bring the author's latest edits in. Kept with its links resolved:
     /// the path its id was worked out from.
     var source: String? = nil
-    /// For one added from Settings › Tools › Extensions › From Safari apps: the app
+    /// For one added from Settings › Extensions › From Safari apps: the app
     /// it came in. Reload then copies only while that app's signature still
     /// holds (SafariApps.still).
     var fromApp: String? = nil
     /// A store update waiting for an OK to more access (or a different
-    /// description of it): its version. Shown in Settings › Tools › Extensions until
+    /// description of it): its version. Shown in Settings › Extensions until
     /// it is taken in, so one held can't go unseen (idea 1147).
     var heldUpdate: String? = nil
 
@@ -83,7 +83,7 @@ final class Extensions: NSObject, ObservableObject {
     @Published private(set) var errors: [String: [String]] = [:]
     /// Why each extension that is switched on isn't running: WebKit's own
     /// words from the last time it was taken up, until it next starts or
-    /// is switched off. Settings › Tools › Extensions shows it in place of a row
+    /// is switched off. Settings › Extensions shows it in place of a row
     /// that looked like any other (#1208).
     @Published private(set) var notStarted: [String: String] = [:]
 
@@ -341,7 +341,7 @@ final class Extensions: NSObject, ObservableObject {
     }
 
     /// Private tabs keep nothing and show nothing to an extension you haven't
-    /// let in (Settings › Tools › Extensions). Even to one you have, only the ones
+    /// let in (Settings › Extensions). Even to one you have, only the ones
     /// made since some extension was let in carry the controller; one made
     /// before has no page an extension could reach.
     private func seen(_ tab: Tab) -> Bool { !tab.shy || tab.carriesExtensions }
@@ -1002,7 +1002,7 @@ final class Extensions: NSObject, ObservableObject {
                 save()
             }
             guard let item = installed.first(where: { $0.id == id }), item.enabled else { return }
-            browser?.announce(await load(item) ? "\(item.name) reloaded" : "\(item.name) couldn't start" + (notStarted[id].map { ": \($0)" } ?? " — see Settings › Tools › Extensions"))
+            browser?.announce(await load(item) ? "\(item.name) reloaded" : "\(item.name) couldn't start" + (notStarted[id].map { ": \($0)" } ?? " — see Settings › Extensions"))
         }
     }
 
@@ -1326,7 +1326,7 @@ final class Extensions: NSObject, ObservableObject {
         newTabAskers.last { Store.settings.object(forKey: "extensions.newtab.\($0.id)") == nil }
     }
 
-    /// Settings › Tabs and windows › New tabs › Home page: one extension's page in new tabs, or
+    /// Settings › Appearance › New tab page › Home page: one extension's page in new tabs, or
     /// nil for Moyur's own. Every other one that asks is answered no, so
     /// none of them puts its page back in by asking again.
     func setNewTabPage(_ id: String?) {
@@ -1348,7 +1348,7 @@ final class Extensions: NSObject, ObservableObject {
         let shown = newTabPage.flatMap(Browser.extensionHost(of:))
         let replacing = holder.map { "It asked to replace the new tab page, which “\($0.name)” shows now." } ?? "It asked to replace the new tab page."
         Task {
-            let yes = await ask("Show “\(item.name)” in new tabs?", detail: "\(replacing) You can change this later in Settings › Tabs and windows › New tabs.",
+            let yes = await ask("Show “\(item.name)” in new tabs?", detail: "\(replacing) You can change this later in Settings › Appearance › New tab page.",
                                 icon: contexts[item.id]?.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: "Keep It", no: "Don't Allow")
             if yes { setNewTabPage(item.id) } else { Store.settings.set(false, forKey: "extensions.newtab.\(item.id)") }
             // The tab just opened, if it is still the page it opened on.
@@ -1536,7 +1536,7 @@ final class Extensions: NSObject, ObservableObject {
         save()
     }
 
-    /// Settings › Tools › Extensions' Review Update…: asks again now, with a window there to ask on.
+    /// Settings › Extensions' Review Update…: asks again now, with a window there to ask on.
     func reviewUpdate(_ id: String) {
         guard let item = installed.first(where: { $0.id == id }), item.fromStore else { return }
         Task { await update(item) }
@@ -1853,7 +1853,7 @@ final class Extensions: NSObject, ObservableObject {
         let name = context.webExtension.displayName ?? "An extension"
         return await ask(
             "“\(name)” wants to record your screen or a window.",
-            detail: "macOS will ask what to share. Moyur remembers your answer for \(name); Settings › Tools › Extensions takes it back.",
+            detail: "macOS will ask what to share. Moyur remembers your answer for \(name); Settings › Extensions takes it back.",
             icon: context.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: "Continue", no: "Don't Allow")
     }
 
@@ -2718,7 +2718,7 @@ private struct ExtensionActions: View {
     }
 
     /// Where it runs, from where you are: once here, always here, and the
-    /// three choices of Settings › Tools › Extensions.
+    /// three choices of Settings › Extensions.
     @ViewBuilder
     private var sites: some View {
         if let context = extensions.contexts[id], Extensions.asksForSites(context) {

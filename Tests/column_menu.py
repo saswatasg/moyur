@@ -71,7 +71,7 @@ try:
     t.ok("Paste and Go opens it in a new tab", m["tabsAfter"] == m["tabsBefore"] + 1
          and f"{sv.BASE}/pasted" in m["urls"], m)
     m = menu(x, bottom - 120, pick="Sidebar Settings…")
-    t.ok("Sidebar Settings…: Settings › Tabs", m["tuning"] and m["settingsPage"] == "tabs", m)
+    t.ok("Sidebar Settings…: Settings › Tabs and sidebar", m["tuning"] and m["settingsPage"] == "look/sidebar", m)
 
     # With folders in pinned rows: New Folder and New Live Folder….
     sv.cmd({"do": "pinfolder", "action": "on"})

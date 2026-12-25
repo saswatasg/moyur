@@ -51,6 +51,9 @@ enum ImportRecords {
         all = records
     }
 
+    /// Whether anything was ever brought from another browser.
+    static var any: Bool { !all.isEmpty }
+
     private static var all: [String: ImportRecord] {
         get {
             Store.settings.data(forKey: key)

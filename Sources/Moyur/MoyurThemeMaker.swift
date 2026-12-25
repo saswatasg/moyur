@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-// Settings › Look › Theme: every theme as a small picture of the
+// Settings › Appearance › Themes: every theme as a small picture of the
 // window wearing it, and the maker for your own. A theme is four colours
 // for each look — the window, the page, the text and the accent — and the
 // whole browser wears it while it is being made, so what you see is what
@@ -15,12 +15,9 @@ struct ThemeGallery: View {
     @State private var deleting: ThemeRecipe?
     @State private var said: String?
 
-    /// Settings, open at Appearance › Theme.
+    /// Settings, open at Appearance › Themes.
     @MainActor static func open() {
-        SettingsTabs.shared.choose("moyurtheme", on: .appearance)
-        guard let browser = Browsers.front else { return }
-        browser.settingsPage = .appearance
-        browser.show(InternalPage(.settings, SettingsPanel.Page.appearance.rawValue))
+        Browsers.front?.showSettings(.init(.look, "themes"))
     }
 
     /// The same, with a new theme started.

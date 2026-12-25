@@ -57,7 +57,7 @@ enum Store {
         return WKWebsiteDataStore(forIdentifier: probeStore(1))
     }
 
-    /// Settings › Privacy › Prevent cross-site tracking, turned off. WebKit's
+    /// Settings › Privacy and security › Prevent cross-site tracking, turned off. WebKit's
     /// tracking prevention, as in Safari, clears what a site it has seen
     /// redirect you — a sign-in through Google or Apple, say — left in local
     /// storage once you haven't opened it for a week or a month of use, and a

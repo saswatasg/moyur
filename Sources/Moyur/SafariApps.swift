@@ -4,7 +4,7 @@ import Security
 /// Safari web extensions that come inside Mac apps (idea 888, #1272). Such an
 /// app carries its extension's manifest and scripts unpacked, in
 /// `Contents/PlugIns/<X>.appex/Contents/Resources`, beside a native part
-/// that only Safari talks to. Settings › Tools › Extensions › From Safari apps, off
+/// that only Safari talks to. Settings › Extensions › From Safari apps, off
 /// unless you turn it on, lists those found in /Applications and
 /// ~/Applications; Add copies that folder in as any unpacked extension
 /// (Extensions.installFolder), asking first with what it wants.
@@ -18,7 +18,7 @@ import Security
 /// and a Safari content blocker (a different kind of .appex, a JSON rule list
 /// with no manifest.json) isn't listed at all.
 enum SafariApps {
-    /// The key Settings › Tools › Extensions › From Safari apps keeps its switch under.
+    /// The key Settings › Extensions › From Safari apps keeps its switch under.
     static let key = "extensions.safariApps"
 
     /// What `com.apple.Safari.web-extension` names in an .appex's Info.plist.

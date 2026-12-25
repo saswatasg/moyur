@@ -9,12 +9,12 @@ import WebKit
 // Your own tabs are untouched.
 //
 // Images come back for a screenshot, or when the agent opens a page with
-// images: true. Settings › Agents › Load only what agents need turns it
+// images: true. Settings › AI and agents › Load only what agents need turns it
 // all off.
 
 enum AgentLoading {
     static let key = "agentLight"
-    /// On unless turned off in Settings › Agents.
+    /// On unless turned off in Settings › AI and agents.
     static var on: Bool { Store.settings.object(forKey: key) as? Bool ?? true }
 
     /// Frames from other sites that still load: payments, sign-ins, checks

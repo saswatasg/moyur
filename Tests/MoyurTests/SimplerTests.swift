@@ -4,30 +4,50 @@ import XCTest
 /// The simpler Moyur of 2026-12-14: Settings' plain pages, hints, and the
 /// commands kept out of the menu bar.
 final class SimplerTests: XCTestCase {
-    /// Every group is on exactly one page, and every page has something.
-    @MainActor func testEveryGroupOnOnePage() {
-        let placed = SettingsIndex.rooms.flatMap(\.parts)
-        XCTAssertEqual(placed.count, Set(placed).count, "a part on two pages")
-        let drawn: Set<String> = ["shortcuts", "proxy", "ai", "extensions"]
-        for group in SettingsIndex.groups where group.id != "theme" {
-            XCTAssertTrue(placed.contains(group.id), "\(group.id) is on no page")
-        }
-        for part in placed where !drawn.contains(part) {
-            XCTAssertNotNil(SettingsIndex.group(part), "\(part) isn't a group")
-        }
+    /// Every row is in exactly one place, on a page or a small page behind
+    /// one, and every place has something.
+    @MainActor func testEveryRowInOnePlace() {
+        var placed: [String] = []
         for room in SettingsPanel.Room.allCases {
-            XCTAssertFalse(SettingsIndex.parts(of: room).isEmpty, "\(room) is empty")
+            let plan = SettingsIndex.plan(room)
+            XCTAssertFalse(plan.sections.isEmpty, "\(room) is empty")
             XCTAssertTrue(SettingsPanel.Room.blocks.flatMap { $0 }.contains(room), "\(room) isn't on the rail")
-            XCTAssertEqual(SettingsPanel.Room.of(room.home), room, "\(room)'s page leads elsewhere")
+            XCTAssertEqual(plan.subs.map(\.id).count, Set(plan.subs.map(\.id)).count)
+            let words = plan.sections.flatMap(\.rows)
+            // Each small page has its row, and each such row its page.
+            XCTAssertEqual(Set(words.filter { $0.hasPrefix(">") }.map { String($0.dropFirst()) }), Set(plan.subs.map(\.id)), "\(room)")
+            for word in words + plan.subs.flatMap(\.sections).flatMap(\.rows) where !word.hasPrefix(">") {
+                let rows = SettingsIndex.items(for: word)
+                XCTAssertTrue(word.hasPrefix("part:") || !rows.isEmpty || word == "group:devices", "\(word) is nothing")
+                placed += rows.map(\.id)
+            }
         }
+        XCTAssertEqual(placed.count, Set(placed).count, "in two places: \(Dictionary(grouping: placed) { $0 }.filter { $0.value.count > 1 }.keys)")
+        let all = SettingsIndex.items.filter { !$0.findOnly && !SettingsIndex.movedToTools.contains($0.id) }.map(\.id)
+        XCTAssertEqual(Set(all).subtracting(placed), [], "on no page")
     }
 
     /// Each page is named for what it is about, in plain words.
     func testPagesHavePlainNames() {
         XCTAssertEqual(SettingsPanel.Room.allCases.map(\.title), [
-            "Basics", "How it looks", "Tabs and windows", "Browsing the web", "Privacy and passwords",
-            "Sync and backup", "Tools", "Keyboard and mouse", "Agents",
+            "You and Moyur", "Passwords and autofill", "Privacy and security", "Appearance", "Search",
+            "Tabs and startup", "Performance", "AI and agents", "Downloads", "Languages and typing",
+            "Pages and video", "Keyboard and mouse", "Extensions", "About Moyur",
         ])
+    }
+
+    /// A place's address leads back to it, and the names older versions,
+    /// menus and saved tabs used still lead somewhere sensible.
+    func testPlacesByName() {
+        for path in SettingsIndex.paths { XCTAssertEqual(SettingsPanel.Place(named: path)?.path, path) }
+        for (old, new) in ["general": "you", "sync": "you", "appearance": "look", "moyurtheme": "look/themes", "appearance/moyurtheme": "look/themes",
+                           "tools": "look/buttons", "browsing": "media", "spaces": "tabs/spaces", "agents": "ai/agents",
+                           "shortcuts": "keyboard/shortcuts", "keyboard/shortcuts": "keyboard/shortcuts", "proxy": "privacy/proxy",
+                           "vpn": "privacy/proxy", "usage": "privacy/usage", "clear": "privacy/clear", "permissions": "privacy/permissions",
+                           "passwords": "passwords", "extensions": "extensions", "about": "about", "tabs/closing": "tabs/switching"] {
+            XCTAssertEqual(SettingsPanel.Place(named: old)?.path, new, old)
+        }
+        XCTAssertNil(SettingsPanel.Place(named: "nonsense"))
     }
 
     /// A hint waits for the welcome, the first day, and a day since the last.

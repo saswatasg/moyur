@@ -229,7 +229,7 @@ struct ArchivePanel: View {
 
     private var empty: String {
         browser.prefs.tabLife.interval == nil
-            ? "Tabs never close by themselves (Settings › Tabs and windows)."
+            ? "Tabs never close by themselves (Settings › Performance)."
             : "Nothing yet. Tabs Moyur closes for you land here."
     }
 

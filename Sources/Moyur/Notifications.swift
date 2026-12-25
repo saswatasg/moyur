@@ -50,7 +50,7 @@ final class SiteNotifications: NSObject {
         return out
     }
 
-    /// The sites allowed to send notifications, for Settings › Privacy.
+    /// The sites allowed to send notifications, for Settings › Privacy and security.
     static var allowed: [String] { choices.filter(\.value).map(\.key).sorted() }
 
     static func forget(_ origin: String) {

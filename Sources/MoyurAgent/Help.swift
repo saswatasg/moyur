@@ -62,7 +62,7 @@ let helpTopics: [(name: String, text: String)] = [
         ref is given) · no_match: find by other words · timeout: wait longer or check changes ·
         declined: the person said no, don't ask again · secret_field: ask_person to type it ·
         too_many_tabs: close one (tabs close=pN) · not_yours: only your own tabs · uploads_off: the person adds
-        a folder in Settings › Agents · tool_off: the person turns it on there · eval_host: eval runs only on
+        a folder in Settings › AI and agents · tool_off: the person turns it on there · eval_host: eval runs only on
         this Mac's own addresses and sites the person added.
         """),
     ("safety", """
@@ -82,11 +82,11 @@ let helpTopics: [(name: String, text: String)] = [
         What your tabs download goes into Moyur Agent in the person's downloads folder, never opened; the next
         look says once when each starts or ends. files lists yours: d1 done report.csv, then its full path, which
         you can read with your own tools. files id=d1 path=~/Projects/x/report.csv copies it into a folder the
-        person allowed in Settings › Agents, never over a file that's there. To put a file into a page's file
+        person allowed in Settings › AI and agents, never over a file that's there. To put a file into a page's file
         field: act steps="upload e12 ~/cv.pdf", from such a folder. Over 100 MB, or more than 20 a session, is refused.
         """),
     ("extras", """
-        Tools only there once the person turns them on in Settings › Agents, each for tabs opened after:
+        Tools only there once the person turns them on in Settings › AI and agents, each for tabs opened after:
         network page=p1 [filter=api] — the tab's fetch and XHR calls, latest last: status, type, size and the
         start of a text answer, secrets masked. console page=p1 [level=error] [pattern=…] — its messages and
         uncaught errors. recipe_save name=site-search steps="type e5 {query}; click e9" keeps steps that

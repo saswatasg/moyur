@@ -897,7 +897,7 @@ private struct Choice: View {
     }
 }
 
-// MARK: - Settings › Tools › AI
+// MARK: - Settings › AI and agents
 
 struct AISettings: View {
     @ObservedObject var browser: Browser

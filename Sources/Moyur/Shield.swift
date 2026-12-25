@@ -75,7 +75,7 @@ final class Shield: ObservableObject {
     /// this site, beats switching off everywhere and forgetting to switch
     /// back. Kept by site, not host (Moyur 0.3.0): example.com covers
     /// www.example.com and m.example.com, so a site's mobile pages and its
-    /// checkout on another of its names come along. Settings › Privacy lists
+    /// checkout on another of its names come along. Settings › Privacy and security lists
     /// them, each with Remove.
     @Published private(set) var paused: Set<String> = Set(
         (Store.settings.stringArray(forKey: Shield.pausedKey) ?? []).map(Shield.site(of:))
@@ -147,7 +147,7 @@ final class Shield: ObservableObject {
         save()
     }
 
-    /// Settings › Privacy's Remove: blocking again on `site`.
+    /// Settings › Privacy and security's Remove: blocking again on `site`.
     func allow(_ site: String) {
         paused.remove(site)
         save()

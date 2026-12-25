@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-// Settings › Agents (0.4): letting coding agents use Moyur, on a page of its
+// Settings › AI and agents (0.4): letting coding agents use Moyur, on a page of its
 // own between Tools and Advanced. Three groups: letting them in (the switch,
 // Connect, the command), while they work (where they sign in, the site
 // allowance, folders they may upload from and save into, extra tools), and other programs
@@ -244,7 +244,7 @@ struct AgentEvalSites: View {
 }
 
 /// The latest sessions in the activity log, each opened to its steps with
-/// Show. Under Settings › Agents › What agents did.
+/// Show. Under Settings › AI and agents › What agents did.
 struct AgentActivityList: View {
     /// Bumped by Clear, so the list reads the log again.
     @MainActor static var cleared = 0 { didSet { NotificationCenter.default.post(name: clearedNote, object: nil) } }

@@ -27,7 +27,7 @@ enum AddressCommand: Equatable {
     /// A menu command, by its id in Command.all.
     case menu(String)
     /// A Settings page, opened on that page.
-    case page(SettingsPanel.Page)
+    case page(SettingsPanel.Place)
 
     /// The words, which run on Return when typed whole.
     static let allCases: [AddressCommand] = [
@@ -47,7 +47,7 @@ enum AddressCommand: Equatable {
         case .passwords: return ["passwords"]
         case .toggleSidebar: return ["toggle sidebar", "sidebar"]
         case .menu(let id): return [Command.named(id)?.title ?? id]
-        case .page(let page): return ["\(page.title) Settings"]
+        case .page(let page): return ["Settings \u{203A} \(page.page?.title ?? page.room.title)", "\(page.page?.title ?? page.room.title) Settings"]
         }
     }
 
@@ -82,7 +82,7 @@ enum AddressCommand: Equatable {
         switch self {
         case .newSpace: return browser.prefs.usesSpaces
         case .menu(let id): return Self.offers(id, in: browser)
-        case .page(let page): return page != .ai || AI.shipped
+        case .page: return true
         default: return true
         }
     }
@@ -100,8 +100,7 @@ enum AddressCommand: Equatable {
         case .toggleSidebar: browser.toggleSidebar()
         case .menu(let id): Command.named(id)?.run(browser)
         case .page(let page):
-            browser.settingsPage = page
-            browser.tuning = true
+            browser.showSettings(page)
         }
     }
 
@@ -190,7 +189,7 @@ enum AddressCommand: Equatable {
         let asked = needle.split(separator: " ")
         let taken = Set([matching(needle, in: browser), near(needle, in: browser)].compactMap { $0?.commandID })
         let candidates = Command.all.map { AddressCommand.menu($0.id) }
-            + SettingsPanel.Page.allCases.map { AddressCommand.page($0) }
+            + SettingsIndex.paths.compactMap(SettingsPanel.Place.init(named:)).map { AddressCommand.page($0) }
         var first: [AddressCommand] = [], rest: [AddressCommand] = []
         for candidate in candidates {
             if let id = candidate.commandID, taken.contains(id) { continue }

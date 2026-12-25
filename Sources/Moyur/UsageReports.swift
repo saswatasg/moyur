@@ -18,7 +18,7 @@ import MetricKit
 // from one Mac sending twice, and nothing links one month to the next. The
 // server keeps no internet address.
 //
-// On unless turned off in Settings › Privacy and passwords. Nothing goes until
+// On unless turned off in Settings › Privacy and security. Nothing goes until
 // Moyur has said so: on the welcome's last page for a new install, on the card
 // after the update for everyone who had Moyur before (`told`). Turned off,
 // what was counted is thrown away and nothing more is counted or sent.

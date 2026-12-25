@@ -44,7 +44,7 @@ enum Today {
         let name: String
         /// Its bookmark in the Home folder, when it is pinned.
         let pinned: Bookmark.ID?
-        /// The Chrome Web Store's own tile (Settings › Tabs and windows ›
+        /// The Chrome Web Store's own tile (Settings › Tabs and startup › Spaces and profiles ›
         /// New tabs), not one of your sites.
         var store = false
         var id: String { url.absoluteString }
@@ -202,12 +202,15 @@ enum Today {
     /// What the board draws, in order, for a page this tall.
     struct Plan {
         var sites: Int
+        /// Rows of "Get to know Moyur" (Primer.swift): all, one, or none.
+        var guide = 0
         var cards: Bool
         var rows = 3
         var foot: Bool
         var height: CGFloat {
             var parts: [CGFloat] = []
             if sites > 0 { parts.append(Today.sitesHeight(sites)) }
+            if guide > 0 { parts.append(PrimerCard.height(rows: guide)) }
             if cards { parts.append(Today.cardHeight(rows: rows)) }
             if foot { parts.append(Today.footHeight) }
             return parts.reduce(0, +) + CGFloat(max(0, parts.count - 1)) * 14
@@ -219,11 +222,12 @@ enum Today {
     static func foot(sites: Int, blocked: Int) -> Bool { blocked > 0 || sites > 0 }
 
     /// `rows`: the most rows any card has.
-    static func plan(sites: Int, cards: Int, rows: Int = 3, foot: Bool, room: CGFloat?) -> Plan {
-        var plan = Plan(sites: sites, cards: cards > 0, rows: rows, foot: foot)
+    static func plan(sites: Int, guide: Int = 0, cards: Int, rows: Int = 3, foot: Bool, room: CGFloat?) -> Plan {
+        var plan = Plan(sites: sites, guide: guide, cards: cards > 0, rows: rows, foot: foot)
         guard let room else { return plan }
         if plan.height > room { plan.cards = false }
         if plan.height > room { plan.sites = min(sites, columns) }
+        if plan.height > room { plan.guide = min(guide, 1) }
         if plan.height > room { plan.foot = false }
         return plan
     }
@@ -231,6 +235,11 @@ enum Today {
     @MainActor static func shows(_ browser: Browser) -> Bool {
         browser.prefs.homeGrid && !browser.prefs.homeTiles && browser.active?.isBlank == true
             && browser.typing.typed.isEmpty
+    }
+
+    /// The list's rows on this tab: none in a private one, or once put away.
+    @MainActor static func guide(_ tab: Tab?) -> Int {
+        Primer.shared.on && tab?.shy == false ? Primer.Step.allCases.count : 0
     }
 
     /// How tall the board stands under the field: what goes under it (the
@@ -241,7 +250,7 @@ enum Today {
         let room = browser.window?.contentView.map { room($0.bounds.height) }
         let count = sites(browser, history: history).count
         let cards = Today.cards(browser, history: history)
-        return plan(sites: count, cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0,
+        return plan(sites: count, guide: guide(tab), cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0,
                     foot: foot(sites: count, blocked: BlockedTally.shared.week), room: room).height
     }
 
@@ -257,6 +266,7 @@ enum Today {
                  "rows": card.rows.map(\.title)] as [String: Any]
             },
             "blocked": BlockedTally.shared.week,
+            "guide": ["on": Primer.shared.on, "rows": guide(tab), "done": Primer.shared.done.map(\.rawValue).sorted()] as [String: Any],
             "height": Double(height(browser)),
             "hidden": Array(hidden(in: history)).sorted(),
         ]
@@ -411,6 +421,7 @@ struct TodayBoard: View {
     @ObservedObject private var todos = TodoStore.shared
     @ObservedObject private var notes = NotesStore.shared
     @ObservedObject private var sync = ICloudSync.shared
+    @ObservedObject private var primer = Primer.shared
     @State private var editing = false
     @State private var hovered: String?
 
@@ -422,10 +433,11 @@ struct TodayBoard: View {
         let blocked = BlockedTally.shared.week
         GeometryReader { page in
             let width = min(Metrics.fieldWidth + 120, max(0, page.size.width - 28))
-            let plan = Today.plan(sites: sites.count, cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0, foot: Today.foot(sites: sites.count, blocked: blocked),
+            let plan = Today.plan(sites: sites.count, guide: Today.guide(browser.active), cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0, foot: Today.foot(sites: sites.count, blocked: blocked),
                                   room: Today.room(page.size.height))
             VStack(spacing: 14) {
                 if plan.sites > 0 { grid(Array(sites.prefix(plan.sites))) }
+                if plan.guide > 0 { PrimerCard(browser: browser, rows: plan.guide) }
                 if plan.cards { row(cards) }
                 if plan.foot { foot(blocked, sites: !sites.isEmpty) }
             }

@@ -78,7 +78,7 @@ struct AgentAskCard: View {
                 }
             }
             HStack(spacing: 12) {
-                // Only when you turned it on in Settings › Agents, and
+                // Only when you turned it on in Settings › AI and agents, and
                 // never for a payment.
                 if ask.siteOffer, case .press(_, let site) = ask.kind {
                     Button { AgentControl.shared.tickSite(session, event: NSApp.currentEvent) } label: {
@@ -598,7 +598,7 @@ private struct AgentQuestion: View {
         guard let launcher = session.launcher else { return "" }
         return "Next time, if it is started by \(launcher.name), signed by \(launcher.who), and calls itself “\(session.client)”, "
             + "it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. "
-            + "Stop shows as ever, and stopping it asks again next time. Forget it in Settings › Agents."
+            + "Stop shows as ever, and stopping it asks again next time. Forget it in Settings › AI and agents."
     }
 
     /// The name is the program's own word for itself; this is macOS's.

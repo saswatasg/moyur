@@ -8,7 +8,7 @@ extension L {
         "shield.line": "ବିଜ୍ଞାପନ ଓ ଟ୍ରାକର୍ ଅଟକାନ୍ତୁ",
         "shield.state.on": "ଏହି ସାଇଟରେ ବିଜ୍ଞାପନ ଓ ଟ୍ରାକର୍ ଅଟକାଯାଇଛି।",
         "shield.state.visit": "ଆପଣ ଏହି ସାଇଟ ଛାଡ଼ିବା ପର୍ଯ୍ୟନ୍ତ ଏଠାରେ ବିଜ୍ଞାପନକୁ ଅନୁମତି ଅଛି।",
-        "shield.state.always": "ଏହି ସାଇଟରେ ବିଜ୍ଞାପନକୁ ସବୁବେଳେ ଅନୁମତି ଅଛି। Settings › Privacyରେ ଏହାର ନାମ ଅଛି।",
+        "shield.state.always": "ଏହି ସାଇଟରେ ବିଜ୍ଞାପନକୁ ସବୁବେଳେ ଅନୁମତି ଅଛି। Settings › Privacy and securityରେ ଏହାର ନାମ ଅଛି।",
         "shield.state.breaks": "Moyur ଏଠାରେ ଅଟକାଏ ନାହିଁ, କାରଣ ଅଟକାଇଲେ ଏହି ସାଇଟ ଠିକ୍ ଚାଲେ ନାହିଁ।",
         "shield.allowFor": "ଏହି ସାଇଟରେ ବିଜ୍ଞାପନକୁ ଅନୁମତି ଦିଅନ୍ତୁ:",
         "shield.visit": "ଏହି ଥର ପାଇଁ",

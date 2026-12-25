@@ -299,6 +299,7 @@ final class MoyurChat: ObservableObject {
         let turn = Turn(question: asked.question, ask: asked.ask, page: page, shy: shy, origin: provider.origin,
                         name: provider == .custom ? provider.host : provider.name)
         turns.append(turn)
+        Primer.shared.tick(.ask)
         let messages = Self.messages(turns, room: provider.room, fence: fence)
         let does = mayDo && !shy
         let system = AIPage.system(fence: fence, does: does)

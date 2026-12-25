@@ -17,7 +17,7 @@ import Security
 //
 // - The helper only answers Apple's extension ids, so Moyur gives the
 //   Chrome extension's. That is the unofficial part, and why this is off
-//   unless turned on in Settings › Privacy › Passwords.
+//   unless turned on in Settings › Privacy and security › Passwords.
 // - Pairing is your doing: Connect… starts it, the helper shows its own
 //   six-digit code, you type it into Moyur. The key it yields lives in
 //   memory only and dies with the helper; next launch asks for a code again,

@@ -195,9 +195,7 @@ struct ShortcutsOverlay: View {
                 Spacer()
                 Button(L.t("shortcuts.change")) {
                     MoyurShortcuts.close()
-                    browser.settingsPage = .keyboard
-                    SettingsTabs.shared.choose("shortcuts", on: .keyboard)
-                    browser.show(InternalPage(.settings, SettingsPanel.Page.keyboard.rawValue))
+                    browser.showSettings(.init(.keyboard, "shortcuts"))
                 }
                 .buttonStyle(.link)
                 .font(.system(size: 11.5))

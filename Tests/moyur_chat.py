@@ -265,7 +265,7 @@ def case_panel(t):
     if PICTURES:
         PICTURES.mkdir(parents=True, exist_ok=True)
         for dark in (False, True):
-            sv.cmd({"do": "drawn", "what": "settings", "room": "tools", "tab": True, "path": str(PICTURES / f"8-settings{'-dark' if dark else ''}.png"), "width": 900, "height": 1500, "dark": dark})
+            sv.cmd({"do": "drawn", "what": "settings", "room": "ai", "tab": True, "path": str(PICTURES / f"8-settings{'-dark' if dark else ''}.png"), "width": 900, "height": 1500, "dark": dark})
 
 
 def main():

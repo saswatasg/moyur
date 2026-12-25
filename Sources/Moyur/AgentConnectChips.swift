@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings › Agents › Connect an agent: a button for each agent, ticked
+/// Settings › AI and agents › Connect an agent: a button for each agent, ticked
 /// once it can use Moyur, on a line under the row's words, and under them
 /// a link that copies the lines for any other.
 struct AgentConnectChips: View {

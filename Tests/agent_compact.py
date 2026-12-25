@@ -350,7 +350,7 @@ def main():
         out, err = a.tool("act", page=page, steps='click e9zz')
         t.ok("a ref never given says the closest", re.search(r"✗ click e9zz · no such ref · closest: e[0-9a-z]+ ", out), out)
         out, err = a.tool("act", page=page, steps=f'upload "CV" ~/Downloads/cv.pdf')
-        t.ok("uploads are off until a folder is allowed", "· uploads are off · the person can allow a folder in Settings › Agents" in out, out)
+        t.ok("uploads are off until a folder is allowed", "· uploads are off · the person can allow a folder in Settings › AI and agents" in out, out)
         reset = ref(forms, r'button "Reset view"')
         out, err = a.tool("act", page=page, steps=f"reload; click {reset}")
         t.ok("a ref after a reload is found again", f"(re-found as" in out and "dialog shown" in out, out)

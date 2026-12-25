@@ -5,7 +5,7 @@ import Security
 
 // Moyur's local HTTP door for agents: MCP over Streamable HTTP at
 // http://127.0.0.1:9333/mcp, and a plain JSON API, POST /v1/<tool> with a
-// tool's arguments. Off unless turned on in Settings › Agents, and only while
+// tool's arguments. Off unless turned on in Settings › AI and agents, and only while
 // "Let agents use Moyur" is on.
 //
 // It holds no tool code. Each session is the bridge an agent's own config
@@ -17,7 +17,7 @@ import Security
 //
 // Who may: loopback only, never another interface. Every request needs the
 // install's token (Authorization: Bearer …), kept 0600 in the Agent folder
-// and shown in Settings › Agents, where it can be made afresh. A request
+// and shown in Settings › AI and agents, where it can be made afresh. A request
 // whose Host isn't loopback (a DNS rebinding) or that carries a web page's
 // Origin is refused, and no CORS is ever answered: no website reaches it.
 
@@ -26,7 +26,7 @@ final class AgentHTTP: ObservableObject, @unchecked Sendable {
     static let log = Logger(subsystem: "com.pavo.browser", category: "Agent")
 
     static let defaultPort: UInt16 = 9333
-    /// Turned on in Settings › Agents (off unless).
+    /// Turned on in Settings › AI and agents (off unless).
     static var on: Bool { Store.settings.bool(forKey: "agentHTTP") }
     static var port: UInt16 {
         let asked = Store.settings.integer(forKey: "agentHTTPPort")
@@ -121,7 +121,7 @@ final class AgentHTTP: ObservableObject, @unchecked Sendable {
         if wait { q.sync(execute: work) } else { q.async(execute: work) }
     }
 
-    /// Settings › Agents' switch.
+    /// Settings › AI and agents' switch.
     @MainActor func set(on: Bool) {
         Store.settings.set(on, forKey: "agentHTTP")
         if on, AgentControl.shared.running { start() } else if !on { stop() }
@@ -280,7 +280,7 @@ final class AgentHTTP: ObservableObject, @unchecked Sendable {
         let auth = request.header("authorization") ?? ""
         guard auth.lowercased().hasPrefix("bearer "), Self.same(String(auth.dropFirst(7)).trimmingCharacters(in: .whitespaces), token) else {
             respond(connection, 401, ["WWW-Authenticate": "Bearer"],
-                    json: ["error": "Needs Moyur's token: Authorization: Bearer <token>, from Settings › Agents"])
+                    json: ["error": "Needs Moyur's token: Authorization: Bearer <token>, from Settings › AI and agents"])
             return
         }
         let path = request.path.split(separator: "?").first.map(String.init) ?? request.path
