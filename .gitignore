@@ -16,3 +16,6 @@ __pycache__/
 
 # The site as published: drawn by site/make.py, with the release files
 site/public/
+
+# The site's pictures before they are made into WebP (site/pictures.py)
+site/raw/

@@ -162,7 +162,7 @@
     var names = scene.querySelectorAll('.rail button');
     var strip = scene.querySelector('.strip');
     var words = steps.map(function (el) { return [el.querySelector('h3'), el.querySelector('p')]; });
-    var frames = steps.map(function (el) { return el.querySelector('.frame'); });
+    var frames = steps.map(function (el) { return el.querySelector('.stage') || el.querySelector('.frame'); });
     var mask = scene.querySelector('.mask'), masked = mask && mask.querySelector('img');
     var close = kind === 'zoom' && frames[0] && frames[0].querySelector('img');
     var near = -1, was = -1, primed = false, top = 0, span = 1, tall = 1, intro = 0.5, travel = 0;
@@ -170,9 +170,9 @@
       tall = pin.offsetHeight;
       top = track.getBoundingClientRect().top + window.scrollY;
       span = Math.max(1, track.offsetHeight - tall);
-      // The share of the track the headline takes: 0.8 of a screen, as the
+      // The share of the track the headline takes: 0.65 of a screen, as the
       // stylesheet sizes it.
-      intro = 0.8 * tall / span;
+      intro = 0.65 * tall / span;
       if (strip) travel = Math.max(0, strip.scrollWidth - show.clientWidth);
       // The page keeps room at the top for its bar when it goes to a place;
       // a resting place sits that much lower, so the page rests where meant.
@@ -356,7 +356,7 @@
   // the train that opens there. It moves only when the page does.
   document.querySelectorAll('canvas[data-fall]').forEach(function (cv) {
     if (!cv.getContext || still) return;
-    var marks = ['#trust', '#tour', '#features', '#tabs', '#switching', '#quiet', '#themes', '#agents', '#questions'].map(function (id) { return document.querySelector(id); }).filter(Boolean);
+    var marks = ['#ai', '#answers', '#quiet', '#agents', '#themes', '#tour', '#features', '#switching', '#trust', '#questions'].map(function (id) { return document.querySelector(id); }).filter(Boolean);
     var foot = document.querySelector('canvas[data-train]');
     var W = 0, H = 0, fh = 0, fw = 0, rest = 0, dim = 1, tops = [];
     var cur = null, running = false;

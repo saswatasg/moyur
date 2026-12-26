@@ -39,7 +39,7 @@ STAGES = {
     "1.0.2": ("Feedback", "Send Feedback became a form on this site, passed on by its one small function; the first update to reach 1.0.1 by itself."),
 }
 
-PAGES = [("/#tour", "Tour", False), ("/agents", "Agents", False), ("/releases", "Releases", True), ("https://github.com/saswatasg/moyur", "Source", False)]
+PAGES = [("/#ai", "Moyur’s AI", False), ("/agents", "Agents", False), ("/releases", "Releases", True), ("https://github.com/saswatasg/moyur", "Source", False)]
 SOURCE = "https://github.com/saswatasg/moyur"
 
 # Where Moyur runs, in the order the versions come: the Mac now, then
@@ -61,7 +61,7 @@ def platforms():
 # for search engines.
 FAQ = [
     ("What is the Moyur browser?",
-     "Moyur is a web browser for the Mac, built on the WebKit already in macOS. It keeps your tabs in a column you can read, stops ads and cookie banners, and lets your coding agents browse beside you. Moyur, ময়ূর, is the peacock in Bengali."),
+     "Moyur is a web browser for the Mac, built on the WebKit already in macOS. It has an AI of its own that answers questions and does jobs for you, stops ads and trackers before they load, and keeps your tabs in a column you can read. Moyur, ময়ূর, is the peacock in Bengali."),
     ("Is Moyur free?",
      "Yes, for personal use: Moyur is free to download and use, with no account, and all of its source is on GitHub. It is under the PolyForm Noncommercial licence, so using it to make money needs a commercial licence."),
     ("Which Macs does it run on?",
@@ -246,7 +246,7 @@ def page(path, title, description, body, home=False, data=""):
       <p class="small">A calm browser for the Mac, free for personal use. <span class="bn">ময়ূর</span>, Moyur, is the peacock in Bengali.</p>
       <p class="small">© 2026 Moyur · PolyForm Noncommercial licence</p>
     </div>
-    <div><h2 class="foot">Moyur</h2><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#features">Every day</a></li><li><a href="/#questions">Questions</a></li></ul></div>
+    <div><h2 class="foot">Moyur</h2><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#ai">Moyur’s AI</a></li><li><a href="/#features">Every day</a></li><li><a href="/#questions">Questions</a></li></ul></div>
     <div><h2 class="foot">For agents</h2><ul><li><a href="/agents">Connect an agent</a></li><li><a href="/agents#safety">What waits for you</a></li><li><a href="/agents#tools">The tools</a></li></ul></div>
     <div><h2 class="foot">Platforms</h2><ul class="platform-list">{PLATFORM_ITEMS}</ul></div>
     <div><h2 class="foot">About</h2><ul><li><a href="{SOURCE}">Source on GitHub</a></li><li><a href="/feedback">Feedback</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/credits">Credits and licences</a></li></ul></div>
@@ -296,10 +296,11 @@ BROWSERS = ["Safari", "Chrome", "Arc", "Dia", "Zen", "Firefox", "Brave", "Edge",
 # changes it as the page is scrolled: a step has a name, a shorter one for
 # the rail under the window, a picture (Tests/site_pictures.py) and a line.
 SCENES = {
-    "tabs": [
-        ("Column", "Column", "w-balanced", "Every tab keeps its name, however many are open"),
-        ("Icons", "Icons", "w-icons", "Fold the column to icons when the page needs room"),
-        ("Top", "Top", "w-top", "Or keep the familiar row across the top"),
+    "ai": [
+        ("Ask about the page", "Ask", "w-ai-ask", "The answer comes from the page in front of you"),
+        ("Give it a job", "Job", "w-ai-do", "It opens, presses and reads in its own tab, and lists each step as it goes"),
+        ("Come back to the answer", "Answer", "w-ai-done", "Your page never moved, and what it did is there to check"),
+        ("It asks before it matters", "Asks first", "w-ai-gate", "Anything that could buy, send, post, delete or sign in waits for your yes"),
     ],
     "quiet": [
         ("As the site sends it", "As sent", "w-quiet-off", "Merriam-Webster’s word of the day arrives with two adverts"),
@@ -315,6 +316,13 @@ SCENES = {
              ("Power", "Power", "w-dial-power", "Todo, Notes and Settings too: every tool beside the tabs"),
              ("Everything", "Everything", "w-dial-everything", "And your bookmarks in a bar across the top")],
 }
+# Moyur's AI works in the side panel, too small to read in a picture of the
+# whole window: the same part of the same picture, lifted out at its own size.
+POPS = {"w-ai-ask": "p-ai-ask", "w-ai-do": "p-ai-do", "w-ai-done": "p-ai-done", "w-ai-gate": "p-ai-gate"}
+# How the tabs sit, under the dial.
+TRIO = [("Column", "w-tabs-side", "Every tab keeps its name"),
+        ("Icons", "w-tabs-icons", "Room for the page, every tab still there"),
+        ("Top", "w-tabs-top", "The row you know")]
 CURRENT = ' aria-current="step"'
 # The pictures' widths: the large one and the small one (name-s).
 WIDE = {"w-agent-ask": 1340}
@@ -329,10 +337,11 @@ def asset(name):
     return f"/assets/img/{name}.webp?v={hashlib.sha256(file.read_bytes()).hexdigest()[:8]}"
 
 
-def picture(name, alt, big, small, sizes):
+def picture(name, alt, big, small, sizes, tall=None, first=False):
     """A picture in two widths; the browser takes the one the screen needs."""
+    wait = 'fetchpriority="high"' if first else 'loading="lazy" decoding="async"'
     return (f'<img src="{asset(name)}" srcset="{asset(name + "-s")} {small}w, {asset(name)} {big}w" sizes="{sizes}" '
-            f'width="{big}" height="{big * 5 // 8}" loading="lazy" decoding="async" alt="{e(alt)}">')
+            f'width="{big}" height="{tall or big * 5 // 8}" {wait} alt="{e(alt)}">')
 
 
 def languages():
@@ -352,6 +361,9 @@ def scenes(found):
             if key == "quiet" and n:
                 img = f'<span class="mask">{img}</span>'
             shown = f'<figure class="frame">{img}</figure>'
+            if shot in POPS:
+                close = picture(POPS[shot], "", 758, 480, "(min-width: 721px) 460px, 84vw", 794)
+                shown = f'<div class="stage">{shown}<div class="pop" aria-hidden="true">{close}</div></div>'
             items.append(f'          <li class="step"><h3>{e(name)}</h3>{shown}<p>{e(line)}</p></li>')
         out[f"steps_{key}"] = "\n".join(items)
         out[f"rail_{key}"] = "\n".join(
@@ -387,7 +399,19 @@ def scenes(found):
         + "".join(f'<li>{icon(mark)}<div><h4>{e(name)}</h4><p>{e(line)}</p></div></li>' for name, line, mark in tools)
         + '</ul></div>'
         for group, tools in TOOLSET)
-    out["smartphone_icon"] = icon("smartphone")
+    out["hero_shot"] = picture(
+        "plain", "A new tab in Moyur’s Plain theme, dark: a greeting, an address field, your sites and today’s to-dos, "
+        "with the tabs in a column on the left and the tools at its foot.", 2000, 1100, "(min-width: 1250px) 1100px, 92vw", first=True)
+    out["trio"] = "\n".join(
+        f'      <li><figure class="frame">{picture(shot, f"Moyur with its tabs as {name.lower()}.", 1100, 720, "(min-width: 901px) 380px, calc(100vw - 48px)", 688)}</figure>'
+        f'<h4>{e(name)}</h4><p>{e(line)}</p></li>' for name, shot, line in TRIO)
+    card = "(min-width: 1168px) 600px, (min-width: 901px) 52vw, calc(100vw - 48px)"
+    out["look_shot"] = picture("s-look", "The third step of Moyur’s welcome: light, dark or automatic, and six themes to pick from.",
+                               1200, 700, card, 870)
+    out["settings_shot"] = picture("s-settings", "Moyur’s Settings on Passwords and autofill: the pages listed on the left with a search field, "
+                                   "a few switches on the right, and two rows that open more.", 1200, 700, card, 870)
+    for mark in ("laptop", "gift", "key"):
+        out[f"{mark}_icon"] = icon(mark)
     out["browsers"] = "".join(f"<span>{e(name)}</span>" for name in BROWSERS)
     return out
 
@@ -400,10 +424,10 @@ def search_data(current, builds):
     """What the home page says about itself to search engines."""
     app = {
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Moyur", "alternateName": "Moyur Browser",
-        "description": "A calm browser for the Mac, free for personal use: a quiet tab column, ads and cookie banners handled, your own VPN, and coding agents that ask before they press.",
+        "description": "A calm browser for the Mac, free for personal use: an AI that does jobs in a tab of its own, ads and cookie banners handled, a quiet tab column, and coding agents that ask before they press.",
         "applicationCategory": "BrowserApplication", "operatingSystem": "macOS 14 or later",
         "softwareVersion": current["version"], "url": ADDRESS + "/", "downloadUrl": ADDRESS + "/Moyur.dmg",
-        "image": ADDRESS + "/assets/img/og.png", "screenshot": ADDRESS + "/assets/img/hero.webp",
+        "image": ADDRESS + "/assets/img/og.png", "screenshot": ADDRESS + "/assets/img/plain.webp",
         "license": "https://polyformproject.org/licenses/noncommercial/1.0.0", "codeRepository": SOURCE, "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         "releaseNotes": ADDRESS + "/releases",
@@ -563,7 +587,7 @@ def main():
 
     pages = [
         ("index.html", "/", "Moyur Browser: a calm browser for the Mac",
-         "The Moyur browser is a calm browser for the Mac, free for personal use. A quiet tab column, ads blocked, cookie banners answered “only necessary”, your own VPN, and coding agents that ask before they press.",
+         "The Moyur browser is a calm browser for the Mac, free for personal use. Its own AI does jobs in a tab of its own and asks first, ads and trackers never load, and your tabs stay readable.",
          fill((SRC / "index.html").read_text(), values), True),
         ("releases.html", "/releases", "Releases",
          "Every Moyur release: what each one brought and how it was built.", releases(found), False),

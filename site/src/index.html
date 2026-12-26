@@ -3,7 +3,7 @@
     <canvas aria-hidden="true"></canvas>
     <div class="copy">
       <h1 id="hero-title">{{hero_title}}</h1>
-      <p class="lede">The Moyur browser is free for the Mac. It keeps your tabs in a column you can read, stops ads and cookie banners before they load, and lets your coding agents browse beside you, asking before they press.</p>
+      <p class="lede">The Moyur browser is free for the Mac. Tell it what you need and it gets on with it in a tab of its own, asking before anything that matters. Ads and trackers never load.</p>
       <div class="actions">
         <a class="button" href="{{arm_dmg}}" download>{{download_icon}} Download for Mac</a>
         <a class="button quiet" href="https://github.com/saswatasg/moyur">{{github_icon}} Read the source</a>
@@ -11,91 +11,44 @@
       <p class="meta">Moyur {{version}} · free for personal use · macOS 14 or later · Apple Silicon, or the <a href="{{intel_dmg}}" download>Intel build</a></p>
     </div>
     <figure class="window">
-      <div class="frame"><img src="/assets/img/plain.webp" width="2000" height="1250" fetchpriority="high" alt="A new tab in Moyur’s Plain theme, dark: a greeting, an address field, five sites and today’s to-dos, with the tabs in a column on the left and the tools at its foot."></div>
+      <div class="frame">{{hero_shot}}</div>
     </figure>
     <p class="said">Every new tab opens on today: your sites, your to-dos, and what was blocked this week.</p>
   </div>
 </section>
 
-<section class="plain" id="trust" aria-labelledby="trust-title">
-  <div class="wrap">
-    <header class="title rise">
-      <p class="label">Trust</p>
-      <h2 id="trust-title">Nothing to sign up for, and what you browse stays yours</h2>
-      <p class="lede">What you browse stays on your Mac or in your own iCloud, never with us, and every line of the browser is there to read.</p>
-    </header>
-    <dl class="ledger rise">
-      <div><dt>Account</dt><dd>None</dd></div>
-      <div><dt>Source</dt><dd>On GitHub</dd></div>
-      <div><dt>Price</dt><dd>Free</dd></div>
-      <div><dt>Engine</dt><dd>WebKit, as in Safari</dd></div>
-      <div><dt>Signed</dt><dd>Notarised by Apple</dd></div>
-      <div><dt>Licence</dt><dd>PolyForm Noncommercial</dd></div>
-    </dl>
-  </div>
-</section>
-
-<section class="scene" id="tour" data-scene data-kind="dial" style="--steps:{{count_dial}}" aria-labelledby="dial-title">
+<section class="scene" id="ai" data-scene data-kind="dial" style="--steps:{{count_ai}}" aria-labelledby="ai-title">
   <div class="track">
     <div class="pin">
       <header class="title">
-        <p class="label"><span>1</span>Calm by design</p>
-        <h2 id="dial-title">From just the page to everything, on one dial</h2>
-        <p class="lede">Start with just the page. Turn it up when you want your tabs, tools and bookmarks in view, and back down when you don’t.</p>
+        <p class="label"><span>1</span>Moyur’s own AI</p>
+        <h2 id="ai-title">Tell it what you need, and keep reading</h2>
+        <p class="lede">It lives in the side panel. Ask about the page you’re on, or give it a job: it opens a tab of its own, and yours stays where it is.</p>
       </header>
       <div class="show">
         <ol class="steps">
-{{steps_dial}}
+{{steps_ai}}
         </ol>
-        <nav class="rail" aria-label="The dial">
-{{rail_dial}}
+        <nav class="rail" aria-label="What Moyur’s AI does">
+{{rail_ai}}
         </nav>
       </div>
     </div>
   </div>
 </section>
 
-<section class="plain" id="features" aria-labelledby="features-title">
+<section class="plain" id="answers" aria-labelledby="answers-title">
   <div class="wrap">
     <header class="title rise">
-      <p class="label"><span>2</span>Every day</p>
-      <h2 id="features-title">Every tool you reach for, none in the way</h2>
-      <p class="lede">Each one waits in the window until you want it, and the dial decides what stays in view.</p>
+      <h2 id="answers-title">Answers from an AI you choose</h2>
+      <p class="lede">It stays off until you set it up. Pick where the answers come from, and change it whenever you like.</p>
     </header>
-    <div class="toolset rise">
-{{toolset}}
+    <div class="sources rise">
+      <div>{{laptop_icon}}<h3>On this Mac</h3><p>Ollama or LM Studio. What you ask is answered on your Mac.</p></div>
+      <div>{{gift_icon}}<h3>A free account</h3><p>Gemini, Groq or Mistral. Make a free key with them and paste it once.</p></div>
+      <div>{{key_icon}}<h3>Your own key</h3><p>Anthropic, OpenAI, OpenRouter or another service. You pay them, never Moyur.</p></div>
     </div>
-  </div>
-</section>
-
-<section class="scene" id="tabs" data-scene style="--steps:{{count_tabs}}" aria-labelledby="tabs-title">
-  <div class="track">
-    <div class="pin">
-      <header class="title">
-        <p class="label"><span>3</span>Tabs</p>
-        <h2 id="tabs-title">Tabs you can read, where you want them</h2>
-        <p class="lede">A column with every name, a strip of icons, or the row you know. <kbd>⇧⌘S</kbd> moves them, <kbd>⌘S</kbd> hides them.</p>
-      </header>
-      <div class="show">
-        <ol class="steps">
-{{steps_tabs}}
-        </ol>
-        <nav class="rail" aria-label="How the tabs sit">
-{{rail_tabs}}
-        </nav>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="plain" id="switching" aria-labelledby="switching-title">
-  <div class="wrap">
-    <header class="title rise">
-      <p class="label">Switching</p>
-      <h2 id="switching-title">Bring your things from the browser you use now</h2>
-      <p class="lede">Passwords, bookmarks, history, open tabs and extensions. Arc’s and Zen’s spaces come across as spaces, and you can leave out any single item. Chrome extensions work too: the Chrome Web Store’s Add button adds them to Moyur.</p>
-    </header>
-    <p class="names rise" aria-label="The browsers Moyur brings things from">{{browsers}}</p>
+    <p class="fine mid">Keys stay in this Mac’s keychain. Passwords and card numbers are always left to you.</p>
   </div>
 </section>
 
@@ -103,7 +56,7 @@
   <div class="track">
     <div class="pin">
       <header class="title">
-        <p class="label"><span>4</span>Private by default</p>
+        <p class="label"><span>2</span>Private by default</p>
         <h2 id="quiet-title">Ads and trackers never load</h2>
         <p class="lede">Nothing to install and nothing to switch on. Cookie banners are answered “only necessary”, and the ones that offer no “no” are hidden.</p>
       </header>
@@ -127,34 +80,13 @@
   </div>
 </section>
 
-<section class="scene" id="themes" data-scene data-kind="strip" aria-labelledby="themes-title">
-  <div class="track">
-    <div class="pin">
-      <header class="title">
-        <p class="label"><span>5</span>Yours</p>
-        <h2 id="themes-title">New tabs drawn from Indian art</h2>
-        <p class="lede">Twenty themes, sixteen with art drawn for Moyur, and Moyur itself in {{language_count}} languages.</p>
-      </header>
-      <div class="show">
-        <ol class="strip">
-{{strip}}
-        </ol>
-      </div>
-    </div>
-  </div>
-  <p class="say">{{language_count}} languages, twelve of them Indian, each in its own script</p>
-  <div class="drift" data-drift aria-label="The languages Moyur speaks">
-{{tongues}}
-  </div>
-</section>
-
 <section class="scene" id="agents" data-scene data-kind="zoom" style="--steps:{{count_agents}}" aria-labelledby="agents-title">
   <div class="track">
     <div class="pin">
       <header class="title">
-        <p class="label"><span>6</span>For builders</p>
+        <p class="label"><span>3</span>For builders</p>
         <h2 id="agents-title">Your coding agents browse beside you</h2>
-        <p class="lede">Claude Code, Codex, Claude and Cursor work in Moyur while you read, and passwords never reach them.</p>
+        <p class="lede">Claude Code, Codex, Claude and Cursor work in Moyur, in tabs and sign-ins of their own. Passwords never reach them.</p>
       </header>
       <div class="show">
         <ol class="steps">
@@ -194,6 +126,112 @@
       </div>
       <figure class="frame shot tall">{{inspect_shot}}</figure>
     </div>
+  </div>
+</section>
+
+<section class="scene" id="themes" data-scene data-kind="strip" aria-labelledby="themes-title">
+  <div class="track">
+    <div class="pin">
+      <header class="title">
+        <p class="label"><span>4</span>Yours</p>
+        <h2 id="themes-title">New tabs drawn from Indian art</h2>
+        <p class="lede">Twenty themes, sixteen with art drawn for Moyur, and Moyur itself in {{language_count}} languages.</p>
+      </header>
+      <div class="show">
+        <ol class="strip">
+{{strip}}
+        </ol>
+      </div>
+    </div>
+  </div>
+  <p class="say">{{language_count}} languages, twelve of them Indian, each in its own script</p>
+  <div class="drift" data-drift aria-label="The languages Moyur speaks">
+{{tongues}}
+  </div>
+</section>
+
+<section class="scene" id="tour" data-scene data-kind="dial" style="--steps:{{count_dial}}" aria-labelledby="dial-title">
+  <div class="track">
+    <div class="pin">
+      <header class="title">
+        <p class="label"><span>5</span>Calm by design</p>
+        <h2 id="dial-title">From just the page to everything, on one dial</h2>
+        <p class="lede">Start with just the page. Turn it up when you want your tabs, tools and bookmarks in view, and back down when you don’t.</p>
+      </header>
+      <div class="show">
+        <ol class="steps">
+{{steps_dial}}
+        </ol>
+        <nav class="rail" aria-label="The dial">
+{{rail_dial}}
+        </nav>
+      </div>
+    </div>
+  </div>
+  <div class="wrap then" id="tabs">
+    <header class="sub rise">
+      <h3>And your tabs, where you like them</h3>
+      <p><kbd>⇧⌘S</kbd> moves them, <kbd>⌘S</kbd> hides them.</p>
+    </header>
+    <ul class="trio rise">
+{{trio}}
+    </ul>
+  </div>
+</section>
+
+<section class="plain" id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <header class="title rise">
+      <p class="label"><span>6</span>Every day</p>
+      <h2 id="features-title">Every tool you reach for, none in the way</h2>
+      <p class="lede">Each one waits in the window until you want it, and the dial decides what stays in view.</p>
+    </header>
+    <div class="toolset rise">
+{{toolset}}
+    </div>
+  </div>
+</section>
+
+<section class="plain" id="switching" aria-labelledby="switching-title">
+  <div class="wrap">
+    <header class="title rise">
+      <p class="label"><span>7</span>Moving in</p>
+      <h2 id="switching-title">Settled in after four short steps</h2>
+      <p class="lede">Bring your things, choose where tabs go, pick a look and start. You can skip any of them.</p>
+    </header>
+    <div class="fresh rise">
+      <figure class="frame shot card">{{look_shot}}</figure>
+      <div class="fresh-copy">
+        <h3>Pick a look, bring your things</h3>
+        <p>Light or dark, and a theme you like. Then your passwords, bookmarks, history, open tabs and extensions from the browser you use now. Arc’s and Zen’s spaces come across as spaces, and you can leave out any single item. The Chrome Web Store’s Add button works too.</p>
+        <p class="names" aria-label="The browsers Moyur brings things from">{{browsers}}</p>
+      </div>
+    </div>
+    <div class="fresh turned rise">
+      <figure class="frame shot card">{{settings_shot}}</figure>
+      <div class="fresh-copy">
+        <h3>Settings that say what they do</h3>
+        <p>Fourteen plainly named pages. Each opens on what people change most, and the rest waits one row away. Search finds any of it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="plain" id="trust" aria-labelledby="trust-title">
+  <div class="wrap">
+    <header class="title rise">
+      <p class="label">Trust</p>
+      <h2 id="trust-title">Nothing to sign up for, and what you browse stays yours</h2>
+      <p class="lede">What you browse stays on your Mac or in your own iCloud, never with us, and every line of the browser is there to read.</p>
+    </header>
+    <dl class="ledger rise">
+      <div><dt>Account</dt><dd>None</dd></div>
+      <div><dt>Source</dt><dd>On GitHub</dd></div>
+      <div><dt>Price</dt><dd>Free</dd></div>
+      <div><dt>Engine</dt><dd>WebKit, as in Safari</dd></div>
+      <div><dt>Signed</dt><dd>Notarised by Apple</dd></div>
+      <div><dt>Licence</dt><dd>PolyForm Noncommercial</dd></div>
+    </dl>
   </div>
 </section>
 
