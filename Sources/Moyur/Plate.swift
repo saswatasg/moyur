@@ -90,13 +90,13 @@ struct Plate<Content: View, Foot: View>: View {
             }
         }
         .frame(width: width, alignment: .leading)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.panel, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.16), radius: 34, y: 12)
+        .depth(.window)
     }
 }
 
@@ -118,9 +118,9 @@ struct Card<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content() }
             .background(Palette.ground)
-            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Round.box, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.box, style: .continuous)
                     .strokeBorder(Palette.hairline, lineWidth: 1)
             )
     }
@@ -171,7 +171,7 @@ struct Line<Control: View>: View {
                     .foregroundStyle(Palette.ink)
                 if let detail {
                     Text(detail)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -191,7 +191,7 @@ struct Caption: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(.system(size: 11.5, weight: .medium))
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(Palette.muted)
             .padding(.leading, 2)
     }
@@ -210,7 +210,7 @@ struct Hunt: View {
                 .foregroundStyle(Palette.muted)
             ZStack(alignment: .leading) {
                 if text.isEmpty {
-                    Text(prompt).foregroundStyle(Palette.muted.opacity(0.7))
+                    Text(prompt).foregroundStyle(Palette.muted)
                 }
                 TextField("", text: $text)
                     .textFieldStyle(.plain)
@@ -229,7 +229,7 @@ struct Hunt: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Palette.wash, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
     }
 }
 
@@ -264,7 +264,7 @@ struct Quick: View {
             // On one line, whatever room is left: in the narrow downloads
             // card, Resume, Retry and Remove broke in the middle of a word.
             Text(title)
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(tint)
                 .lineLimit(1)
                 .fixedSize()

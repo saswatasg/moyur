@@ -213,7 +213,7 @@ final class SyncDefaultTests: XCTestCase {
     func testSwitchesFromTheStartNeverComeBackAsNewOrEarlier() {
         let prefs = Shared.prefs
         let old = Set(WhatsNew.toggles.filter { $0.since == WhatsNew.fromTheStart }.map(\.title))
-        XCTAssertGreaterThan(old.count, 50)
+        XCTAssertGreaterThan(old.count, 40)
         for version in ["1.0.1", "1.0.2", "1.0.16", "1.0.22", "1.1.0", "2.0.0"] {
             let rows = WhatsNew.rows(for: WhatsNew.Release(version: version), prefs: prefs)
             XCTAssertTrue(old.isDisjoint(with: rows.own.map(\.title)), version)

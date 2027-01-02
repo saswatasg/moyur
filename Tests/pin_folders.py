@@ -36,15 +36,18 @@ try:
     t.ok("Work is drawn, Docs inside it", any("Work" in x for x in flat) and any("Docs" in x for x in flat), flat)
     saved = st.get("saved") or []
     t.ok("pins.json keeps each pin's folder", ["a", "Work"] in saved and ["b", "Docs"] in saved, saved)
-    # A folder's row is as tall as a pin's beside it, normal and roomier.
+    # Row heights, normal and roomier.
     for roomy in (False, True):
         d = pf(action="drawn", roomy=roomy)
         hs = d.get("heights") or []
-        folders_h = {h[2] for h in hs if h[0] == "folder"}
-        pins_h = {h[2] for h in hs if h[0] == "pin"}
+        # At the top as tall as a loose tab's row; inside a folder a little
+        # smaller, a folder and a tab alike (the notch's size by depth).
+        tall = {h[1]: h[2] for h in hs}
         mode = "roomier" if roomy else "normal"
-        t.ok(f"{mode}: a folder row is as tall as a tab row ({d.get('row')})",
-             folders_h == pins_h == {d.get("row")}, hs)
+        t.ok(f"{mode}: a folder row at the top is as tall as a tab row ({d.get('row')})",
+             tall.get("Work") == tall.get("c") == d.get("row"), hs)
+        t.ok(f"{mode}: inside a folder, a folder and its tabs are alike and smaller",
+             tall.get("Docs") == tall.get("a") == tall.get("b") and tall.get("a", 99) < d.get("row"), hs)
     pf(action="drawn", roomy=False)
     # A folder carried by its heading: out of its folder, reordered, back in.
     def tops(st): return [x[2] for x in st.get("lines") or [] if x[0] == "folder" and x[1] == 0]

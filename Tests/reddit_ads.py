@@ -29,13 +29,13 @@ PAGE = b"""<!doctype html><title>feed</title>
 <shreddit-dynamic-ad-link style="display:block;height:20px">Ad</shreddit-dynamic-ad-link>
 <comment-tree-ad style="display:block;height:20px">Ad</comment-tree-ad>
 <shreddit-comment style="display:block;height:40px">a normal comment</shreddit-comment>
-<div class="advert-note" style="height:20px">class that merely contains ad</div>
+<div class="shaded-note" style="height:20px">class that merely has "ad" in it (not one EasyList itself names)</div>
 </shreddit-feed>"""
 
 COUNT = """(function(){
  function shown(sel){var n=0;document.querySelectorAll(sel).forEach(function(e){if(e.getBoundingClientRect().height>0)n++});return n}
  return JSON.stringify({ads:shown('shreddit-ad-post,shreddit-comments-page-ad,shreddit-sidebar-ad,shreddit-dynamic-ad-link,comment-tree-ad,.promotedlink'),
-   normal:shown('shreddit-post,shreddit-comment,.advert-note')})})()"""
+   normal:shown('shreddit-post,shreddit-comment,.shaded-note')})})()"""
 
 
 class H(BaseHTTPRequestHandler):

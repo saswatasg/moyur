@@ -27,7 +27,7 @@ final class Primer: ObservableObject {
             case .bring: "square.and.arrow.down"
             case .standard: "checkmark.seal"
             case .split: "rectangle.split.2x1"
-            case .ask: "text.bubble"
+            case .ask: "sparkles"
             case .fold: "macwindow"
             }
         }
@@ -156,7 +156,7 @@ struct PrimerCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text("Get to know Moyur")
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Palette.ink)
                 Text("\(all.count - left.count) of \(all.count)")
                     .font(.system(size: 11).monospacedDigit())
@@ -179,9 +179,9 @@ struct PrimerCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: Self.height(rows: rows), alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.ink.opacity(0.03)))
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline))
+        .background(RoundedRectangle(cornerRadius: Round.card, style: .continuous).fill(Palette.ink.opacity(0.03)))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.card, style: .continuous).strokeBorder(Palette.hairline))
         .onAppear { primer.look() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in primer.look() }
     }
@@ -194,22 +194,22 @@ struct PrimerCard: View {
                 .foregroundStyle(done ? Palette.accent : Palette.muted)
                 .frame(width: 18)
             Text(step.title)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(done ? Palette.muted : Palette.ink)
                 .lineLimit(1)
             if !done, let key = step.key {
                 Text(key)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Palette.muted)
                     .padding(.horizontal, 5)
                     .frame(height: 17)
-                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.mark, style: .continuous))
             }
             Spacer(minLength: 8)
             if !done {
                 Button { primer.show(step, in: browser) } label: {
                     Text(step.button)
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Palette.ink)
                         .padding(.horizontal, 10)
                         .frame(height: 22)

@@ -124,7 +124,8 @@ def run(name, req, to):
 
 
 try:
-    sv.setup(sidebar=True, spaces=True)
+    # Compact: the address of the page in front changes only on landing.
+    sv.setup(sidebar=True, spaces=True, **{"address.shown": False})
     world()
     sv.launch()
     sv.cmd({"do": "resize", "width": 1100, "height": 820, "steps": 1})

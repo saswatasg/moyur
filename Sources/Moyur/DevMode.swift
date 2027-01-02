@@ -93,6 +93,12 @@ final class DevMode: ObservableObject {
         if sites.isEmpty { store.removeObject(forKey: Self.sitesKey) } else { store.set(sites, forKey: Self.sitesKey) }
     }
 
+    /// Settings › Advanced: the site goes by itself again.
+    func forget(_ host: String) {
+        sites[host] = nil
+        if sites.isEmpty { store.removeObject(forKey: Self.sitesKey) } else { store.set(sites, forKey: Self.sitesKey) }
+    }
+
     func toggle(_ tab: Tab) { set(!isOn(tab), for: tab.pageAddress, shy: tab.shy) }
 
     /// Whether reloads of the site at `url` skip the cache.
@@ -161,7 +167,7 @@ struct DevBar: View {
             .frame(height: 26)
             .background(Palette.ground, in: Capsule())
             .overlay(Capsule().strokeBorder(Palette.hairline, lineWidth: 1))
-            .shadow(color: .black.opacity(0.08), radius: 12, y: 3)
+            .depth(.menu)
             .padding(10)
             .transition(.opacity)
         }
@@ -175,7 +181,7 @@ struct DevBar: View {
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(on ? Palette.ink : Palette.muted)
                 .frame(width: 22, height: 22)
-                .background(on ? Palette.wash : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(on ? Palette.wash : .clear, in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

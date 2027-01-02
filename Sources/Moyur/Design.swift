@@ -25,6 +25,9 @@ enum Palette {
     /// The peacock's eye: gold in Moyur's own theme, the accent in a theme
     /// that names none.
     static var highlight: Color { ThemeStore.shared.current.swatch.highlight }
+    /// The address field on a new tab, the tiles under it, and what is chosen
+    /// on the page's own ground.
+    static var field: Color { ThemeStore.shared.current.swatch.field }
     /// Around the page's card, with the tabs down the side: the column, the
     /// bookmarks bar and the gaps share it, a touch off the page's white, so
     /// the card reads as one (see CardEdge).
@@ -105,11 +108,11 @@ struct Greys {
     static let white = Greys(wash: shade(0.063, 0.073), hover: shade(0.035, 0.045),
                              tile: shade(0.063, 0.073).opacity(0.55), pinLive: shade(0.10, 0.112),
                              washOnTile: shade(0.0294, 0.0342), hoverOnTile: shade(0.004, 0.005),
-                             muted: shade(0.56, 0.5281), faint: shade(0.17, 0.236))
+                             muted: shade(0.60, 0.58), faint: shade(0.17, 0.236))
     static let frame = Greys(wash: shade(0.0628, 0.0865), hover: shade(0.0419, 0.0595),
                              tile: shade(0.0314, 0.0432), pinLive: shade(0.0995, 0.1243),
                              washOnTile: shade(0.0324, 0.0452), hoverOnTile: shade(0.0108, 0.0169),
-                             muted: shade(0.54, 0.5459), faint: shade(0.1309, 0.2649))
+                             muted: shade(0.62, 0.60), faint: shade(0.1309, 0.2649))
 
     private static func shade(_ light: CGFloat, _ dark: CGFloat) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
@@ -166,6 +169,15 @@ enum Look: String, CaseIterable, Identifiable {
     /// follows it (see ThemeStore.select).
     nonisolated(unsafe) static var chosen: Look = .system
 
+    /// Whether this is dark now, whatever theme is on.
+    var dim: Bool {
+        switch self {
+        case .light: return false
+        case .dark: return true
+        case .system: return UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
+        }
+    }
+
     func apply() {
         Look.chosen = self
         // A theme with only one look sets the app to it; otherwise Settings
@@ -178,28 +190,85 @@ enum Look: String, CaseIterable, Identifiable {
     }
 }
 
+/// The roundings there are, each with Apple's curve. One thing inside another
+/// is round the same centre: the outer one, less the gap between them.
+enum Round {
+    /// A mark, a key, a small picture.
+    static let mark: CGFloat = 4
+    /// Something small inside a button or a row.
+    static let chip: CGFloat = 6
+    /// Buttons, rows, fields.
+    static let button: CGFloat = 9
+    /// A group of rows, a card inside a card.
+    static let box: CGFloat = 12
+    /// The page, menus and small cards.
+    static let card: CGFloat = 14
+    /// Panels and questions over the page.
+    static let panel: CGFloat = 18
+}
+
+/// How far something is lifted off what is under it: three heights, no more.
+enum Depth {
+    /// On the page: a pill, a thumb.
+    case page
+    /// Menus and cards over the page.
+    case menu
+    /// A small card in a window of its own, whose margin is all the room
+    /// its shadow has: it fades out within 18 points.
+    case card
+    /// Windows and panels in front of everything.
+    case window
+
+    private static func shade(_ light: CGFloat, _ dark: CGFloat) -> Color {
+        Color(nsColor: NSColor(name: nil) { look in
+            .black.withAlphaComponent(look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
+        })
+    }
+    static let onPage = shade(0.12, 0.30), onMenu = shade(0.14, 0.36), onWindow = shade(0.20, 0.50)
+
+    var colour: Color { switch self { case .page, .card: Depth.onPage; case .menu: Depth.onMenu; case .window: Depth.onWindow } }
+    var radius: CGFloat { switch self { case .page: 4; case .menu: 20; case .card: 9; case .window: 36 } }
+    var drop: CGFloat { switch self { case .page: 1; case .menu: 6; case .card: 3; case .window: 12 } }
+}
+
+extension View {
+    /// Lifted that far, or, when `on` is false, lying flat.
+    func depth(_ depth: Depth, on: Bool = true) -> some View {
+        shadow(color: on ? depth.colour : .clear, radius: depth.radius, y: depth.drop)
+    }
+}
+
 enum Metrics {
     /// The tab strip. The window's title bar is grown to match it so the
     /// traffic lights come down with the tabs — otherwise giving the row room
     /// to breathe just leaves it sitting below three buttons it used to line
-    /// up with. Shorter tab bar, with the tabs across the top, takes it down
-    /// to a few points above and below the 28-point tabs: a strip, not a
-    /// toolbar. The column keeps the full band, as its first row shares it.
+    /// up with. The column keeps the full band, as its first row shares it.
     @MainActor static var strip: CGFloat {
-        Shared.prefs.compactStrip && !Shared.prefs.sidebar ? 36 : 52
+        Shared.prefs.sidebar ? 52 : 46
     }
-    /// With the tabs down the side the page is a card: this far from the
-    /// window's edges (and from the column, folded away), and its corners
-    /// this round.
+    /// The middle of what stands in the strip: the tabs, the buttons and the
+    /// window's own three. A tab grows out of the page under it, so with the
+    /// tabs across the top that is the middle of the tab, not of the strip.
+    @MainActor static var stripMid: CGFloat { Shared.prefs.sidebar ? strip / 2 : (JoinedTab.top + strip) / 2 }
+    /// How far under the strip's own middle that is.
+    @MainActor static var stripDrop: CGFloat { stripMid - strip / 2 }
+    /// A tool's button, a square, and the air between two of them.
+    static let door: CGFloat = 28
+    static let doorGap: CGFloat = 4
+    /// The symbol in it.
+    static let doorGlyph: CGFloat = 13
+    /// The page is a card: this far from the window's edges (and from the
+    /// column, folded away), and its corners this round, so they share a
+    /// middle with the window's own, a gap further out.
     static let cardGap: CGFloat = 8
-    static let cardRadius: CGFloat = 10
+    static let cardRadius: CGFloat = 14
     /// Where the first tab starts. The traffic lights run from 19 to 79 —
     /// measured, not guessed — so this leaves them the same air on their right
     /// that the window gives them on their left.
-    static let lights: CGFloat = 100
+    static let lights: CGFloat = 96
     /// Back, forward and reload, at the far end of the row beside the
     /// bookmarks: three doors and the air before the next one.
-    static let helm: CGFloat = 3 * 26 + 2 * 2 + 8
+    static let helm: CGFloat = 3 * door + 2 * doorGap + 8
     /// The same three doors again, in the sidebar, where they sit right of
     /// the lights instead. The column already has 10 of horizontal padding
     /// of its own before this even starts. 72 put the back door's box 3
@@ -213,16 +282,16 @@ enum Metrics {
     /// the zoom button (SideBar.folds).
     static let sideLightsLeast: CGFloat = 72
     /// The three doors' own width, without the air after them.
-    static let helmDoors: CGFloat = 3 * 26 + 2 * 4
+    static let helmDoors: CGFloat = 3 * door + 2 * doorGap
     /// The same two, for the doors Settings leaves shown (idea 815): all
     /// three unless some are hidden, nothing when none is.
     @MainActor static func helm(_ prefs: Preferences) -> CGFloat {
         let n = CGFloat(prefs.helmDoors)
-        return n == 0 ? 0 : n * 26 + (n - 1) * 2 + 8
+        return n == 0 ? 0 : n * door + (n - 1) * doorGap + 8
     }
     @MainActor static func helmDoors(_ prefs: Preferences) -> CGFloat {
         let n = CGFloat(prefs.helmDoors)
-        return n == 0 ? 0 : n * 26 + (n - 1) * 4
+        return n == 0 ? 0 : n * door + (n - 1) * doorGap
     }
     /// Tabs are a fixed width rather than the width of their titles, so the
     /// cross always lands in the same place and the row never rearranges
@@ -230,38 +299,56 @@ enum Metrics {
     /// narrower than tabTitled they show their site's mark alone, and they
     /// stop at tabMinWidth, the mark and its air. Past that the row scrolls,
     /// inside its own edges.
-    static let tabWidth: CGFloat = 186
+    static let tabWidth: CGFloat = 184
     /// A titled tab's own parts, end to end (TabPill.titled): its air at
-    /// the left, the mark, a gap, the title, a gap, the spring at its
-    /// least, a gap, the slot the cross and the ring take (kept while
-    /// empty, so the title doesn't move under the pointer), its air at the
-    /// right. Everything but the title.
-    static let tabLead: CGFloat = 11
-    static let tabTrail: CGFloat = 7
-    static let tabMark: CGFloat = 15
-    static let tabSpacing: CGFloat = 6
-    static let tabSpring: CGFloat = 2
-    static let tabCloseSlot: CGFloat = 15
-    static let tabFixed: CGFloat = tabLead + tabMark + tabSpacing + tabSpacing + tabSpring + tabSpacing + tabCloseSlot + tabTrail
+    /// the left, the mark, a gap, the title, what the cross takes of it, its
+    /// air at the right. Everything but the title. Without the cross the
+    /// title has its room too: nothing is kept empty for it.
+    static let tabLead: CGFloat = 12
+    static let tabTrail: CGFloat = 12
+    static let tabMark: CGFloat = 16
+    static let tabSpacing: CGFloat = 8
+    /// The cross's box, how round it is, and how far it stands from the
+    /// tab's end: a little past the title's, its x being smaller than it.
+    static let tabCross: CGFloat = 20
+    static let tabCrossRound: CGFloat = 6
+    static let tabCrossTrail: CGFloat = 8
+    /// What it takes of the title's end.
+    static let tabCrossRoom: CGFloat = 20
+    /// A title that runs on past its room fades out over this much of it.
+    static let tabFade: CGFloat = 18
+    static let tabFixed: CGFloat = tabLead + tabMark + tabSpacing + tabTrail
     /// The least a title is given: three letters and the "…", as most
-    /// titles' letters run at 12.5 points ("Rec…" is 32, "Wea…" 35). Less
+    /// titles' letters run at 13 points ("Rec…" is 33, "Wea…" 37). Less
     /// than that and a tab showed its mark and a lone "…", or a letter or
     /// two, which says nothing a mark alone doesn't; it shows the mark
     /// alone instead.
-    static let tabTitleRoom: CGFloat = 36
+    static let tabTitleRoom: CGFloat = 38
     /// A sign before the title (a blocked window, a translation), framed
     /// this wide; the bare ones (a script's flask, a private eye, the
     /// recording dot) are a symbol of 9 or 10 points, about tabGlyph.
     static let tabSign: CGFloat = 17
     static let tabGlyph: CGFloat = 12
-    /// 104: narrower than this a tab is its mark alone.
+    /// 106: narrower than this a tab is its mark alone.
     static let tabTitled: CGFloat = tabFixed + tabTitleRoom
     static let tabMinWidth: CGFloat = 36
-    static let tabGap: CGFloat = 2
+    /// Down the side every row starts alike, whatever it is: its icon in a
+    /// place this wide, this far in, and its words this far after it.
+    static let sideLead: CGFloat = 8
+    static let sideIcon: CGFloat = 18
+    static let sideIconGap: CGFloat = 8
+    /// History and Bookmarks there: how tall, and the air over and under.
+    static let placeHeight: CGFloat = 36
+    static let placeOver: CGFloat = 4
+    static let placeUnder: CGFloat = 16
+    static let tabGap: CGFloat = 4
     /// A pinned tab is a square the height of the row, holding one letter.
     static let pinWidth: CGFloat = 30
     /// The square at the end of the row that opens a new page.
-    static let plusWidth: CGFloat = 30
+    static let plusWidth: CGFloat = 28
+    /// Its air after the last tab, past the row's own gap: 12 in all, so it
+    /// is a button beside the tabs and not the end of one.
+    static let plusAir: CGFloat = 8
     /// What a full row of tabs still leaves past the plus to take the window
     /// by, as Chrome's does: the tabs give way before it. Without it they ran
     /// up to the buttons at the far end, and the corner the lights sit in was
@@ -272,9 +359,6 @@ enum Metrics {
     /// The column of titles down the left, in the way that has one.
     static let side: CGFloat = 232
     static let sideMin: CGFloat = 176
-    /// Narrower than this, with Narrow to icons on, the column is the strip
-    /// of icons (Preferences.narrowStrip).
-    static let narrowLine: CGFloat = 200
     static let sideMax: CGFloat = 440
 }
 
@@ -460,9 +544,6 @@ enum Motion {
         reduced ? nil : .easeOut(duration: 0.14)
     }
 
-    /// How far a tab gives while it is pressed (see Give): enough to feel
-    /// under the pointer, about 3 points on a pill and 7 on a column row.
-    static let give: CGFloat = 0.97
 
     /// The folded column or strip coming out over the page, and going back.
     /// On glide it was slow both ways, next to Arc and Dia timed frame by
@@ -480,48 +561,20 @@ enum Motion {
     /// little past it.
     static var columnAway: TimeInterval {
         if reduced { return 0 }
-        if fadesColumn { return fade }
-        return slide(out: false) ?? 0.2
+        return 0.2
     }
 
     static func folding(out: Bool) -> Animation? {
         if reduced { return nil }
-        if let slide = slide(out: out) {
-            return out ? .easeOut(duration: slide) : .easeIn(duration: slide)
-        }
         let spring = fold(out: out)
         return .spring(response: spring.response, dampingFraction: spring.damping)
     }
-
-    /// Settings › Look › Slide the column in and out: the column comes
-    /// out on an ease-out and goes back on an ease-in, over this long, as
-    /// Arc's does, rather than on the short springs above. Nil when off.
-    /// Read at the moment it moves, as `light` is.
-    static func slide(out: Bool) -> TimeInterval? {
-        guard Store.settings.bool(forKey: slidesKey) else { return nil }
-        return out ? 0.26 : 0.22
-    }
-
-    nonisolated static let slidesKey = "sidebar.slides"
 
     /// The curve the column's last move took, on a test run, for the bench
     /// (`foldtime`): in the column the window's buttons ride with it frame
     /// by frame (LightsRide), so this is theirs too. Nil when it moved at
     /// once.
     @MainActor static var lastFolding: [String: Any]?
-
-    /// Slide the column in and out with the Mac's Reduce Motion on: the
-    /// column fades in place where it would slide, as Apple's own sidebars
-    /// do under Reduce Motion, rather than doing nothing at all, which read
-    /// as a switch that does nothing. Moyur's own Reduce animations still
-    /// means at once (see `instant`).
-    static var fadesColumn: Bool {
-        !instant && slide(out: true) != nil
-            && (testReduceMotion ?? NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-    }
-
-    /// That fade's length.
-    static let fade: TimeInterval = 0.2
 }
 
 /// Moyur's mark, the mor pankh,
@@ -533,7 +586,7 @@ enum Motion {
 /// opaque square whether the mark wants one or not — that's the Dock's
 /// requirement, not the logo's.
 /// Moyur's signature: the peacock's eye from its mark, a ring with a dot,
-/// beside whatever is chosen of several: a theme, a stop of the dial, a
+/// beside whatever is chosen of several: a theme, a
 /// layout, the browser to bring things from. Nowhere else.
 struct ChosenEye: View {
     var size: CGFloat = 12
@@ -703,7 +756,7 @@ private struct PopoverGround: ViewModifier {
 struct CardEdge: ViewModifier {
     let on: Bool
     /// Where the card lies in the view, for a card drawn over a page laid
-    /// out larger than it (the window's page as ⌘S moves the column): the
+    /// out larger than it (the window's page as ⌃⌘S moves the column): the
     /// clip, ground and edge follow these, animated, and the page doesn't.
     var insets = EdgeInsets()
     var corner: CGFloat = Metrics.cardRadius
@@ -712,6 +765,8 @@ struct CardEdge: ViewModifier {
     /// the white of the page meets the window's grey on a sharp line. Zero
     /// keeps the soft card other cards are (the side panel, downloads).
     var scale: CGFloat = 0
+    /// What it is made of: a private window's own grey, or the theme's.
+    var ground: Color = Palette.ground
 
     // One shape of view, on or off: a page whose view were rebuilt as the
     // card comes and goes (the tabs across the top, a video taking the
@@ -725,10 +780,10 @@ struct CardEdge: ViewModifier {
             .clipShape(shape)
             .background {
                 if crisp {
-                    shape.fill(on ? Palette.ground : .clear)
+                    shape.fill(on ? ground : .clear)
                 } else {
                     shape
-                        .fill(on ? Palette.ground : .clear)
+                        .fill(on ? ground : .clear)
                         .shadow(color: .black.opacity(on ? CardEdge.shadow : 0), radius: 6, y: 1)
                 }
             }
@@ -743,6 +798,54 @@ struct CardEdge: ViewModifier {
     /// How dark the shadow and the edge are, for the stage's own cards too.
     static let shadow: Double = 0.07
     static let edge: Double = 0.08
+}
+
+/// The page's sheet over two pages side by side, with the tabs across the
+/// top: the address and the bookmarks bar, down to where the pages start and
+/// behind their outer corners. Between the two the ground shows from there
+/// on, so the sheet reads as one page cut in two under its head.
+struct SplitHead: View, Animatable {
+    var insets: EdgeInsets
+    /// Where the pages start, down from the window's top.
+    var foot: CGFloat
+    let corner: CGFloat
+    let scale: CGFloat
+    let ground: Color
+
+    /// With the pages under it, as the bookmarks bar comes and goes.
+    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>>> {
+        get { .init(foot, .init(insets.top, .init(insets.leading, insets.trailing))) }
+        set {
+            foot = newValue.first
+            insets.top = newValue.second.first
+            insets.leading = newValue.second.second.first
+            insets.trailing = newValue.second.second.second
+        }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let left = insets.leading, right = size.width - insets.trailing, top = insets.top
+            guard right - left > corner * 2, foot > top else { return }
+            // The top and the two sides, as far down as the pages' own
+            // corners are round.
+            var edge = Path()
+            edge.move(to: CGPoint(x: left, y: foot + corner))
+            edge.addArc(tangent1End: CGPoint(x: left, y: top), tangent2End: CGPoint(x: right, y: top), radius: min(corner, foot - top))
+            edge.addArc(tangent1End: CGPoint(x: right, y: top), tangent2End: CGPoint(x: right, y: foot + corner), radius: min(corner, foot - top))
+            edge.addLine(to: CGPoint(x: right, y: foot + corner))
+            var fill = edge
+            fill.addLine(to: CGPoint(x: right - corner, y: foot + corner))
+            fill.addLine(to: CGPoint(x: right - corner, y: foot))
+            fill.addLine(to: CGPoint(x: left + corner, y: foot))
+            fill.addLine(to: CGPoint(x: left + corner, y: foot + corner))
+            fill.closeSubpath()
+            context.fill(fill, with: .color(ground))
+            context.stroke(edge, with: .color(.primary.opacity(corner > 0 ? CardEdge.edge : 0)), lineWidth: 1 / max(scale, 1))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
 
 /// The card's outline: round at its corners, or, off, a rectangle reaching

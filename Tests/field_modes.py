@@ -56,7 +56,8 @@ def main():
         press("l")
         bare(51, "\x7f")
         s = look()
-        t.ok("⌘L, emptied: This tab", s["placeholder"] == "This tab: search or enter an address" and s["name"] == "Address, this tab", s)
+        # In the address bar there is no doubt where: it is the tab's own.
+        t.ok("⌘L, emptied: the address bar's, this tab", s["placeholder"] == "Search or enter an address" and s["name"] == "Address, this tab", s)
         bare(53, "\x1b")
 
         press("k")

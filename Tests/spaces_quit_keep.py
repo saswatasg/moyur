@@ -103,7 +103,7 @@ def row_groups(tabs):
 
 def run(t, fresh):
     tag = "fresh: " if fresh else ""
-    sv.setup(**{"tabs.groups": True, "start.fresh": fresh})
+    sv.setup(**{"tabs.groups": True, "pins.list": False, "start.fresh": fresh})
     arc()
     sv.launch()
     out = sv.cmd({"do": "import", "from": "Arc", "what": ["spaces"]}).get("arc") or {}

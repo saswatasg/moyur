@@ -7,9 +7,11 @@
 
 # Moyur
 
-**A calm browser for the Mac, free for personal use.** ময়ূর, Moyur, is the peacock in Bengali. It keeps your tabs in a quiet column, blocks ads, answers cookie banners with “only necessary”, brings your own VPN, speaks 33 languages, and lets coding agents browse beside you, asking before they press anything that matters.
+**A calm browser for the Mac, free for personal use.** ময়ূর, Moyur, is the peacock in Bengali. It keeps your tabs in a quiet sidebar or across the top, blocks ads, answers cookie banners with “only necessary”, brings your own VPN, speaks 33 languages, and lets coding agents browse beside you, asking before they press anything that matters.
 
 **[moyur.saswatasg.com](https://moyur.saswatasg.com)**
+
+<a href="https://moyur.saswatasg.com"><img src="site/src/img/og.jpg" alt="A peacock’s train, open, behind the words: The browser that keeps its calm. Moyur." width="840"></a>
 
 ## Download
 
@@ -23,14 +25,14 @@ The disk images are also attached to each [release](https://github.com/saswatasg
 
 ## What it does
 
-- **Calm by design.** One dial from Just the Page to Everything. Every action has a button, nothing shows twice, and Settings is fourteen plain pages with the rare ones a step in, with a hint now and then when there's a quicker way.
+- **Calm by design.** The address is always in sight, and the everyday tools are in one ⋮ menu, in the same place whichever side your tabs are on. Every action has a button, nothing shows twice, and Settings is fifteen plain pages with the rare ones a step in, with a hint now and then when there's a quicker way.
 - **Every day.** Today on each new tab, Todo in Apple Reminders, Notes beside the page, downloads that pick up again, focus sessions and Read Aloud.
-- **Two pages at once.** Drag a tab, link or bookmark to the page's edge to split, or ⌥-click a link to open it beside the page.
+- **Two pages at once.** Drag a tab, link or bookmark to the page's edge to cut the page in two, three or four, or right-click a link and choose Open Link in Split View.
 - **Tabs that stay tidy.** Tab groups you can fold, save and reopen, tidy by site or make by dropping one tab on another with ⌥; duplicate tabs closed in one go; any site as an app in your Dock.
-- **For building sites.** Device Preview shows a page on up to four phones, tablets and displays at once, in a pane beside the page that stays put in full screen, each shaped like the device, mirrored or on its own, scaled by a drag of the corner like a photo, with the Web Inspector docked under every one. Every developer tool sits in the Develop menu, each on an easy ⌥⌘ key.
+- **For building sites.** Device Preview shows a page on up to four phones, tablets and displays at once, in a pane beside the page that stays put in full screen, each shaped like the device, mirrored or on its own, scaled by a drag of the corner like a photo, with the Web Inspector docked under every one. Every developer tool sits in the Develop menu, most on an easy ⌥⌘ key.
 - **Pages to keep.** A whole long page as one picture, the page recorded as a video with its sound, and PDFs highlighted and noted, all on your Mac.
-- **Private by default.** Ads and trackers blocked, cookie banners answered “only necessary”, your own WireGuard VPN, and Touch ID to lock Moyur's windows. No account.
-- **Yours.** 33 languages, twelve of them Indian, and 20 themes, starting with Mor pankh, plus your own.
+- **Private by default.** Ads and trackers blocked, cookie banners answered “only necessary”, a private window (⇧⌘N) that keeps nothing, your own WireGuard VPN, and Touch ID to lock Moyur's windows. No account.
+- **Yours.** 33 languages, twelve of them Indian, and nineteen themes, drawn with care: eight arts, Warli and Madhubani among them, eight Indian cities, and plain Light, Dark and Black.
 - **Comes with you.** Sync with your own iCloud (tabs, pins, bookmarks, notes, saved tab groups, themes, settings and recent history) and send a tab to your other Mac, or one backup file, with a password if you like, for a new Mac.
 - **AI that you choose.** Ask in the side panel, about the page or anything else, with a model on your Mac, a free account or your own key. Tell it to do something and it works in a tab of its own, asking before it buys, sends, posts, deletes or signs in.
 - **For coding agents.** Claude Code, Codex, Claude and Cursor connect in a click and browse in tabs and sign-ins of their own. A press that could buy, send, post, delete or sign in waits for your Allow. [How to connect one](https://moyur.saswatasg.com/agents).
@@ -54,7 +56,7 @@ The build is signed for your Mac only (ad hoc), so on the first launch right-cli
 
 | Folder | What's in it |
 | --- | --- |
-| `Sources/Moyur` | The browser, in Swift and SwiftUI over WebKit. Moyur's own parts start with `Moyur`: themes, the Dock, Settings, the shield. |
+| `Sources/Moyur` | The browser, in Swift and SwiftUI over WebKit. Moyur's own parts start with `Moyur`: themes, Settings, notes, sync. |
 | `Sources/MoyurAgent` | `moyur-agent`, the bridge coding agents run (MCP). |
 | `Tunnel` | The VPN helper: WireGuard and a SOCKS5 proxy for Moyur alone, in Go. |
 | `Engine` | The small program behind the optional on-device AI. |

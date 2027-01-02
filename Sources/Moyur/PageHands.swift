@@ -243,20 +243,24 @@ enum PageScripts {
     // comment's is: Enter in it sends.
     function composer(el) {
       if (!(el.tagName === 'TEXTAREA' || el.isContentEditable)) return false;
+      var names = [];
       for (var a = el.parentElement, k = 0; a && k < 5; a = a.parentElement, k++) {
         var bs = a.querySelectorAll('button, [role=button], input[type=submit]');
         for (var i = 0; i < bs.length && i < 20; i++) {
           var said = (name(bs[i]) + ' ' + (bs[i].getAttribute('class') || '') + ' ' + (bs[i].getAttribute('data-testid') || '')).toLowerCase();
           if (/\b(send|post|reply|tweet|comment|publish)\b/.test(said)) return true;
+          var said1 = squash(name(bs[i])).slice(0, 40);
+          if (said1 && names.length < 40 && names.indexOf(said1) < 0) names.push(said1);
         }
       }
-      return false;
+      // In another language: AgentRules.composes knows the words.
+      return names;
     }
     // Where a press goes, for the gate: a link's address, the form a
     // button sends, the page it's on; and for a control with no name, what
     // its icon says it is.
     function gateInfo(el) {
-      var out = { role: wanted(el) || role(el) }, a = el.closest('a[href]');
+      var out = { role: wanted(el) || role(el), name: name(el) }, a = el.closest('a[href]');
       if (a) out.href = String(a.href);
       var form = el.form || el.closest('form'), t = el.tagName, type = (el.getAttribute('type') || '').toLowerCase();
       if (form && ((t === 'BUTTON' && (type || 'submit') === 'submit') || (t === 'INPUT' && /^(submit|image)$/.test(type)))) out.form = formInfo(form);
@@ -757,22 +761,34 @@ enum PageScripts {
         call(checkBody, [condition])
     }
 
-    /// The field with the focus, for the gate before Enter: the form it
-    /// sends, or whether it is a box with a send button near it.
+    /// What has the focus, for the gate before a key that could press it:
+    /// a field's form, whether it is a box with a send button near it, a
+    /// button or link as a click would find it, what secret it is for, or
+    /// that it is in another site's frame, where nothing can be asked.
     static var focused: String {
         call(#"""
         (function () {
           var el = document.activeElement;
           for (var k = 0; k < 5 && el; k++) {
             if (el.shadowRoot && el.shadowRoot.activeElement) { el = el.shadowRoot.activeElement; continue; }
-            var inner = null;
+            var inner = null, framed = /^(IFRAME|FRAME)$/.test(el.tagName);
             try { inner = /^(IFRAME|FRAME)$/.test(el.tagName) && el.contentDocument ? el.contentDocument.activeElement : null; } catch (e) {}
             if (inner) { el = inner; continue; }
+            if (framed) {
+              var seen = false;
+              try { seen = !!el.contentDocument; } catch (e) {}
+              if (!seen) return JSON.stringify({ field: false, foreign: true });
+            }
             break;
           }
           if (!el || el === document.body || el === document.documentElement) return JSON.stringify({ field: false });
           var f = el.form || el.closest('form');
-          return JSON.stringify({ field: el.tagName === 'INPUT', form: f ? formInfo(f) : null, composer: composer(el) });
+          var gate = editable(el) ? null : gateInfo(el);
+          // The page's own column with the focus (a skip link's target):
+          // all its text isn't a button's name.
+          if (gate && !ROLES[role(el)] && gate.name.length > 80) gate.name = '';
+          return JSON.stringify({ field: el.tagName === 'INPUT', form: f ? formInfo(f) : null, composer: composer(el),
+            writes: editable(el), secret: editable(el) ? secretKind(el) || '' : '', gate: gate });
         })
         """#, [])
     }

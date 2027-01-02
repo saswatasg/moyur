@@ -39,7 +39,10 @@ def use(name):
     SUPPORT = f"{HOME}/Library/Application Support/Moyur ({W})"
     SUITE = f"com.pavo.browser.test.{W}"
     SOCK = f"{SUPPORT}/bench.sock"
-use("split-tests")
+# A probe that names no world of its own gets one named after its file: two of
+# them side by side shared this suite's, and each wiped and quit the other's.
+_probe = Path(sys.argv[0] if sys.argv else "").stem.replace("_", "-")[:24]
+use("split-tests" if _probe in ("", "-c", "-", "split-view") else _probe)
 class H(BaseHTTPRequestHandler):
     def do_GET(self):
         port = self.server.server_port
@@ -315,15 +318,15 @@ def case_slice2(t):
     a = page("a"); b = page("b"); c = page("c")
     sp("select", id=a); time.sleep(0.5)
     st = sp("state"); fa = frames(st).get(a)
-    t.ok("one page fills the stage", fa is not None and fa["x"] == 0, st["paneFrames"])
-    full = fa["width"]
+    t.ok("one page fills the stage", fa is not None and fa["x"] == 8, st["paneFrames"])
+    full = fa["width"]; left = fa["x"]  # the page's card stands in from the window's edge
     st = sp("pair", id=b, **{"with": a}, side="right"); time.sleep(0.8); st = sp("state")
     f = frames(st)
-    t.ok("two pages, side by side", a in f and b in f and f[a]["x"] == 0 and f[b]["x"] > f[a]["width"], st["paneFrames"])
-    gut = f[b]["x"] - f[a]["width"]
-    t.ok("a 7 pt gutter", abs(gut - 7) < 0.6, gut)
+    t.ok("two pages, side by side", a in f and b in f and f[a]["x"] == left and f[b]["x"] > f[a]["width"], st["paneFrames"])
+    gut = f[b]["x"] - f[a]["width"] - left
+    t.ok("an 8 pt cut", abs(gut - 8) < 0.6, gut)
     t.ok("even halves", abs(f[a]["width"] - f[b]["width"]) < 1, (f[a]["width"], f[b]["width"]))
-    x = f[a]["width"] + 3.5; y = f[a]["y"] + f[a]["height"] / 2
+    x = left + f[a]["width"] + 4; y = f[a]["y"] + f[a]["height"] / 2
     # drag the divider left, hold
     st = sp("mouse", points=[[x, y], [x - 60, y], [x - 120, y], [x - 160, y]], hold=True, to="view"); time.sleep(0.3); st = sp("state")
     m = frames(st)
@@ -334,16 +337,16 @@ def case_slice2(t):
     t.ok("released: told once", st["splits"][0]["fraction"] < 0.45, st["splits"][0]["fraction"])
     t.ok("released: pages stay put", abs(e[a]["width"] - m[a]["width"]) < 1.5, (m[a]["width"], e[a]["width"]))
     # snap at even
-    x2 = e[a]["width"] + 3.5
-    room = full - 7
-    st = sp("mouse", points=[[x2, y], [room / 2 + 3.5 - 30, y], [room / 2 + 3.5 - 10, y], [room / 2 + 3.5 - 10, y]], to="view"); time.sleep(0.3); st = sp("state")
+    x2 = left + e[a]["width"] + 4
+    room = full - 8 + 2 * left
+    st = sp("mouse", points=[[x2, y], [room / 2 + 4 - 30, y], [room / 2 + 4 - 10, y], [room / 2 + 4 - 10, y]], to="view"); time.sleep(0.3); st = sp("state")
     t.ok("snaps to even within 15 pt", abs(st["splits"][0]["fraction"] - 0.5) < 1e-6, st["splits"][0]["fraction"])
     # never narrower than 250
-    x3 = frames(st)[a]["width"] + 3.5
+    x3 = left + frames(st)[a]["width"] + 4
     st = sp("mouse", points=[[x3, y], [200, y], [20, y], [20, y]], to="view"); time.sleep(0.3); st = sp("state")
     t.ok("a page stays at least 250 pt", abs(frames(st)[a]["width"] - 250) < 1, frames(st)[a]["width"])
     # double-click evens out
-    x4 = frames(st)[a]["width"] + 3.5
+    x4 = left + frames(st)[a]["width"] + 4
     st = sp("mouse", points=[[x4, y], [x4, y]], clicks=2, to="view"); time.sleep(0.4); st = sp("state")
     t.ok("double-click evens out", abs(st["splits"][0]["fraction"] - 0.5) < 1e-6, st["splits"][0]["fraction"])
     # click in the other page focuses it
@@ -533,19 +536,19 @@ def case_slice6(t):
     t.ok("enter: the page on screen moves as a picture", bool(moving), s[:3])
     if moving:
         m = moving[0][0]
-        t.ok("…from full width to its half", abs(m["from"][2] - full) < 1 and abs(m["to"][2] - (full - 7) / 2) < 1, m)
+        t.ok("…from full width to its half", abs(m["from"][2] - full) < 1 and abs(m["to"][2] - (full - 8) / 2) < 1, m)
         mids = [x[0]["now"][2] for x in moving if x]
         t.ok("…through the widths between", any(m["to"][2] + 5 < w < m["from"][2] - 5 for w in mids), mids)
     time.sleep(0.8)
     t.ok("the pictures are gone once it is over", sp("motion")["motion"] == [])
     st = sp("state"); f = {x["id"]: x for x in st["paneFrames"]}
-    t.ok("pages laid out at their new size", abs(f[a]["width"] - (full - 7) / 2) < 1)
+    t.ok("pages laid out at their new size", abs(f[a]["width"] - (full - 8) / 2) < 1)
     sp("swap"); s = sample(8); moving = [m for m in s if m]
     t.ok("swap: both pictures travel", moving and len(moving[0]) == 2, s[:2])
     time.sleep(0.8)
     sp("fraction", split=st["splits"][0]["id"], fraction=0.3); time.sleep(0.8)
     sp("even"); s = sample(8); moving = [m for m in s if m]
-    t.ok("even out: the pages move to even halves", moving and all(abs(x["to"][2] - (full - 7) / 2) < 1 for x in moving[0]), s[:2])
+    t.ok("even out: the pages move to even halves", moving and all(abs(x["to"][2] - (full - 8) / 2) < 1 for x in moving[0]), s[:2])
     time.sleep(0.8)
     sp("close", id=b); s = sample(8); moving = [m for m in s if m]
     t.ok("leave: the other grows to full width", moving and any(abs(x["to"][2] - full) < 1 for x in moving[0]), s[:2])
@@ -554,6 +557,79 @@ def case_slice6(t):
     s = sample(4)
     t.ok("a tab switch is a cut", all(m == [] for m in s), s)
 
+
+
+def case_cut(t):
+    """one sheet, cut in two"""
+    setup(splitView=True); launch()
+    a = page("a"); b = page("b"); c = page("c")
+    def cut(**k): return sp("motion", **k)["cut"]
+    sp("select", id=a); time.sleep(0.5)
+    t.ok("one page: no cut", cut()["cut"] is False, cut())
+    sp("pair", id=b, **{"with": a}, side="right"); time.sleep(0.9)
+    k = cut()
+    # Core Animation's corners: 1 top left, 2 top right, 4 bottom left, 8 bottom right.
+    t.ok("two pages: round at the cut, the sheet's own corners outside", k["cut"] and k["radius"] == 14
+         # Square along the top where the open tab's notch stands over the cut.
+         and k["corners"] == ([8, 4] if k["bridged"] else [10, 5]), k)
+    k = cut(grip=0); t.ok("the grip pressed: its three buttons", k["choices"], k)
+    k = cut(choose=0); time.sleep(0.5); st = sp("state")
+    t.ok("…Swap Pages", st["splits"][0]["tabs"] == [b, a], st["splits"])
+    if cut()["choices"]: cut(grip=0)
+    sp("fraction", split=st["splits"][0]["id"], fraction=0.3); time.sleep(0.4)
+    cut(grip=0); k = cut(choose=1); time.sleep(0.4); st = sp("state")
+    t.ok("…Make Pages Equal, and the buttons go", st["splits"][0]["sizes"] == [0.5, 0.5] and not cut()["choices"], (st["splits"], k))
+    f = frames(st); x = f[b]["x"] + f[b]["width"] + 4; y = f[b]["y"] + 300
+    sp("mouse", points=[[x, y], [x, y]], to="view"); time.sleep(0.2)
+    t.ok("a click on the grip opens them", cut()["choices"], cut())
+    sp("mouse", points=[[x, y], [x - 40, y], [x - 60, y], [x - 60, y]], to="view"); time.sleep(0.3)
+    t.ok("…a drag moves the cut and puts them away", not cut()["choices"] and sp("state")["splits"][0]["fraction"] < 0.49, sp("state")["splits"])
+    cut(grip=0); cut(choose=2); time.sleep(0.6); st = sp("state")
+    t.ok("…Show One Page: apart, both tabs kept", not st["splits"] and len(frames(st)) == 1 and {a, b} <= set(order(st)), st["splits"])
+    # Of three, the two either side of that cut change places.
+    sp("select", id=a); sp("pair", id=b, **{"with": a}, side="right"); sp("pair", id=c, **{"with": b}, side="right"); time.sleep(0.8)
+    k = cut(); t.ok("three pages: each cut round on both sides", len(k["corners"]) == 3 and all(x & 4 for x in k["corners"][1:]), k)
+    cut(grip=1); cut(choose=0); time.sleep(0.5); st = sp("state")
+    t.ok("…Swap Pages at the second cut: only those two", st["splits"][0]["tabs"] == [a, c, b], st["splits"])
+
+
+def case_carry(t):
+    """a tab carried over the page"""
+    for sidebar in (False, True):
+        where = "tabs on the side" if sidebar else "tabs on top"
+        setup(splitView=True, sidebar=sidebar); launch()
+        a = page("a"); b = page("b"); c = page("c")
+        sp("select", id=a); time.sleep(0.6)
+        f = frames(sp("state"))[a]; y = f["y"] + 300
+        right = f["x"] + f["width"] * 0.7; left = f["x"] + f["width"] * 0.3
+        def carry(**k): return sp("carry", id=c, **k)["cut"]
+        def rest(x, y):
+            for n in (3, 1, 0): carry(to=[x + n, y])
+            time.sleep(0.5); return carry(to=[x, y])
+        k = rest(right, y)
+        t.ok(f"{where}: over the right half, the page makes room on its right", k["carry"].get("side") == "right" and k["room"] and k["room"][0] > k["seen"][0][0], k)
+        t.ok("…the page isn't laid out again", abs(frames(sp("state"))[a]["width"] - f["width"]) < 1, frames(sp("state")))
+        k = rest(left, y)
+        t.ok("…over the left half, on its left", k["carry"].get("side") == "left" and k["room"][0] == 0 and k["seen"][0][0] > 0, k)
+        w = k["windowPlace"]
+        spot = [f["x"] + w[0] + w[2] / 2, f["y"] + w[1] + w[3] / 2] if w else [0, 0]
+        k = rest(*spot)
+        t.ok("…over New window, that instead", k["carry"].get("window") is True, k)
+        k = carry(cancel=True); time.sleep(0.5); k = sp("motion")["cut"]
+        t.ok("…put down: the page as it was", not k["carry"] and not k["cut"] and not sp("state")["splits"], k)
+        rest(right, y); carry(drop=True); time.sleep(0.9); st = sp("state")
+        t.ok("…let go: open there", st["splits"] and st["splits"][0]["tabs"] == [a, c], st["splits"])
+        k = sp("motion")["cut"]; t.ok("…and the room is gone", not k["carry"] and not k["room"] and k["corners"] == [10, 5] or (k["cut"] and not k["room"]), k)
+        sp("select", id=b); time.sleep(0.6); n = len(cmd({"do": "windows"}).get("windows", []))
+        def over(**k): return sp("carry", id=a, **k)["cut"]
+        sp("detach", id=a); sp("select", id=b); time.sleep(0.5)
+        for m in (3, 1, 0): over(to=[right + m, y])
+        time.sleep(0.5); k = over(to=[right, y]); w = k["windowPlace"]
+        if w:
+            over(to=[f["x"] + w[0] + w[2] / 2, f["y"] + w[1] + w[3] / 2]); over(drop=True); time.sleep(1.2)
+        now = len(cmd({"do": "windows"}).get("windows", []))
+        t.ok("…let go on New window: a window of its own", w and now == n + 1 and a not in order(sp("state")), (n, now, k))
+        finish()
 
 
 def case_peek(t):
@@ -576,7 +652,7 @@ def case_peek(t):
 
 def main():
     t = T()
-    for case in [case_slice1, case_slice1b, case_slice2, case_slice3, case_slice4, case_slice5a, case_slice5b, case_slice6, case_peek]:
+    for case in [case_slice1, case_slice1b, case_slice2, case_slice3, case_slice4, case_slice5a, case_slice5b, case_slice6, case_cut, case_carry, case_peek]:
         print(f"— {case.__doc__}")
         try:
             case(t)

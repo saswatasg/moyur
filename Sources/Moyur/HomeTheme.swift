@@ -14,7 +14,7 @@ enum HomeTheme: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .art: return "Theme art"
+        case .art: return "Theme's picture"
         case .custom: return "Your picture"
         case .off: return "Nothing"
         }
@@ -108,22 +108,44 @@ struct Seeded: RandomNumberGenerator {
 @MainActor
 enum HomeRender {
     private struct Key: Hashable {
-        let theme: String, tones: ArtTones, width: Int, height: Int, scale: CGFloat
+        let theme: String, tones: ArtTones, width: Int, height: Int, scale: CGFloat, place: ThemeArt.Place
     }
     private static var made: [Key: NSImage] = [:]
     private static var order: [Key] = []
+    /// The themes' small pictures: a few kilobytes each, all kept.
+    private static var tiles: [Key: NSImage] = [:]
 
-    static func image(_ theme: String, _ tones: ArtTones, size: CGSize, scale: CGFloat) -> NSImage? {
+    static let tileSize = CGSize(width: 240, height: 137)
+    private static var queue = 0
+
+    /// A theme's small picture, if it has been drawn.
+    static func tile(_ theme: String, _ tones: ArtTones, scale: CGFloat) -> NSImage? {
+        tiles[Key(theme: theme, tones: tones, width: Int(tileSize.width), height: Int(tileSize.height), scale: scale, place: .tile)]
+    }
+
+    /// Waits its turn to draw: a frame apart, so the window keeps moving.
+    static func turn() async {
+        queue += 1
+        try? await Task.sleep(for: .milliseconds(16 * queue))
+        queue -= 1
+    }
+
+    static func image(_ theme: String, _ tones: ArtTones, size: CGSize, scale: CGFloat, place: ThemeArt.Place = .tab) -> NSImage? {
         guard size.width >= 1, size.height >= 1 else { return nil }
-        let key = Key(theme: theme, tones: tones, width: Int(size.width), height: Int(size.height), scale: scale)
-        if let image = made[key] { return image }
+        let key = Key(theme: theme, tones: tones, width: Int(size.width), height: Int(size.height), scale: scale, place: place)
+        if let image = made[key] ?? tiles[key] { return image }
         let canvas = Canvas { context, size in
-            ThemeArt.paint(theme, context, size: size, tones: tones)
+            ThemeArt.paint(theme, context, size: size, tones: tones, place: place)
         }
         .frame(width: size.width, height: size.height)
         let renderer = ImageRenderer(content: canvas)
         renderer.scale = scale
         guard let cg = renderer.cgImage else { return nil }
+        if place == .tile {
+            let image = NSImage(cgImage: cg, size: size)
+            tiles[key] = image
+            return image
+        }
         // A full-window image is tens of megabytes at Retina scale, so only a
         // handful are kept: the current one and the few a resize or a look
         // change steps through. Older sizes and themes go first.
@@ -139,8 +161,13 @@ enum HomeRender {
 struct HomeBackground: View {
     let theme: HomeTheme
     var image: String?
+    var place: ThemeArt.Place = .tab
     @Environment(\.colorScheme) private var scheme
     @Environment(\.displayScale) private var scale
+    /// The size last drawn for: the picture is drawn to fit exactly once a
+    /// window being dragged is let go, and the last one stretched to cover
+    /// until then, so a drag doesn't draw it again at every step.
+    @State private var settled: CGSize?
 
     /// Whether anything is drawn for this choice: art for a theme that has
     /// some, a picture that can be read.
@@ -163,14 +190,18 @@ struct HomeBackground: View {
                         .aspectRatio(contentMode: .fill)
                         .frame(width: box.size.width, height: box.size.height)
                         .clipped()
-                } else if theme == .art, let made = art(rounded(box.size)) {
+                } else if theme == .art, let made = art(settled ?? box.size) {
                     Image(nsImage: made)
                         .resizable()
                         .interpolation(.high)
                         .aspectRatio(contentMode: .fill)
-                        .frame(width: box.size.width, height: box.size.height)
+                        .frame(width: box.size.width, height: box.size.height, alignment: .bottomTrailing)
                         .clipped()
                 }
+            }
+            .task(id: box.size) {
+                if settled != nil { try? await Task.sleep(for: .milliseconds(120)) }
+                if !Task.isCancelled { settled = box.size }
             }
         }
         .allowsHitTesting(false)
@@ -183,13 +214,7 @@ struct HomeBackground: View {
         guard ThemeArt.has(worn.id), let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua) else { return nil }
         let dark = worn.light == nil || (scheme == .dark && worn.dark != nil)
         let tones = ArtTones(worn.tones(for: appearance), dark: dark)
-        return HomeRender.image(worn.id, tones, size: size, scale: scale)
-    }
-
-    /// Up to the next 64 points, so a window being dragged wider makes one
-    /// image per step and not one per pixel.
-    private func rounded(_ size: CGSize) -> CGSize {
-        CGSize(width: (size.width / 64).rounded(.up) * 64, height: (size.height / 64).rounded(.up) * 64)
+        return HomeRender.image(worn.id, tones, size: size, scale: scale, place: place)
     }
 
     /// Whether the chosen picture can be read; a missing one is Off. Kept

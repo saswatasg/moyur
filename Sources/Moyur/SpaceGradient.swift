@@ -635,7 +635,7 @@ struct SpaceLookPicker: View {
     /// far brighter than the column turned out, above all in dark mode
     /// (idea 1040); the dots below still show the hues to pick from.
     private var preview: some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Round.box, style: .continuous)
         let none = choice == .none
         return ZStack(alignment: .bottomLeading) {
             shape.fill(browser.glassy || browser.asCards ? Palette.frame : Palette.ground)
@@ -649,7 +649,7 @@ struct SpaceLookPicker: View {
                 }
             }
             Image(systemName: space.symbol)
-                .font(.system(size: 20, weight: .medium))
+                .font(.system(size: 22, weight: .medium))
                 .foregroundStyle(none ? Palette.muted : Palette.ink)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             Text(space.lookName)
@@ -682,7 +682,7 @@ struct SpaceLookPicker: View {
                         .frame(height: 22)
                         .background {
                             if on {
-                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
                                     .fill(Palette.ground)
                                     .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
                             }
@@ -695,7 +695,7 @@ struct SpaceLookPicker: View {
             }
         }
         .padding(2)
-        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.hover))
+        .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous).fill(Palette.hover))
         .opacity(off ? 0.45 : 1)
         .disabled(off)
         .help(off ? "Choose a colour or a gradient first" : "How strongly the space's colour shows")
@@ -749,7 +749,7 @@ struct SpaceLookPicker: View {
                             .frame(width: 30, height: 22)
                             .background {
                                 if on {
-                                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
                                         .fill(Palette.ground)
                                         .shadow(color: .black.opacity(0.12), radius: 1, y: 0.5)
                                 }
@@ -762,7 +762,7 @@ struct SpaceLookPicker: View {
                 }
             }
             .padding(2)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.hover))
+            .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous).fill(Palette.hover))
             // On glass the glass's own Grain, above, is the grain there is.
             if !browser.glassy {
                 HStack {

@@ -28,10 +28,10 @@ enum Swipe {
     /// kept. A test run stands in for the setting (`ui swipepages`), since
     /// the Mac's own is the person's, not a test's.
     @MainActor static var followsTheMac: Bool {
-        // Moyur: only with swipes turned on (View › Tools); Back and Forward
-        // are buttons either way.
-        testing ?? (Gestures.on && NSEvent.isSwipeTrackingFromScrollEventsEnabled)
+        testing ?? (on && NSEvent.isSwipeTrackingFromScrollEventsEnabled)
     }
+    /// Settings › Keyboard and mouse › Swipe to go back and forward.
+    @MainActor static var on = true
     /// Set only by a test run (see Bench), never by the browser people use.
     @MainActor static var testing: Bool?
 

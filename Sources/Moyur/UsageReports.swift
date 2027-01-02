@@ -389,7 +389,7 @@ final class UsageReports: ObservableObject {
         ]
         if let prefs {
             report["layout"] = [
-                "dial": DockStore.shared.stop?.rawValue ?? "none",
+                "address": prefs.addressLine,
                 "tabs": prefs.tabsLayout.rawValue,
                 "look": prefs.look.rawValue,
                 "theme": MoyurTheme.named(ThemeStore.shared.chosenID) != nil ? ThemeStore.shared.chosenID : "custom",
@@ -408,7 +408,6 @@ final class UsageReports: ObservableObject {
                 "passkeys": prefs.passkeys,
                 "applePasswords": prefs.applePasswords,
                 "savesPasswords": prefs.savesPasswords,
-                "commandBar": prefs.commandBar,
                 "launcher": prefs.launcher,
                 "autoUpdates": prefs.installsUpdates,
                 "defaultBrowser": Links.isDefault,
@@ -638,13 +637,18 @@ final class UsageReports: ObservableObject {
         }.resume()
     }
 
-    private static let session: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpCookieStorage = nil
-        configuration.httpShouldSetCookies = false
-        configuration.urlCache = nil
-        return URLSession(configuration: configuration)
-    }()
+    /// By the proxy or VPN that pages go by (Proxy.swift): a report sent
+    /// around it would say where you are to the one place you hid it from.
+    private static var session: URLSession {
+        ProxyNetwork.kept("usageReports") {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.httpCookieStorage = nil
+            configuration.httpShouldSetCookies = false
+            configuration.urlCache = nil
+            ProxyNetwork.stamp(configuration)
+            return URLSession(configuration: configuration)
+        }
+    }
 
     // MARK: - Settings
 

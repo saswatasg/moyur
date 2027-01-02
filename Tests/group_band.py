@@ -8,11 +8,11 @@ and every piece of each group's band read back: one behind the group's
 name and one behind each of its tabs, in order, each running on to the
 next with no gap, the first starting at the name and the last ending at
 the group's last tab. A loose tab has none, and what follows an open
-group, another group or a tab in none, stands 10 points after its band
+group, another group or a tab in none, stands 12 points after its band
 rather than a tab's 2 (idea 953). Checked again after a tab is
 added to the group, after one is closed, and after one is carried out of
 it; a folded group has no band. Last, an open group at the end of the
-row and ⌘T: the new tab is in no group, unbanded, 10 points after the
+row and ⌘T: the new tab is in no group, unbanded, 12 points after the
 band. Pictures of the row, light and dark, with
 the group coloured and not, go to GROUP_BAND_SHOTS when it is set.
 """
@@ -33,7 +33,7 @@ def groups():
     return {g["name"]: g for g in sv.cmd({"do": "group"})["groups"]}
 
 
-GAP, AIR = 2, 10
+GAP, AIR = 4, 12
 
 
 def strip(name="row.png", appearance=None):
@@ -96,10 +96,10 @@ def main():
         r_end = drawn[g["Reading"]["id"]][-1]["band"][1]
         p_start = drawn[g["Plain"]["id"]][0]["item"][0]
         p_end = drawn[g["Plain"]["id"]][-1]["band"][1]
-        t.ok("10 points between Reading's band and Plain's name", near(p_start - r_end, AIR), p_start - r_end)
+        t.ok("12 points between Reading's band and Plain's name", near(p_start - r_end, AIR), p_start - r_end)
         # The window's first, empty tab is in none too, before d.
         nxt = min(r[0] for r in items.values() if r[0] > p_end)
-        t.ok("10 points between Plain's band and the tab in none after it", near(nxt - p_end, AIR), nxt - p_end)
+        t.ok("12 points between Plain's band and the tab in none after it", near(nxt - p_end, AIR), nxt - p_end)
         t.ok("a tab's gap between two tabs in none", near(items[e][0] - items[d][1], GAP), (items[d], items[e]))
         t.ok("and inside a band, a tab's gap", near(items[b][0] - items[a][1], GAP), (items[a], items[b]))
         dark = bands("dark-coloured.png", "dark")
@@ -166,7 +166,7 @@ def main():
         t.ok("⌘T's tab is in no group", not any(new in gg["tabs"] for gg in g.values()), (new, g))
         t.ok("…and isn't drawn as banded", new not in pieces, pieces)
         end = drawn[g["Plain"]["id"]][-1]["band"][1]
-        t.ok("…10 points after the group's band", new in items and near(items[new][0] - end, AIR),
+        t.ok("…12 points after the group's band", new in items and near(items[new][0] - end, AIR),
              (items.get(new), end))
         t.ok("the group's band still ends at its last tab", spans(drawn, g["Plain"])[0], drawn)
         print("pictures in", SHOTS)

@@ -93,6 +93,13 @@ struct GroupHeading: View {
     /// In the column of icons (SideIcons.swift): the name's first letter in
     /// a short heading, the name itself in its tooltip.
     var compact = false
+    /// Down the side, folded, with the open tab inside: the heading stands
+    /// for it, joined to the page as its row would be.
+    var holds: Tab? = nil
+    @Environment(\.joinsPage) private var joins
+    @Environment(\.colorScheme) private var scheme
+    private var grown: Bool { holds != nil && joins && !inMap && !horizontal && !compact }
+    private var onTone: Bool? { grown ? holds?.topIsDark : nil }
 
     @State private var draft = ""
     @State private var hovering = false
@@ -111,8 +118,8 @@ struct GroupHeading: View {
         return hovering ? Palette.ink.opacity(0.7) : Palette.muted
     }
 
-    /// Its height in the column, a little under a tab's.
-    static let height: CGFloat = 24
+    /// Its height in the column, a tab's.
+    @MainActor static var height: CGFloat { Shared.prefs.roomyTabs ? 34 : 28 }
     /// And in the column of icons.
     static let compactHeight: CGFloat = 18
 
@@ -122,7 +129,7 @@ struct GroupHeading: View {
 
     /// Measured once a name: the row asks for every heading's on every redraw.
     private static var measured: [String: CGFloat] = [:]
-    private static let font = NSFont.systemFont(ofSize: 12.5, weight: .medium)
+    private static let font = NSFont.systemFont(ofSize: 13, weight: .medium)
     /// A folded group's count of tabs, in a little capsule after the name.
     static let countWidth: CGFloat = 24
     static func width(for name: String, numbered: Bool = false, folded: Bool = false) -> CGFloat {
@@ -145,17 +152,17 @@ struct GroupHeading: View {
     private var short: some View {
         HStack(spacing: 2) {
             Text(group.name.first.map { String($0).uppercased() } ?? "•")
-                .font(.system(size: 9.5, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold))
             Image(systemName: "chevron.down")
-                .font(.system(size: 6.5, weight: .bold))
+                .font(.system(size: 7, weight: .bold))
                 .rotationEffect(.degrees(group.collapsed ? -90 : 0))
         }
         .foregroundStyle(titleColour(hovering: hovering))
         .frame(maxWidth: .infinity)
         .frame(height: Self.compactHeight)
-        .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
+        .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
             .fill(dropping ? greys.wash : (hovering ? greys.hover : greys.tile)))
-        .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
         .onTapGesture { browser.toggleTabGroup(group.id) }
         .modifier(GroupHeadingShared(browser: browser, group: group, dragSpace: dragSpace, dropping: $dropping))
         .onHover { hovering = $0 }
@@ -166,7 +173,7 @@ struct GroupHeading: View {
                  hangingFrom: browser.prefs.sidePosition == .right ? .leading : .trailing) {
             TextField("Group name", text: $draft)
                 .textFieldStyle(.plain)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.system(size: 13, weight: .medium))
                 .frame(width: 160)
                 .padding(10)
                 .focused($focused)
@@ -181,17 +188,28 @@ struct GroupHeading: View {
 
     private var long: some View {
         HStack(spacing: 8) {
+            // Its colour, over the line its tabs hang from.
+            if !horizontal {
+                Group {
+                    if let holds {
+                        Mark(icon: browser.prefs.glyph == .icons ? holds.icon : nil, letter: holds.monogram, size: 16)
+                    } else {
+                        Circle().fill(GroupLine.colour(group.colour)).frame(width: 8, height: 8)
+                    }
+                }
+                .frame(width: Metrics.sideIcon)
+            }
             if editing {
                 TextField("Group name", text: $draft)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .frame(width: horizontal ? max(60, Self.width(for: group.name) - 20) : nil)
                     .focused($focused)
                     .onSubmit(commit)
                     .onExitCommand { browser.editingGroupID = nil }
             } else {
                 Text(group.name)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -214,18 +232,32 @@ struct GroupHeading: View {
                     .opacity(hovering || group.collapsed ? 1 : 0.45)
             }
         }
-        .foregroundStyle(titleColour(hovering: false))
-        .padding(.horizontal, 10)
+        .foregroundStyle(onTone.map { $0 ? Color.white.opacity(0.94) : .black.opacity(0.86) } ?? titleColour(hovering: grown))
+        .environment(\.colorScheme, onTone.map { $0 ? .dark : .light } ?? scheme)
+        .padding(.leading, horizontal ? 10 : Metrics.sideLead)
+        .padding(.trailing, horizontal ? 10 : 12)
         .frame(height: horizontal ? 28 : Self.height)
         .frame(maxWidth: horizontal ? nil : .infinity, alignment: .leading)
         .fixedSize(horizontal: horizontal, vertical: false)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .fill(dropping ? greys.wash : (hovering ? greys.hover : .clear)))
-        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background {
+            if grown, let id = browser.activeID {
+                Color.clear.joined(id, nested: true).padding(.vertical, -1)
+            } else {
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
+                    .fill(dropping ? greys.wash : (hovering ? greys.hover : .clear))
+            }
+        }
+        .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         .onTapGesture { if !editing { browser.toggleTabGroup(group.id) } }
         .modifier(GroupHeadingShared(browser: browser, group: group, dragSpace: dragSpace, dropping: $dropping,
                                      horizontal: horizontal))
         .onHover { hovering = $0 }
+        .accessibilityElement(children: editing ? .contain : .ignore)
+        .accessibilityLabel(group.name)
+        .accessibilityHint("Tab group")
+        .accessibilityValue(group.collapsed ? "folded" : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { browser.toggleTabGroup(group.id) }
         .onChange(of: editing) { _, now in
             if now {
                 draft = group.name
@@ -261,6 +293,27 @@ struct GroupHeading: View {
 
 /// What both headings answer to: their place for a drop, a tab or a
 /// group let go on them, being picked up, and their menu.
+/// The line a group's tabs hang from, down the side: in the group's colour,
+/// neutral for a folder and for a group without one.
+struct GroupLine: View {
+    let colour: Int?
+    static let width: CGFloat = 2
+    /// Its middle, from where the rows start.
+    static let x: CGFloat = Metrics.sideLead + Metrics.sideIcon / 2
+
+    static func colour(_ index: Int?) -> Color {
+        index.flatMap { Spaces.colours.indices.contains($0) ? Spaces.colours[$0] : nil } ?? Palette.ink.opacity(0.22)
+    }
+
+    var body: some View {
+        Capsule()
+            .fill(Self.colour(colour))
+            .frame(width: Self.width)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct GroupHeadingShared: ViewModifier {
     @ObservedObject var browser: Browser
     let group: TabGroup

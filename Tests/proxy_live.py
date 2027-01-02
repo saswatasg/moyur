@@ -19,7 +19,9 @@ Checks, in order:
   1. proxy off, probe.test is unreachable (the control: no other path exists)
   2. proxy on, the same address renders, and the proxy was asked for it
   3. Moyur's own fetches go through it too: the page's icon sits on a host
-     of its own, so a tunnel opened to that host is the proof
+     of its own, so a tunnel opened to that host is the proof. So do a live
+     folder's feed, the blocker's list and a usage report, each asked for on
+     a host of its own
   4. 127.0.0.1 still loads with the proxy on, and the proxy never saw it,
      so your own machine stays reachable
   5. the proxy off again, and probe.test is unreachable once more
@@ -68,6 +70,10 @@ class Pages(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/favicon.ico":
             body, kind = ICON, "image/png"
+        elif self.path == "/feed.xml":
+            body = (b"<?xml version='1.0'?><rss version='2.0'><channel><title>Proxied Feed</title>"
+                    b"<item><title>Post 1</title><link>/post/1</link></item></channel></rss>")
+            kind = "application/rss+xml"
         elif self.path == "/iconned":
             body = (f"<!doctype html><title>iconned</title><link rel='icon' "
                     f"href='http://icon.test:{PAGE_PORT}/favicon.ico'><p>iconned").encode()
@@ -81,6 +87,12 @@ class Pages(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self):
+        self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def log_message(self, *a):
         pass
 
@@ -88,6 +100,9 @@ class Pages(BaseHTTPRequestHandler):
 pages = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
 threading.Thread(target=pages.serve_forever, daemon=True).start()
 PAGE_PORT = pages.server_port
+
+
+HERE = ("probe.test", "icon.test", "feed.test", "shield.test", "usage.test")
 
 
 # --- the proxy: absolute-form GET and CONNECT, logging everything ----------
@@ -98,8 +113,8 @@ class Proxy(BaseHTTPRequestHandler):
         host, _, port = authority.rpartition(":")
         if not host:
             host, port = authority, "80"
-        # probe.test exists only here. Everything else goes where it says.
-        return ("127.0.0.1" if host in ("probe.test", "icon.test") else host), int(port or 80)
+        # These hosts exist only here. Everything else goes where it says.
+        return ("127.0.0.1" if host in HERE else host), int(port or 80)
 
     def do_GET(self):
         if not self.path.startswith("http://"):
@@ -194,6 +209,29 @@ def set_proxy(on):
     subprocess.run(["defaults", "write", sv.SUITE, "network.proxy", "-data", blob.hex()], check=True)
 
 
+def launch():
+    """sv.launch, with a usage report's address on a host of its own."""
+    Path(sv.SOCK).unlink(missing_ok=True)
+    before = sv.running()
+    subprocess.run(["open", "-n", "-g", "-j", "--env", f"MOYUR_PROBE={sv.W}",
+                    "--env", f"MOYUR_USAGE_URL=http://usage.test:{PAGE_PORT}/api/usage", sv.APP])
+    for _ in range(150):
+        if Path(sv.SOCK).exists():
+            break
+        time.sleep(0.1)
+    time.sleep(2)
+    sv.started.update((sv.running() - before) & sv.holding())
+
+
+def came(host, within=15):
+    """Whether the proxy is asked for `host` before the time is up."""
+    for _ in range(within * 4):
+        if asked(host=host):
+            return True
+        time.sleep(0.25)
+    return False
+
+
 def title(page_id):
     if not page_id:
         return ""
@@ -231,7 +269,9 @@ def main():
         seen.clear()
         sv.setup(sidebar=True)
         set_proxy(True)
-        sv.launch()
+        subprocess.run(["defaults", "write", sv.SUITE, "test.shieldFeed",
+                        f"http://shield.test:{PAGE_PORT}/shield/feed.json"], check=True)
+        launch()
         page = opened(f"{through}/alpha")
         t.ok("with the proxy on, the page loads through it", "alpha" in title(page), title(page))
         # A CONNECT tunnel shows the host it was opened to and nothing of
@@ -244,14 +284,18 @@ def main():
         # reach, so a tunnel opened to it is proof Moyur's own fetch went
         # through the proxy rather than straight out.
         opened(f"{through}/iconned")
-        got = False
-        for _ in range(60):
-            if asked(host="icon.test"):
-                got = True
-                break
-            time.sleep(0.25)
         t.ok("a favicon, which Moyur fetches itself, goes through the proxy too",
-             got, seen[-6:])
+             came("icon.test"), seen[-6:])
+        sv.cmd({"do": "pinfolder", "action": "on"})
+        try:
+            st = sv.cmd({"do": "pinfolder", "action": "live", "url": f"http://feed.test:{PAGE_PORT}/feed.xml"})
+        except RuntimeError as error:
+            st = {"error": str(error)}
+        t.ok("a live folder's feed comes through the proxy",
+             came("feed.test", 5) and any(f["name"] == "Proxied Feed" for f in st.get("folders", [])), st)
+        t.ok("the blocker's list is asked for through the proxy", came("shield.test"), seen[-6:])
+        sv.cmd({"do": "usage", "told": True, "on": True, "send": True})
+        t.ok("a usage report goes through the proxy", came("usage.test"), seen[-6:])
 
         # 4. Your own machine stays direct.
         was = len(asked(host="127.0.0.1"))

@@ -123,7 +123,7 @@ enum Spaces {
     /// made on the spot if there is no list yet. The first space is the
     /// profile's home, not necessarily the leftmost one: it can be moved.
     static func read() -> [Space] {
-        let saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([Space].self, from: $0) } ?? []
+        let saved = Store.saved([Space].self, in: file) ?? []
         guard !saved.isEmpty else { return [Space.first()] }
         var foundHome = false
         var spaces = saved.compactMap { space -> Space? in
@@ -421,7 +421,7 @@ extension Browser {
     /// profile shown. None with spaces off, and while a new one is being
     /// made, as the dot has.
     var wash: SpaceLook? {
-        prefs.usesSpaces && !makingSpace ? washSpace.look : nil
+        prefs.usesSpaces && !makingSpace && !isPrivate ? washSpace.look : nil
     }
 
     /// How strongly the wash is drawn: the space on screen's strength.
@@ -451,6 +451,8 @@ extension Browser {
     /// a space of another profile brings that profile's window into this
     /// one's place (see OneWindow.swift).
     func switchSpace(to id: UUID) {
+        // The private window is in no space.
+        guard !isPrivate else { return }
         // Here now, or somewhere else after all: the wash goes by spaceID again.
         if spaceHeading != nil { spaceHeading = nil }
         guard prefs.usesSpaces else { return }
@@ -473,9 +475,6 @@ extension Browser {
             makingSpace = false
         }
         guard id != spaceID else { return }
-        // A peek that stays with its tab belongs to a tab on this space. The
-        // next space doesn't keep that page running out of sight.
-        if prefs.peekStays, peekTab != nil { closePeek() }
         cancelTabEdit()
         let returningVideo = parked[id].map { row in
             guard let active = row.active else { return false }
@@ -892,10 +891,8 @@ struct SpaceDot: View {
     /// The space's name, for a moment after a switch (see naming()).
     @State private var named: String?
     @State private var naming = 0
-    /// Its name beside it after a switch; off where something else says it.
-    var names = true
 
-    static let width: CGFloat = 26
+    static let width: CGFloat = Metrics.door
 
     /// The space on its way in, from the moment its rows and colour come
     /// (Browser.spaceHeading), or the one on screen. By spaceID, the icon
@@ -922,12 +919,12 @@ struct SpaceDot: View {
                         ? (browser.spaceStep > 0 ? .trailing : .leading)
                         : (browser.spaceStep > 0 ? .bottom : .top)))
             }
-            .frame(width: SpaceDot.width, height: 26)
+            .frame(width: SpaceDot.width, height: Metrics.door)
             .clipped()
             .background(
                 // A coloured space's dot sits on a wash of its colour, enough
                 // to tell spaces apart at the edge of the eye.
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                     .fill(tint.map { $0.opacity(hovering ? 0.24 : 0.14) } ?? (hovering ? greys.hover : .clear))
             )
             .contentShape(Rectangle())
@@ -948,7 +945,7 @@ struct SpaceDot: View {
         // the bar across the top: the column says it at the foot of the
         // page instead (Browser.enter), where it covers no row.
         .onChange(of: browser.spaceID) { _, now in
-            if names, !browser.prefs.sidebar, !browser.arrivedQuietly(at: now) { name() }
+            if !browser.prefs.sidebar, !browser.arrivedQuietly(at: now) { name() }
         }
         // The name, under the icon that stands for it, the moment you get
         // there, and gone again: the icon alone is what stays. Drawn by the
@@ -1008,7 +1005,7 @@ struct SpaceNameTag {
                 if let tag {
                     let icon = proxy[tag.under]
                     Text(tag.name)
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -1018,7 +1015,7 @@ struct SpaceNameTag {
                         .padding(.vertical, 5)
                         .background(Palette.ground, in: Capsule())
                         .overlay(Capsule().strokeBorder(Palette.hairline, lineWidth: 1))
-                        .shadow(color: .black.opacity(0.10), radius: 10, y: 3)
+                        .depth(.menu)
                         .offset(x: max(6, icon.minX - 2), y: icon.maxY + 8)
                         .id(tag.turn)
                         .transition(.opacity.combined(with: .offset(y: -3)))
@@ -1041,7 +1038,7 @@ struct SpaceButtons: View {
     @ObservedObject var browser: Browser
     /// One above the other, in the column of icons.
     var vertical = false
-    /// Narrower than 26 each, down to 20, where the row has less room than
+    /// Narrower than a door each, down to 20, where the row has less room than
     /// that: the column's foot, narrowed (idea 1010).
     var squeezes = false
 
@@ -1054,7 +1051,7 @@ struct SpaceButtons: View {
 
     var body: some View {
         if SpaceButtons.count(browser.prefs, browser.spaces) > 0 {
-            let layout = vertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
+            let layout = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: browser.prefs.sidebar ? 0 : Metrics.doorGap))
             layout {
                 ForEach(Array(browser.spaces.enumerated()), id: \.element.id) { index, space in
                     SpaceButton(browser: browser, space: space, index: index, current: space.id == (browser.spaceHeading ?? browser.spaceID),
@@ -1079,22 +1076,22 @@ private struct SpaceButton: View {
             if current { SpaceMenu.show(for: browser) } else { browser.goToSpace(space.id) }
         } label: {
             Image(systemName: space.symbol)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12, weight: .medium))
                 // Its colour only while it's the one on screen: the others
                 // all grey alike, coloured or not, so a coloured space's
                 // button didn't read as the one you're in.
                 // Hovered and at rest as the doors beside it are (Door, idea 1034).
                 .foregroundStyle(current ? (space.tint ?? Palette.ink) : hovering ? Palette.ink.opacity(0.7) : greys.muted)
                 .opacity(current || hovering ? 1 : 0.75)
-                .frame(minWidth: squeezes ? 20 : 26, idealWidth: 26, maxWidth: 26, minHeight: 26, maxHeight: 26)
+                .frame(minWidth: squeezes ? 20 : Metrics.door, idealWidth: Metrics.door, maxWidth: Metrics.door, minHeight: Metrics.door, maxHeight: Metrics.door)
                 .background(
                     // The one on screen on a wash, of its colour if it has one.
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                         .fill(current
                               ? (space.tint.map { $0.opacity(0.18) } ?? greys.wash)
                               : (hovering ? greys.hover : .clear))
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }

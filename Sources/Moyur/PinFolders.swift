@@ -411,6 +411,8 @@ enum PinFolders {
     /// windows when they changed. `always`: passed on even unchanged, for
     /// a live folder whose fetch failed, to say so in its tooltip.
     static func set(_ space: UUID, _ folders: [PinFolder], from browser: Browser?, always: Bool = false) {
+        // The private window sees none of them, and so changes none.
+        guard browser?.isPrivate != true else { return }
         load()
         let folders = PinTree.sanitized(folders)
         if (bySpace[space] ?? []) != folders {

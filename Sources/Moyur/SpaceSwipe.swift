@@ -782,7 +782,7 @@ struct NewSpaceCard: View {
             .font(.system(size: inline ? 12.5 : 13))
             .padding(.horizontal, 10)
             .frame(height: inline ? 26 : 30)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Palette.wash))
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(Palette.wash))
             .focused($typing)
             .onSubmit(create)
     }
@@ -797,7 +797,7 @@ struct NewSpaceCard: View {
                     .foregroundStyle(symbol == icon ? Palette.ink : Palette.muted)
                     .frame(width: 28, height: 28)
                     .background(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
                             .fill(symbol == icon ? Palette.wash : .clear)
                     )
                     .contentShape(Rectangle())

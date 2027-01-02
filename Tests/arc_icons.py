@@ -82,7 +82,7 @@ def kept():
 def main():
     t = sv.T()
     try:
-        sv.setup()
+        sv.setup(**{"pins.list": False})
         arc()
         sv.launch()
         seen = sv.cmd({"do": "import-preview"})

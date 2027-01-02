@@ -70,8 +70,9 @@ struct UpdateNoticeRow: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         Image(systemName: "arrow.down.circle")
-                            .font(.system(size: 12))
+                            .font(.system(size: 13))
                             .foregroundStyle(Palette.muted)
+                            .frame(width: Metrics.sideIcon)
                         title(shown.kind)
                     }
                     title(shown.kind)
@@ -85,19 +86,19 @@ struct UpdateNoticeRow: View {
                 }
                 CardButton(title: UpdateNotice.button(shown.kind)) { UpdateNotice.act(shown.kind) }
             }
-            .padding(.leading, 10)
+            .padding(.leading, Metrics.sideLead)
             .padding(.trailing, 6)
             .frame(height: prefs.sideRow)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                     .fill(hovering ? greys.hover : .clear)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                     .strokeBorder(Palette.hairline, lineWidth: 1)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             .onHover { hovering = $0 }
             .contextMenu {
                 Button(UpdateNotice.button(shown.kind)) { UpdateNotice.act(shown.kind) }

@@ -1,13 +1,12 @@
 import SwiftUI
 import Observation
 
-// Moyur's own rows of Settings (language, theme, the dial, the tools, focus,
-// gestures): rows like any other, so Find a setting finds them too. Where
+// Moyur's own rows of Settings (language, theme, focus, gestures): rows like any other, so Find a setting finds them too. Where
 // each is shown is SettingsRooms.swift's.
 
 extension SettingsIndex {
-    /// Moyur's own rows: the language, the theme and its maker, the dial,
-    /// the tools, focus, and gestures.
+    /// Moyur's own rows: the language, the theme and its maker, focus,
+    /// and gestures.
     static let moyurItems: [SettingsItem] = [
         .init(id: "moyur.language", group: "language", icon: "character.bubble",
               title: "Language", detail: "Moyur's tools, the welcome and the greeting. The rest of the window is English for now",
@@ -22,35 +21,11 @@ extension SettingsIndex {
                   // Every language by its own name too, as the View menu lists it.
                   + L.languages.flatMap { [$0.native.lowercased(), $0.english.lowercased()] }),
         .init(id: "moyur.theme", group: "moyurtheme", icon: "paintpalette",
-              title: "Theme", detail: "One look for the whole browser: pick one, or make your own",
+              title: "Theme", detail: "One look for the whole browser, new tabs and all",
               keys: [ThemeStore.key],
               // Each theme by its name too, as View › Theme lists them.
-              words: ["theme", "colour", "color", "palette", "accent", "navarasa", "dark theme", "black", "oled"]
+              words: ["theme", "colour", "color", "palette", "accent", "peacock", "dark theme", "black", "oled"]
                   + MoyurTheme.all.map { $0.name.lowercased() }),
-        .init(id: "moyur.themeMaker", group: "moyurtheme", icon: "paintbrush.pointed",
-              title: "Make your own theme", detail: "Four colours for each look, worn by the window while you choose them",
-              keys: [ThemeStore.customKey],
-              words: ["custom theme", "create theme", "theme maker", "share theme", "import theme", "moyurtheme", "export theme"]),
-        .init(id: "moyur.dial", group: "dial", icon: "dial.medium",
-              title: "How much Moyur shows", detail: "From the page alone to every tool and the bookmarks bar, in one turn",
-              more: "Each stop sets which tools show beside the tabs, the bookmarks bar, and whether the tabs are folded away. Change any of those after, and the rest stays as the stop left it.",
-              keys: [DockStore.stopKey], words: ["dial", "preset", "minimal", "lean", "bloat", "loaded", "everything", "calm", "power", "simple"],
-              kind: .wide),
-        .init(id: "moyur.tools", group: "moyurtools", icon: "square.grid.2x2",
-              title: "Buttons beside the tabs", detail: "Every button the tabs keep in reach, Moyur's tools and the tabs' own",
-              more: "At the foot of the column, a row each with its name while there is room, or at the far end of the strip across the top. Bookmarks, Downloads, Extensions and Profile stay in the menus when their buttons are off; Downloads also shows while a file is coming in.",
-              keys: [DockStore.toolsKey, "downloads.button", "foot.extensions.hidden", "foot.bookmarks.hidden", "foot.profile.hidden"],
-              words: ["history", "focus", "theme", "reader", "read aloud", "settings button", "tools", "shortcuts", "keyboard",
-                      "downloads button", "bookmarks button", "extensions button", "puzzle", "profile", "buttons under the column", "foot",
-                      "dock", "toolbar"],
-              kind: .wide),
-        .init(id: "moyur.tools.menu", group: "moyurtools", icon: "square.grid.2x2",
-              title: "Tools in one menu", detail: "One Tools button beside the tabs for History, Notes, Focus and the rest",
-              more: "Off, each tool you picked has a button of its own. Bookmarks and Downloads keep theirs either way.",
-              keys: [DockStore.menuKey], words: ["tools menu", "toolbar", "clutter", "buttons", "fewer buttons", "more"]),
-        .init(id: "moyur.note.readAloud", group: "moyurtools", icon: "waveform",
-              title: "Read aloud", detail: "A tool: the Mac's own voices read the page, in its own language",
-              words: ["speak", "voice", "tts", "text to speech", "listen"], kind: .note, findOnly: true),
         .init(id: "moyur.focus", group: "focus", icon: "timer",
               title: "Focus session", detail: "A quiet stretch, with a ring that empties as the time goes",
               words: ["focus", "pomodoro", "timer", "concentrate", "study", "work"]),
@@ -68,8 +43,8 @@ extension SettingsIndex {
               title: "Greeting on new tabs", detail: "Good morning, the time and the date over the address field",
               keys: [DockStore.greetingKey], words: ["greeting", "clock", "time", "date", "good morning", "new tab"]),
         .init(id: "moyur.gestures", group: "mouse", icon: "hand.draw",
-              title: "Swipes and edge reveal", detail: "Off, everything has a button. On, swipes go back, change spaces, show tabs",
-              more: "With this off, Back and Forward, the space buttons and Show Tabs do what the swipes and the window's edge did. Turn it on to have both.",
+              title: "More swipes, and the window's edge", detail: "Two fingers over the tabs change spaces, and the window's edge brings out hidden tabs",
+              more: "Off, the space buttons and Show Tabs do the same. On, you have both.",
               keys: [DockStore.gesturesKey], words: ["gesture", "swipe", "trackpad", "edge", "reveal", "magic mouse", "two fingers"]),
     ]
 }
@@ -90,29 +65,17 @@ struct MoyurSettingControl: View {
             .fixedSize()
         case "moyur.theme":
             Picker("", selection: Binding(get: { ThemeStore.shared.chosenID }, set: { ThemeStore.shared.select($0) })) {
-                ForEach(ThemeStore.shared.groups, id: \.self) { group in
-                    Section(group) {
-                        ForEach(ThemeStore.shared.themes.filter { $0.group == group }) { Text($0.name).tag($0.id) }
-                    }
-                }
+                ForEach(ThemeStore.shared.themes) { Text($0.name).tag($0.id) }
             }
             .labelsHidden()
             .fixedSize()
-        case "moyur.themeMaker":
-            Pill("New Theme…") { ThemeGallery.makeNew() }
-        case "moyur.dial":
-            DialStops(browser: browser)
-        case "moyur.tools":
-            ToolChips(prefs: browser.prefs)
-        case "moyur.tools.menu":
-            Switch(on: Binding(get: { store.inMenu }, set: { store.collect($0) }))
         case "moyur.focus":
             if let ends = store.focusEnds {
                 HStack(spacing: 8) {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         let left = max(0, Int(ends.timeIntervalSince(context.date)))
                         Text(String(format: "%d:%02d left", left / 60, left % 60))
-                            .font(.system(size: 11.5).monospacedDigit())
+                            .font(.system(size: 12).monospacedDigit())
                             .foregroundStyle(Palette.muted)
                     }
                     Pill("Stop") { store.toggleFocus() }
@@ -140,133 +103,6 @@ struct MoyurSettingControl: View {
     }
 }
 
-/// The dial's five stops as small pictures, from the page alone to
-/// everything with its name.
-struct DialStops: View {
-    @ObservedObject var browser: Browser
-
-    var body: some View {
-        let store = DockStore.shared
-        // Onto a second line in a narrow window, as Pictures does.
-        FlowRow(spacing: 10) {
-            ForEach(DockStore.Stop.allCases) { stop in
-                let on = store.stop == stop
-                Button { withAnimation(Motion.settle) { store.turn(to: stop, in: browser) } } label: {
-                    VStack(spacing: 6) {
-                        StopPicture(stop: stop)
-                            .frame(width: 76, height: 50)
-                            .background(Palette.frame, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .strokeBorder(on ? Palette.accent : Palette.hairline, lineWidth: on ? 2 : 1))
-                        HStack(spacing: 4) {
-                            if on { ChosenEye(size: 9) }
-                            Text(stop.title)
-                                .font(.system(size: 11.5, weight: on ? .medium : .regular))
-                                .foregroundStyle(on ? Palette.ink : Palette.muted)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                    }
-                    .frame(width: 80)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("\(stop.title)\(on ? ", chosen" : "")")
-            }
-        }
-    }
-}
-
-/// A stop of the dial drawn: more of the column's tools the further it
-/// goes, named rows from Power, and the bookmarks bar at Everything.
-private struct StopPicture: View {
-    let stop: DockStore.Stop
-
-    var body: some View {
-        let level = DockStore.Stop.allCases.firstIndex(of: stop) ?? 0
-        HStack(spacing: 3) {
-            if level >= 1 {
-                VStack(alignment: .leading, spacing: 2.5) {
-                    ForEach(0..<4, id: \.self) { _ in RoundedRectangle(cornerRadius: 1).fill(Palette.faint).frame(height: 3) }
-                    Spacer(minLength: 0)
-                    if level >= 3 {
-                        ForEach(0..<3, id: \.self) { _ in
-                            HStack(spacing: 2) {
-                                Circle().fill(Palette.accent.opacity(0.8)).frame(width: 3, height: 3)
-                                RoundedRectangle(cornerRadius: 1).fill(Palette.muted).frame(width: 9, height: 2)
-                            }
-                        }
-                    } else {
-                        HStack(spacing: 2) {
-                            ForEach(0..<(level + 1), id: \.self) { _ in Circle().fill(Palette.muted).frame(width: 3, height: 3) }
-                        }
-                    }
-                }
-                .frame(width: 16)
-                .padding(.vertical, 4)
-            }
-            VStack(spacing: 2) {
-                if level == 4 { RoundedRectangle(cornerRadius: 1).fill(Palette.faint).frame(height: 3) }
-                RoundedRectangle(cornerRadius: 3).fill(Palette.ground)
-                    .overlay(alignment: .topLeading) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            RoundedRectangle(cornerRadius: 1).fill(Palette.muted).frame(width: 18, height: 2.5)
-                            RoundedRectangle(cornerRadius: 1).fill(Palette.faint).frame(width: 24, height: 2)
-                        }
-                        .padding(4)
-                    }
-            }
-            .padding(.vertical, 4)
-        }
-        .padding(.horizontal, 4)
-    }
-}
-
-/// Every button beside the tabs, as a chip that is on or off: the tabs'
-/// own (bookmarks, downloads, extensions, profile), then Moyur's tools.
-private struct ToolChips: View {
-    @ObservedObject var prefs: Preferences
-
-    var body: some View {
-        let store = DockStore.shared
-        FlowRow(spacing: 8) {
-            chip("bookmark", L.t("dock.bookmarks"), on: !prefs.hidesBookmarksDoor) { prefs.hidesBookmarksDoor.toggle() }
-            chip("arrow.down.circle", L.t("dock.downloads"), on: prefs.alwaysShowsDownloads) { prefs.alwaysShowsDownloads.toggle() }
-            chip("puzzlepiece.extension", "Extensions", on: !prefs.hidesExtensionsDoor) { prefs.hidesExtensionsDoor.toggle() }
-            chip("person.crop.circle", "Profile", on: !prefs.hidesProfileDoor) { prefs.hidesProfileDoor.toggle() }
-            ForEach(DockStore.Tool.offered) { tool in
-                chip(tool.symbol, tool.title, on: store.tools.contains(tool)) { store.toggle(tool) }
-            }
-        }
-    }
-
-    /// One button: a tick, its icon and its name, quiet either way, so a
-    /// row of thirteen reads as a list to choose from rather than a wall.
-    private func chip(_ symbol: String, _ title: String, on: Bool, _ flip: @escaping () -> Void) -> some View {
-        Button { withAnimation(Motion.glide) { flip() } } label: {
-            HStack(spacing: 8) {
-                Tick(state: on ? .on : .off)
-                Image(systemName: symbol)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Palette.muted)
-                    .frame(width: 16)
-                Text(title)
-                    .font(.system(size: 12))
-                    .foregroundStyle(on ? Palette.ink : Palette.muted)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 28)
-            .background(on ? Palette.wash : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityValue(on ? "on" : "off")
-    }
-}
-
 /// The sites a focus session keeps quiet: each with a button to let it
 /// go, and a field to add another.
 private struct QuietSites: View {
@@ -278,7 +114,7 @@ private struct QuietSites: View {
             FlowRow(spacing: 6) {
                 ForEach(store.quietSites, id: \.self) { site in
                     HStack(spacing: 4) {
-                        Text(site).font(.system(size: 11.5)).foregroundStyle(Palette.ink)
+                        Text(site).font(.system(size: 12)).foregroundStyle(Palette.ink)
                         Button { store.toggleQuiet(site) } label: {
                             Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(Palette.muted)
                                 .frame(width: 14, height: 14).contentShape(Rectangle())

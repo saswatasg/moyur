@@ -8,7 +8,7 @@
         <a class="button" href="{{arm_dmg}}" download>{{download_icon}} Download for Mac</a>
         <a class="button quiet" href="https://github.com/saswatasg/moyur">{{github_icon}} Read the source</a>
       </div>
-      <p class="meta">Moyur {{version}} · free for personal use · macOS 14 or later · Apple Silicon, or the <a href="{{intel_dmg}}" download>Intel build</a></p>
+      <p class="meta"><a href="/releases">Moyur {{version}}</a> · free for personal use · macOS 14 or later · Apple Silicon, or the <a href="{{intel_dmg}}" download>Intel build</a></p>
     </div>
     <figure class="window">
       <div class="frame">{{hero_shot}}</div>
@@ -111,17 +111,18 @@
     <header class="sub rise">
       <p class="label">Device Preview</p>
       <h3>Every screen at once, beside the page</h3>
-      <p>Develop › Device Preview (⌥⌘P). The Develop menu holds every developer tool, each on a ⌥⌘ key.</p>
+      <p><kbd>⌥⌘P</kbd> shows the page on iPhones, iPads, Pixels, Galaxies, 4K screens or a shape of your own.</p>
     </header>
-    <figure class="frame shot rise">{{devices_shot}}</figure>
+    <figure class="frame shot panes rise">{{devices_shot}}</figure>
     <div class="fresh rise">
       <div class="fresh-copy">
-        <p>The page in front, on up to four phones, tablets and displays at once: iPhones, iPads, Pixels, Galaxies, widths such as 375 and 390, screens up to 4K, or a shape of your own. They sit in a pane beside the page, each drawn like the device, and stay put in full screen; pop one out to drag it to another screen.</p>
+        <h3>Like the devices on your desk</h3>
+        <p>Up to four phones, tablets and displays at once, in a pane beside the page. Pop one out to drag it to another screen.</p>
         <ul class="ticks">
           <li><b>Mirror</b> your clicks and typing on every device</li>
-          <li><b>Follow</b> the page and its scrolling, and click each on its own</li>
-          <li><b>Inspect</b> any element on any device, with the Web Inspector docked under it</li>
-          <li><b>Scale</b> a device like a photo by its corner, or pick Smallest, Fit or 100%; it never goes so small its page draws wrong</li>
+          <li><b>Follow</b> the page and its scrolling, or use each on its own</li>
+          <li><b>Inspect</b> any element, with the Web Inspector docked underneath</li>
+          <li><b>Scale</b> a device by its corner, as you would a photo</li>
         </ul>
       </div>
       <figure class="frame shot tall">{{inspect_shot}}</figure>
@@ -134,8 +135,8 @@
     <div class="pin">
       <header class="title">
         <p class="label"><span>4</span>Yours</p>
-        <h2 id="themes-title">New tabs drawn from Indian art</h2>
-        <p class="lede">Twenty themes, sixteen with art drawn for Moyur, and Moyur itself in {{language_count}} languages.</p>
+        <h2 id="themes-title">New tabs drawn from Indian arts and cities</h2>
+        <p class="lede">Nineteen themes: eight arts, eight Indian cities, and plain Light, Dark and Black. Moyur itself speaks {{language_count}} languages.</p>
       </header>
       <div class="show">
         <ol class="strip">
@@ -150,20 +151,20 @@
   </div>
 </section>
 
-<section class="scene" id="tour" data-scene data-kind="dial" style="--steps:{{count_dial}}" aria-labelledby="dial-title">
+<section class="scene" id="tour" data-scene data-kind="dial" style="--steps:{{count_calm}}" aria-labelledby="calm-title">
   <div class="track">
     <div class="pin">
       <header class="title">
         <p class="label"><span>5</span>Calm by design</p>
-        <h2 id="dial-title">From just the page to everything, on one dial</h2>
-        <p class="lede">Start with just the page. Turn it up when you want your tabs, tools and bookmarks in view, and back down when you don’t.</p>
+        <h2 id="calm-title">Everything has one place</h2>
+        <p class="lede">Your tabs, the page’s address and a few buttons stay in sight. The everyday tools are in one ⋮ menu, and the tabs hide when you want only the page.</p>
       </header>
       <div class="show">
         <ol class="steps">
-{{steps_dial}}
+{{steps_calm}}
         </ol>
-        <nav class="rail" aria-label="The dial">
-{{rail_dial}}
+        <nav class="rail" aria-label="What the window shows">
+{{rail_calm}}
         </nav>
       </div>
     </div>
@@ -171,7 +172,7 @@
   <div class="wrap then" id="tabs">
     <header class="sub rise">
       <h3>And your tabs, where you like them</h3>
-      <p><kbd>⇧⌘S</kbd> moves them, <kbd>⌘S</kbd> hides them.</p>
+      <p><kbd>⇧⌘S</kbd> moves them, <kbd>⌃⌘S</kbd> hides them.</p>
     </header>
     <ul class="trio rise">
 {{trio}}
@@ -184,8 +185,22 @@
     <header class="title rise">
       <p class="label"><span>6</span>Every day</p>
       <h2 id="features-title">Every tool you reach for, none in the way</h2>
-      <p class="lede">Each one waits in the window until you want it, and the dial decides what stays in view.</p>
+      <p class="lede">Each one stays out of the way until you want it.</p>
     </header>
+    <div class="pair">
+      <figure class="frame shot rise">{{split_shot}}</figure>
+      <div class="fresh-copy rise">
+        <h3>Two pages, one window</h3>
+        <p>Drag a tab or a link to the page’s edge and the two sit side by side, like one page cut in half. Up to four fit in a window, and each pair keeps its place among your tabs.</p>
+      </div>
+    </div>
+    <div class="fresh rise">
+      <figure class="frame shot keeps">{{private_shot}}</figure>
+      <div class="fresh-copy">
+        <h3>A window that keeps nothing</h3>
+        <p><kbd>⇧⌘N</kbd> opens a private window. Everything it does is written on it, and so is what it can’t hide. Close it, and all of it is forgotten.</p>
+      </div>
+    </div>
     <div class="toolset rise">
 {{toolset}}
     </div>
@@ -196,14 +211,15 @@
   <div class="wrap">
     <header class="title rise">
       <p class="label"><span>7</span>Moving in</p>
-      <h2 id="switching-title">Settled in after four short steps</h2>
-      <p class="lede">Bring your things, choose where tabs go, pick a look and start. You can skip any of them.</p>
+      <h2 id="switching-title">Settled in after five short steps</h2>
+      <p class="lede">Say hello, bring your things, choose where tabs go, pick a look and start. You can skip any of them.</p>
     </header>
     <div class="fresh rise">
       <figure class="frame shot card">{{look_shot}}</figure>
       <div class="fresh-copy">
         <h3>Pick a look, bring your things</h3>
-        <p>Light or dark, and a theme you like. Then your passwords, bookmarks, history, open tabs and extensions from the browser you use now. Arc’s and Zen’s spaces come across as spaces, and you can leave out any single item. The Chrome Web Store’s Add button works too.</p>
+        <p>Click a theme and the whole window wears it. The welcome copies your passwords, bookmarks and history from the browser you use now, and File › Bring Things Over does the same for open tabs and extensions. Arc’s and Zen’s spaces stay spaces.</p>
+        <p>Your fingers know it already: <kbd>⌘T</kbd>, <kbd>⌘L</kbd>, <kbd>⌘D</kbd> and <kbd>⇧⌘T</kbd> do what they do in Chrome.</p>
         <p class="names" aria-label="The browsers Moyur brings things from">{{browsers}}</p>
       </div>
     </div>
@@ -211,7 +227,7 @@
       <figure class="frame shot card">{{settings_shot}}</figure>
       <div class="fresh-copy">
         <h3>Settings that say what they do</h3>
-        <p>Fourteen plainly named pages. Each opens on what people change most, and the rest waits one row away. Search finds any of it.</p>
+        <p>Fifteen plainly named pages. Each opens on what people change most, and the rest waits one row away. Search finds any of it.</p>
       </div>
     </div>
   </div>
@@ -282,6 +298,7 @@ open build/Moyur.app</code></pre>
   <canvas class="train" data-train aria-hidden="true"></canvas>
 </section>
 <canvas class="fall" data-fall aria-hidden="true"></canvas>
+<div class="floor" data-floor aria-hidden="true"></div>
 <aside class="pill" data-pill aria-label="Download Moyur" hidden>
   <div class="on-mac">
     <span class="pill-meta pill-tag"><b>Free</b> for personal use<span class="pill-more"> <i aria-hidden="true">·</i> Fast <i aria-hidden="true">·</i> No ads</span></span>

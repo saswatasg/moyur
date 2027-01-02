@@ -10,7 +10,6 @@ final class SwipeBackClosesTests: XCTestCase {
     private var browser: Browser!
     private var oldSplitView = false
     private var oldCloseGoesBack = false
-    private var oldSwipeBackCloses = false
 
     override class func setUp() {
         TestWorld.enter()
@@ -24,10 +23,8 @@ final class SwipeBackClosesTests: XCTestCase {
         browser = Browser(record: WindowRecord())
         oldSplitView = browser.prefs.splitView
         oldCloseGoesBack = browser.prefs.closeGoesBack
-        oldSwipeBackCloses = browser.prefs.swipeBackCloses
         browser.prefs.splitView = false
         browser.prefs.closeGoesBack = false
-        browser.prefs.swipeBackCloses = true
         browser.closeAll()
     }
 
@@ -35,7 +32,6 @@ final class SwipeBackClosesTests: XCTestCase {
         browser?.closeAll()
         browser?.prefs.splitView = oldSplitView
         browser?.prefs.closeGoesBack = oldCloseGoesBack
-        browser?.prefs.swipeBackCloses = oldSwipeBackCloses
         browser = nil
         super.tearDown()
     }
@@ -58,14 +54,6 @@ final class SwipeBackClosesTests: XCTestCase {
         let a = tab("A")
         browser.prepare(a)
         XCTAssertNil(a.leave)
-    }
-
-    func testSwitchOffLeavesItAlone() {
-        browser.prefs.swipeBackCloses = false
-        let a = tab("A")
-        let link = tab("L", from: a)
-        browser.prepare(link)
-        XCTAssertNil(link.leave)
     }
 
     func testSizedPopupIsNotArmed() {
@@ -100,19 +88,5 @@ final class SwipeBackClosesTests: XCTestCase {
         XCTAssertNotNil(link.leave)
         browser.pin(link)
         XCTAssertNil(link.leave)
-    }
-
-    func testFlippingTheSwitchReachesOpenTabs() {
-        let a = tab("A")
-        let link = tab("L", from: a)
-        browser.showRow([a, link], active: link.id)
-        browser.prepare(link)
-        XCTAssertNotNil(link.leave)
-        browser.prefs.swipeBackCloses = false
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
-        XCTAssertNil(link.leave)
-        browser.prefs.swipeBackCloses = true
-        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
-        XCTAssertNotNil(link.leave)
     }
 }

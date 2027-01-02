@@ -43,13 +43,19 @@ def run(t, goes_back):
         # The pin put down: ⌘W on it lands on a new tab or on b.
         st = sv.sp("closeTab", id=a); time.sleep(0.4)
         t.ok(f"{w}: ⌘W puts the pin down", tab(st, a).get("asleep") is True, st)
+        left = st["activeID"]
         sv.sp("newTab"); time.sleep(0.4)
         st = sv.sp("state"); blank = st["activeID"]
         t.ok(f"{w}: ⌘T gives a new tab", blank not in (a, b), st)
         st = sv.sp("closeTab", id=blank); time.sleep(0.4)
         t.ok(f"{w}: ⌘W on it doesn't land on the pin put down", st["activeID"] != a, st)
         t.ok(f"{w}: the pin stays down", tab(st, a).get("asleep") is True, tab(st, a))
-        t.ok(f"{w}: it lands on the sleeping tab", st["activeID"] == b, st["activeID"])
+        t.ok(f"{w}: it lands where you were", st["activeID"] == left, (st["activeID"], left))
+        # Where you were was the empty tab the pin left: that one closed too.
+        if left != b:
+            st = sv.sp("closeTab", id=left); time.sleep(0.4)
+        t.ok(f"{w}: then on the sleeping tab", st["activeID"] == b, st["activeID"])
+        t.ok(f"{w}: the pin is still down", tab(st, a).get("asleep") is True, tab(st, a))
         sv.quit()
 
 

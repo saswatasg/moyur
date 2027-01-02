@@ -151,13 +151,13 @@ struct SettingsPanel: View {
             content
         }
         .frame(width: SettingsPanel.width, height: SettingsPanel.height)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.panel, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .shadow(color: .black.opacity(0.16), radius: 34, y: 12)
+        .clipShape(RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
+        .depth(.window)
         .onChange(of: place) { _, place in Store.settings.set(place.path, forKey: "settings.page") }
     }
 
@@ -219,7 +219,7 @@ struct SettingsPanel: View {
                     .foregroundStyle(Palette.muted)
                 ZStack(alignment: .leading) {
                     if text.isEmpty {
-                        Text("Find a setting").foregroundStyle(Palette.muted.opacity(0.8))
+                        Text("Find a setting").foregroundStyle(Palette.muted)
                     }
                     TextField("", text: $text)
                         .textFieldStyle(.plain)
@@ -230,11 +230,11 @@ struct SettingsPanel: View {
                         .onExitCommand { if text.isEmpty { focus.wrappedValue = false } else { text = "" } }
                         .accessibilityLabel("Find a setting")
                 }
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 if text.isEmpty {
                     Text("⌘F")
-                        .font(.system(size: 10.5, design: .rounded))
-                        .foregroundStyle(Palette.muted.opacity(0.8))
+                        .font(.system(size: 11, design: .rounded))
+                        .foregroundStyle(Palette.muted)
                 } else {
                     Button { text = "" } label: {
                         Image(systemName: "xmark.circle.fill")
@@ -246,8 +246,8 @@ struct SettingsPanel: View {
             }
             .padding(.horizontal, 9)
             .frame(height: 28)
-            .background(Palette.ground, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+            .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Round.button, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
         }
     }
 
@@ -272,7 +272,7 @@ struct SettingsPanel: View {
                     Spacer(minLength: 0)
                     if let count, count > 0 {
                         Text("\(count)")
-                            .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+                            .font(.system(size: 11, weight: .medium).monospacedDigit())
                             .foregroundStyle(Palette.ink)
                             .padding(.horizontal, 6)
                             .frame(height: 17)
@@ -285,16 +285,16 @@ struct SettingsPanel: View {
                 .frame(height: 30)
                 .background {
                     if on {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                             .fill(Palette.ground)
-                            .shadow(color: .black.opacity(0.06), radius: 3, y: 1)
+                            .depth(.page)
                             .matchedGeometryEffect(id: "chosen", in: chosen)
                     } else if hovering {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                             .fill(Palette.hover)
                     }
                 }
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             }
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
@@ -452,6 +452,8 @@ struct SettingsPanel: View {
             Card { ProxySettings() }
         case "themes": ThemeGallery()
         case "about": aboutHeader
+        case "sites": SiteChoices(prefs: prefs)
+        case "securedns": SecureDNSPage(browser: browser)
         default: EmptyView()
         }
     }
@@ -494,13 +496,8 @@ struct SettingsPanel: View {
         if all.isEmpty {
             Card { Nothing("No setting called that. Try other words, like dark, tabs or video") }
         }
-        // What is always there and has nothing to set comes apart, after
-        // the settings: among them its row with no switch read as a setting
-        // gone missing (idea 483).
-        let found = all.filter { $0.kind != .note }
-        let always = all.filter { $0.kind == .note }
         // By where they are, in the rail's order.
-        let there = Dictionary(grouping: found, by: { SettingsIndex.place(of: $0).path })
+        let there = Dictionary(grouping: all, by: { SettingsIndex.place(of: $0).path })
         ForEach(SettingsIndex.paths.filter { there[$0] != nil }, id: \.self) { path in
             let rows = there[path] ?? []
             if let place = Place(named: path) {
@@ -512,7 +509,7 @@ struct SettingsPanel: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { withAnimation(Motion.quick) { lit = nil } }
                     } label: {
                         HStack(spacing: 6) {
-                            Image(systemName: place.page?.icon ?? place.room.icon).font(.system(size: 10.5, weight: .medium))
+                            Image(systemName: place.page?.icon ?? place.room.icon).font(.system(size: 11, weight: .medium))
                             Text(SettingsIndex.trail(place))
                                 .font(.system(size: 12, weight: .medium))
                             Image(systemName: "arrow.right").font(.system(size: 9, weight: .semibold)).opacity(0.6)
@@ -527,18 +524,6 @@ struct SettingsPanel: View {
                 }
             }
         }
-        if !always.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle").font(.system(size: 10.5, weight: .medium))
-                    Text("Always on, nothing to set")
-                        .font(.system(size: 12, weight: .medium))
-                }
-                .foregroundStyle(Palette.muted)
-                .padding(.leading, 2)
-                Card { rows(always, searched: true) }
-            }
-        }
     }
 
     // MARK: - words that change
@@ -549,7 +534,7 @@ struct SettingsPanel: View {
         // ⌃ while it picks the tabs (Settings › Tabs and spaces).
         case "tabs.shortcuts" where prefs.usesSpaces && prefs.spacesOnCommand: return "Show tab numbers while ⌃ is held"
         // Moyur: with gestures off the edge brings nothing; the button does.
-        case "sidebar.hides" where !DockStore.shared.gestures: return "Keep the sidebar folded away"
+        case "sidebar.hides" where !DockStore.shared.gestures: return "Keep the tabs folded away"
         default: return item.title
         }
     }
@@ -579,7 +564,7 @@ struct SettingsPanel: View {
         case "shield": return shield.trouble ?? item.detail
         case "privacy.lock": return AppLock.shared.problem ?? item.detail
         case "updates.version": return versionDetail
-        case "sidebar.hides" where !DockStore.shared.gestures: return "The page gets the whole window; Show Tabs or ⌘S brings the tabs out"
+        case "sidebar.hides" where !DockStore.shared.gestures: return "The page gets the whole window; Show Tabs or ⌃⌘S brings the tabs out"
         // Moyur: a theme with one look sets it, whatever is chosen here.
         case "look" where ThemeStore.shared.current.forcedAppearance != nil:
             return "\(ThemeStore.shared.current.name) has one look and keeps it. This applies to themes with both"
@@ -602,7 +587,7 @@ struct SettingsPanel: View {
 
     @ViewBuilder
     private func pageControl(_ item: SettingsItem) -> some View {
-        switch item.page {
+        if item.id.hasPrefix("advanced.") { AdvancedControl(id: item.id, browser: browser) } else { switch item.page {
         case .general, .sync: generalControl(item.id)
         case .appearance: appearanceControl(item.id)
         case .tabs: tabsControl(item.id)
@@ -616,7 +601,7 @@ struct SettingsPanel: View {
         // default: from 1.4.1 to 1.8.1 iCloud, Handoff and Back Up had no
         // switch or button here, their page having none (.sync).
         case .tools, .extensions: EmptyView()
-        }
+        } }
     }
 
     @ViewBuilder
@@ -741,16 +726,15 @@ struct SettingsPanel: View {
                         set: { layout in withAnimation(Motion.glide) { prefs.tabsLayout = layout } }
                      ))
         case "sidebar.hides":
-            Picker("Putting the column away", selection: Binding(
+            Picker("Hiding the tabs", selection: Binding(
                 get: { ColumnAway(prefs) },
                 set: { $0.apply(to: prefs) }
             )) {
-                ForEach(ColumnAway.allCases) { Text($0.title).tag($0) }
+                ForEach(ColumnAway.allCases.filter { $0 != .icons || prefs.sidebar }) { Text($0.title).tag($0) }
             }
             .labelsHidden()
             .pickerStyle(.menu)
             .fixedSize()
-        case "sidebar.slides": Switch(on: $prefs.slidesColumn)
         case "layout.cards":
             Pictures(options: [(true, "As a card", AnyView(CardPicture(card: true))),
                                (false, "Edge to edge", AnyView(CardPicture(card: false)))],
@@ -758,17 +742,9 @@ struct SettingsPanel: View {
                         get: { prefs.cards },
                         set: { on in withAnimation(Motion.glide) { prefs.cards = on } }
                      ))
-        case "layout.cardsFullScreen": Switch(on: $prefs.cardsInFullScreen)
         case "address.shown": Switch(on: $prefs.addressLine)
         case "scrollbars.fade": Switch(on: $prefs.scrollbarsFade)
-        case "address.width": Segmented(options: AddressWidth.allCases.map { ($0, $0.title) }, selection: $prefs.addressWidth)
         case "window.glass": Switch(on: $prefs.glass)
-        case "toolbar.left": Switch(on: $prefs.navigationLeft)
-        case "tabs.compact":
-            Switch(on: Binding(
-                get: { prefs.compactStrip },
-                set: { on in withAnimation(Motion.glide) { prefs.compactStrip = on } }
-            ))
         case "sidebar.roomy":
             Switch(on: Binding(
                 get: { prefs.roomyTabs },
@@ -776,31 +752,13 @@ struct SettingsPanel: View {
             ))
         case "sidebar.player": Switch(on: $prefs.showsPlayer)
         case "sidebar.foldButton": Switch(on: $prefs.foldButton)
-        case "sidebar.narrowIcons":
-            Switch(on: Binding(
-                get: { prefs.narrowsToIcons },
-                // Off, the column has its titles back, and on again it starts
-                // with them rather than as a strip from long ago.
-                set: { on in withAnimation(Motion.glide) { prefs.narrowsToIcons = on; if !on { prefs.narrowed = false } } }
-            ))
-        case "sidebar.doorsUp":
-            Switch(on: Binding(
-                get: { prefs.doorsUp },
-                set: { on in withAnimation(Motion.glide) { prefs.doorsUp = on } }
-            ))
         case "helm.shown":
             Ticks(items: [("Back", Binding(get: { !prefs.hidesBack }, set: { on in withAnimation(Motion.glide) { prefs.hidesBack = !on } })),
                           ("Forward", Binding(get: { !prefs.hidesForward }, set: { on in withAnimation(Motion.glide) { prefs.hidesForward = !on } })),
                           ("Reload", Binding(get: { !prefs.hidesReload }, set: { on in withAnimation(Motion.glide) { prefs.hidesReload = !on } }))])
-        case "foot.shown":
-            Ticks(items: [("Extensions", Binding(get: { !prefs.hidesExtensionsDoor }, set: { on in withAnimation(Motion.glide) { prefs.hidesExtensionsDoor = !on } })),
-                          ("Bookmarks", Binding(get: { !prefs.hidesBookmarksDoor }, set: { on in withAnimation(Motion.glide) { prefs.hidesBookmarksDoor = !on } })),
-                          ("Profile", Binding(get: { !prefs.hidesProfileDoor }, set: { on in withAnimation(Motion.glide) { prefs.hidesProfileDoor = !on } }))])
         case "glyph": Segmented(options: Glyph.allCases.map { ($0, $0.title) }, selection: $prefs.glyph)
         case "tabs.highContrast": Switch(on: $prefs.highContrastText)
-        case "tabs.reading": Switch(on: $prefs.showsReading)
         case "tabs.pinCounts": Switch(on: $prefs.showsPinCounts)
-        case "tabs.give": Switch(on: $prefs.tabsGive)
         case "bookmarks.bar":
             Segmented(options: [(0, "Off"), (1, "Above the page")] + (prefs.sidebar ? [(2, "In the sidebar")] : []),
                       selection: Binding(
@@ -813,8 +771,6 @@ struct SettingsPanel: View {
                 }))
         case "motion.light": Switch(on: $prefs.lightMotion)
         case "motion.instant": Switch(on: $prefs.instantMotion)
-        case "motion.downloads": Switch(on: $prefs.animatesDownloads)
-        case "note.split": Always()
         default: EmptyView()
         }
     }
@@ -838,10 +794,6 @@ struct SettingsPanel: View {
         case "home.tiles": Switch(on: $prefs.homeTiles)
         case "home.store": Switch(on: $prefs.storeOnNewTabs)
         case "tabs.undoReopens": Switch(on: $prefs.undoReopensTab)
-        case "tabs.switcherBehindFirst": Switch(on: $prefs.switcherBehindFirst)
-        case "tabs.switcherLeavesOutPins": Switch(on: $prefs.switcherLeavesOutPins)
-        case "tabs.frontBeside": Switch(on: $prefs.frontLinksBeside)
-        case "tabs.swipeBackCloses": Switch(on: $prefs.swipeBackCloses)
         case "tabs.mirror": Switch(on: $prefs.mirrorsTabs)
         case "tabs.lazy": Switch(on: $prefs.lazyTabs)
         case "tabs.popupWindows": Switch(on: $prefs.popupWindows)
@@ -853,7 +805,6 @@ struct SettingsPanel: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.muted)
             }
-        case "tabs.sleep.dim": Switch(on: $prefs.dimsSleepingTabs)
         case "tabs.close.after":
             Picker("", selection: $prefs.tabLife) {
                 ForEach(TabLife.allCases) { life in
@@ -870,8 +821,8 @@ struct SettingsPanel: View {
                 set: { on in withAnimation(Motion.glide) { prefs.showsAddress = on } }
             ))
         case "tabs.clickRenames":
-            Segmented(options: [(false, "Edits its address"), (true, "Renames it")], selection: $prefs.tabClickRenames)
-        case "note.groups", "note.awake": Always()
+            Segmented(options: [(false, browser.clickKeepsTabName ? "Nothing" : "Edits its address"), (true, "Renames it")], selection: $prefs.tabClickRenames)
+        case "pins.preview": Switch(on: $prefs.pinPreviews)
         default: EmptyView()
         }
     }
@@ -900,6 +851,7 @@ struct SettingsPanel: View {
             .pickerStyle(.menu)
             .fixedSize()
         case "search.suggest": Switch(on: $prefs.engineSuggests)
+        case "links.ask": Switch(on: $prefs.asksSpaceForLinks)
         case "field.top": Switch(on: $prefs.returnTakesTop)
         case "search.keywords":
             if draft == nil {
@@ -920,7 +872,6 @@ struct SettingsPanel: View {
         case "float.own":
             Segmented(options: FloatOwn.allCases.map { ($0, $0.title) }, selection: $prefs.floatOwn, wide: true)
                 .frame(maxWidth: 340)
-        case "float.minimize": Switch(on: $prefs.floatMinimizes)
         case "media.click": Switch(on: $prefs.waitsForPlay)
         case "video.keys": Switch(on: $prefs.videoKeys)
         case "meet.pip": Switch(on: $prefs.meetPiP)
@@ -942,7 +893,6 @@ struct SettingsPanel: View {
         case "typing.quotes": substitution(.quotes)
         case "typing.dashes": substitution(.dashes)
         case "typing.replacement": substitution(.replacement)
-        case "note.panel", "note.translate", "note.sitesearch", "note.links", "note.flick": Always()
         default: EmptyView()
         }
     }
@@ -956,18 +906,14 @@ struct SettingsPanel: View {
         case "profiles.oneWindow": Switch(on: $prefs.profilesInOneWindow)
         case "spaces.links": Switch(on: $prefs.sendsLinksToSpaces)
         case "spaces.buttons": Switch(on: $prefs.spaceButtons)
-        case "links.ask": Switch(on: $prefs.asksSpaceForLinks)
         case "pins.keep": Switch(on: $prefs.pinsKeepSite)
         case "pins.list": Switch(on: $prefs.listsPins)
-        case "pins.preview": Switch(on: $prefs.pinPreviews)
         case "pins.folders": Switch(on: $prefs.pinFolders)
         case "pins.commandNewTab": Switch(on: $prefs.pinCommandOpensTab)
         case "pins.linksNewTab": Switch(on: $prefs.pinLinksOpenTabs)
         case "newtab.floating": Switch(on: $prefs.floatingNewTab)
         case "newtab.arc": Switch(on: $prefs.arcTabPopup)
-        case "commandbar": Switch(on: $prefs.commandBar)
         case "start.fresh": Switch(on: $prefs.startsFresh)
-        case "note.sharedpins", "note.pinback": Always()
         default: EmptyView()
         }
     }
@@ -978,6 +924,7 @@ struct SettingsPanel: View {
         case "passwords.open": Pill("Open…") { browser.lead(to: InternalPage(.passwords)) }
         case "passwords.save": Switch(on: $prefs.savesPasswords)
         case "passwords.fill": Switch(on: $prefs.fillsPasswords)
+        case "passwords.leaks": StoredSwitch(get: { PasswordLeaks.shared.on }, set: { PasswordLeaks.shared.on = $0 })
         case "passwords.fill.prove": Switch(on: $prefs.asksBeforeFilling)
         case "passkeys": Switch(on: $prefs.passkeys)
         case "passwords.apple": Switch(on: $prefs.applePasswords)
@@ -1010,6 +957,7 @@ struct SettingsPanel: View {
             }
         case "privacy.cookieBanners": Switch(on: $prefs.answersCookieBanners)
         case "privacy.lock": Switch(on: Binding(get: { AppLock.shared.enabled }, set: { AppLock.shared.set($0) }))
+        case "privacy.dangerous": StoredSwitch(get: { DangerousSites.on }, set: { DangerousSites.on = $0 })
         case "privacy.httpsFirst": Switch(on: $prefs.triesHTTPSFirst)
         case "notifications.ask": Switch(on: $prefs.siteNotifications)
         case "privacy.forget": Pill("Forget choices") { browser.forgetCaptureChoices() }
@@ -1032,18 +980,16 @@ struct SettingsPanel: View {
             .labelsHidden()
             .pickerStyle(.menu)
             .fixedSize()
-        case "links.peek.stays": Switch(on: $prefs.peekStays)
         case "links.optionSplit": Switch(on: $prefs.optionClickSplits)
-        case "split.controls": Switch(on: $prefs.splitControls)
         case "keys.backspaceBack": Switch(on: $prefs.backspaceGoesBack)
         case "autoscroll": Switch(on: $prefs.autoScroll)
         case "wheel.smooth": Switch(on: $prefs.wheelGlides)
         case "pages.bounce": Switch(on: $prefs.bounces)
+        case "swipe.pages": Switch(on: $prefs.swipesPages)
         case "swipe.history": Switch(on: $prefs.holdsHistory)
         case "launcher.on": Switch(on: $prefs.launcher)
         case "launcher.key": LauncherKeyBox(prefs: prefs)
         case "launcher.little": Switch(on: $prefs.launcherLittle)
-        case "note.switcher": Always()
         case "updates.version": versionControl
         case "updates.auto": Switch(on: $prefs.installsUpdates)
         case "updates.notice": Switch(on: $prefs.showsUpdateReady)
@@ -1167,7 +1113,7 @@ struct SettingsPanel: View {
             addressField(text, placeholder: "https://example.com/search?q=%s")
             if let suggest {
                 Text("Suggestions address (optional)")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                     .padding(.leading, 10)
                     .padding(.top, 2)
@@ -1183,16 +1129,16 @@ struct SettingsPanel: View {
         ZStack(alignment: .leading) {
             if text.wrappedValue.isEmpty {
                 Text(placeholder)
-                    .foregroundStyle(Palette.muted.opacity(0.8))
+                    .foregroundStyle(Palette.muted)
             }
             TextField("", text: text)
                 .textFieldStyle(.plain)
                 .foregroundStyle(Palette.ink)
         }
-        .font(.system(size: 12.5))
+        .font(.system(size: 13))
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
     }
 
     @ViewBuilder
@@ -1215,11 +1161,11 @@ struct SettingsPanel: View {
                 .textFieldStyle(.plain)
                 .onSubmit(saveDraft)
             }
-            .font(.system(size: 12.5))
+            .font(.system(size: 13))
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             .padding(.leading, SettingsPanel.textInset)
             .padding(.trailing, 14)
             .padding(.bottom, 6)
@@ -1249,11 +1195,11 @@ struct SettingsPanel: View {
                 }
                 .buttonStyle(.plain)
             }
-            .font(.system(size: 12.5))
+            .font(.system(size: 13))
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             .padding(.leading, SettingsPanel.textInset)
             .padding(.trailing, 14)
             .padding(.bottom, 6)
@@ -1449,7 +1395,7 @@ struct GroupBlock<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                 Text(title)
                     .font(.system(size: 12, weight: .medium))
             }
@@ -1474,54 +1420,26 @@ struct SettingRow<Control: View>: View {
 
     @State private var open = false
 
+    /// The least room the words keep beside the control. With less (the side
+    /// panel open, a narrow window) the control goes under them: squeezed in
+    /// beside it, a title stood one letter to a line.
+    private static var least: CGFloat { 140 }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Palette.ink.opacity(0.78))
-                    .frame(width: 26, height: 26)
-                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 5) {
-                        Text(title)
-                            .font(.system(size: 13))
-                            .foregroundStyle(Palette.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if more != nil {
-                            Button { withAnimation(Motion.quick) { open.toggle() } } label: {
-                                Image(systemName: open ? "info.circle.fill" : "info.circle")
-                                    .font(.system(size: 10.5))
-                                    .foregroundStyle(Palette.muted.opacity(0.8))
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .help(more ?? "")
-                            .accessibilityLabel("More about \(title)")
-                        }
-                    }
-                    if !detail.isEmpty {
-                        Text(detail)
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(Palette.muted)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if open, let more {
-                        Text(more)
-                            .font(.system(size: 11.5))
-                            .foregroundStyle(Palette.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 3)
-                            .transition(.opacity)
-                    }
-                }
-                Spacer(minLength: 8)
-                if !wide { control() }
-            }
+        Group {
             if wide {
-                control()
-                    .padding(.leading, 38)
+                under
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 12) {
+                        mark
+                        words
+                            .padding(.trailing, 20)
+                            .frame(minWidth: Self.least + 20, idealWidth: Self.least + 20, maxWidth: .infinity, alignment: .leading)
+                        control()
+                    }
+                    under
+                }
             }
         }
         .padding(.leading, 14)
@@ -1529,18 +1447,64 @@ struct SettingRow<Control: View>: View {
         .padding(.vertical, 10)
         .background(lit ? Palette.hover : .clear)
     }
-}
 
-/// For a feature that is simply there: no switch, a quiet word.
-struct Always: View {
-    var text = "Always on"
-    var body: some View {
-        Text(text)
-            .font(.system(size: 11))
-            .foregroundStyle(Palette.muted)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Palette.wash, in: Capsule())
+    private var under: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 12) {
+                mark
+                words
+                Spacer(minLength: 8)
+            }
+            control()
+                .padding(.leading, 38)
+        }
+    }
+
+    private var mark: some View {
+        Image(systemName: icon)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(Palette.ink.opacity(0.78))
+            .frame(width: 26, height: 26)
+            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 5) {
+                Text(title)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if more != nil {
+                    Button { withAnimation(Motion.quick) { open.toggle() } } label: {
+                        Image(systemName: open ? "info.circle.fill" : "info.circle")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.muted)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(more ?? "")
+                    .accessibilityLabel("More about \(title)")
+                }
+            }
+            if !detail.isEmpty {
+                // Whole beside a wide control too: cut off after two lines,
+                // Language ended "The rest of the window is E…".
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if open, let more {
+                Text(more)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 3)
+                    .transition(.opacity)
+            }
+        }
     }
 }
 
@@ -1560,18 +1524,18 @@ struct Pictures<Option: Hashable>: View {
                     VStack(spacing: 6) {
                         picture
                             .frame(width: 76, height: 50)
-                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
                             .overlay(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
                                     .strokeBorder(Palette.hairline, lineWidth: 1)
                             )
                             .padding(3)
                             .overlay(
-                                RoundedRectangle(cornerRadius: 9.5, style: .continuous)
+                                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                                     .strokeBorder(on ? Palette.ink : .clear, lineWidth: 2)
                             )
                         Text(title)
-                            .font(.system(size: 11.5, weight: on ? .medium : .regular))
+                            .font(.system(size: 12, weight: on ? .medium : .regular))
                             .foregroundStyle(on ? Palette.ink : Palette.muted)
                     }
                     .contentShape(Rectangle())
@@ -1649,7 +1613,7 @@ private struct LayoutPicture: View {
     }
 
     private var page: some View {
-        RoundedRectangle(cornerRadius: 3, style: .continuous)
+        RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
             .fill(Palette.ground)
             .overlay(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 2.5) {
@@ -1718,7 +1682,7 @@ private struct LookPicture: View {
                 }
                 .padding(.top, 8)
                 .frame(width: 16)
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
                     .fill(ground)
                     .overlay(alignment: .topLeading) {
                         VStack(alignment: .leading, spacing: 2.5) {
@@ -1749,7 +1713,7 @@ struct Segmented<Option: Hashable>: View {
         HStack(spacing: 2) {
             ForEach(options, id: \.0) { option, title in
                 Text(title)
-                    .font(.system(size: 11.5, weight: option == selection ? .medium : .regular))
+                    .font(.system(size: 12, weight: option == selection ? .medium : .regular))
                     .foregroundStyle(option == selection ? Palette.ink : Palette.muted)
                     .lineLimit(1)
                     .fixedSize(horizontal: !wide, vertical: false)
@@ -1758,20 +1722,20 @@ struct Segmented<Option: Hashable>: View {
                     .padding(.vertical, 5)
                     .background {
                         if option == selection {
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                            RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
                                 .fill(Palette.ground)
-                                .shadow(color: .black.opacity(0.08), radius: 3, y: 1)
+                                .depth(.page)
                                 .matchedGeometryEffect(id: "chosen", in: slide)
                         }
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
                     .onTapGesture {
                         withAnimation(Motion.settle) { selection = option }
                     }
             }
         }
         .padding(2)
-        .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         .animation(Motion.settle, value: selection)
     }
 }
@@ -1787,7 +1751,7 @@ struct Ticks: View {
             ForEach(items.indices, id: \.self) { index in
                 Toggle(items[index].0, isOn: items[index].1)
                     .toggleStyle(.checkbox)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
             }
         }
     }
@@ -1830,7 +1794,7 @@ struct Steps: View {
             Step(icon: "minus", to: below) { value = $0 }
             Button { value = home } label: {
                 Text(label(value))
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(Palette.ink)
                     .frame(minWidth: 36)
@@ -1875,25 +1839,28 @@ struct Pill: View {
     let title: String
     var filled = false
     var tint: Color = Palette.ink
+    /// What it lies on, where that isn't the theme's page.
+    var ground: Color = Palette.ground
     let action: () -> Void
 
     @State private var hovering = false
 
-    init(_ title: String, filled: Bool = false, tint: Color = Palette.ink, action: @escaping () -> Void) {
+    init(_ title: String, filled: Bool = false, tint: Color = Palette.ink, ground: Color = Palette.ground, action: @escaping () -> Void) {
         self.title = title
         self.filled = filled
         self.tint = tint
+        self.ground = ground
         self.action = action
     }
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 11.5))
-                .foregroundStyle(filled ? Palette.ground : tint)
+                .font(.system(size: 12))
+                .foregroundStyle(filled ? ground : tint)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(filled ? Palette.ink : (hovering ? Palette.hover : Palette.ground), in: Capsule())
+                .background(filled ? Palette.ink : (hovering ? Palette.hover : ground), in: Capsule())
                 .overlay(Capsule().strokeBorder(filled ? .clear : Palette.hairline, lineWidth: 1))
                 .contentShape(Capsule())
         }
@@ -1923,7 +1890,7 @@ private struct PermissionSites: View {
             Rule()
             VStack(alignment: .leading, spacing: 10) {
                 Text("Reset asks again next time. Devices already in use keep running.")
-                    .font(.system(size: 11.5)).foregroundStyle(Palette.muted)
+                    .font(.system(size: 12)).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Hunt(text: $query, prompt: "Find a site", focus: $searching)
@@ -1965,7 +1932,7 @@ private struct PermissionSiteRow: View {
             HStack(spacing: 8) {
                 Text(origin).font(.system(size: 13)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 8)
-                Text(count).font(.system(size: 11.5)).foregroundStyle(Palette.muted)
+                Text(count).font(.system(size: 12)).foregroundStyle(Palette.muted)
                 Image(systemName: expanded ? "chevron.down" : "chevron.right")
                     .font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
             }
@@ -2031,20 +1998,20 @@ private struct RememberedAgents: View {
     }
 }
 
-/// Settings › Look › Window › Putting the column away: the two switches it
+/// Settings › Look › Tabs and sidebar › Hiding the tabs: the two switches it
 /// once was, as one choice (they never both counted).
 enum ColumnAway: String, CaseIterable, Identifiable {
     case hide, icons, edge
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .hide: "⌘S hides it"
-        case .icons: "⌘S leaves icons"
-        case .edge: "Hidden until the edge"
+        case .hide: "⌃⌘S hides it"
+        case .icons: "⌃⌘S leaves icons"
+        case .edge: "Always hidden"
         }
     }
     @MainActor init(_ prefs: Preferences) {
-        self = prefs.sideHides ? .edge : (prefs.foldsToIcons ? .icons : .hide)
+        self = prefs.sideHides ? .edge : (prefs.foldsToIcons && prefs.sidebar ? .icons : .hide)
     }
     @MainActor func apply(to prefs: Preferences) {
         prefs.sideHides = self == .edge

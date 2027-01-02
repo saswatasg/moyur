@@ -93,8 +93,20 @@ struct TitleAtRest: View {
     var dim = false
     /// The tab it is on, for a row drawn for the bench (RecordsTitle).
     var record: UUID? = nil
+    /// A title too long for its room runs on to the end of it and fades out
+    /// there, rather than ending in dots.
+    var fades = false
 
     private var on: Bool { shown && rest != nil }
+
+    /// Written from right to left: it starts at the far end, so it is cut
+    /// there as before, dots and all, and never at its beginning.
+    static func runsLeft(_ text: String) -> Bool {
+        for scalar in text.unicodeScalars where scalar.properties.isAlphabetic {
+            return (0x0590...0x08FF).contains(scalar.value) || (0xFB1D...0xFDFF).contains(scalar.value) || (0xFE70...0xFEFF).contains(scalar.value)
+        }
+        return false
+    }
 
     var body: some View {
         ZStack(alignment: .leading) {
@@ -102,6 +114,7 @@ struct TitleAtRest: View {
                 .font(.system(size: size))
                 .lineLimit(1)
                 .truncationMode(.tail)
+                .modifier(RunsOn(on: fades && !Self.runsLeft(label)))
                 .foregroundStyle(colour)
                 .modifier(RecordsTitle(key: record.map { "\($0.uuidString.prefix(8).lowercased())/title" },
                                        title: .init(text: label, size: size, shown: !(on && !hovering))))
@@ -116,6 +129,29 @@ struct TitleAtRest: View {
         .animation(Motion.reduced ? nil : .easeInOut(duration: 0.22), value: on)
         .animation(Motion.quick, value: dim)
         .animation(nil, value: hovering)
+    }
+}
+
+/// One line at its own length, cut at the end of the room it has by a short
+/// fade. Shorter than its room, nothing of it is touched.
+private struct RunsOn: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content
+                .fixedSize()
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .mask {
+                    HStack(spacing: 0) {
+                        Rectangle()
+                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: Metrics.tabFade)
+                    }
+                }
+        } else {
+            content
+        }
     }
 }
 

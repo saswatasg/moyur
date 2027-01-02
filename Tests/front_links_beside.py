@@ -86,8 +86,8 @@ def after(page, n):
     return p[i + 1:i + 1 + n]
 
 
-def world(on=True, place="next", **prefs):
-    sv.setup(sidebar=True, **{"tabs.groups": True, "splitView": True, "tabs.frontBeside": on, "pins.peek": False, **prefs})
+def world(place="next", **prefs):
+    sv.setup(sidebar=True, **{"tabs.groups": True, "splitView": True, "pins.peek": False, **prefs})
     if place != "next":
         subprocess.run(["defaults", "write", sv.SUITE, "tabs.newPlace", place], check=True)
     sv.launch()
@@ -185,18 +185,8 @@ def run_on(t):
         sv.finish()
 
 
-def run_off_and_top(t):
-    s = world(on=False)
-    try:
-        click(s, "b1"); click(s, "b2")
-        # Off, they go where ⌘T's tab goes (Browser.placeForFront): with
-        # After current and the tabs down the side, the top of the column,
-        # the latest first.
-        t.ok("off: where ⌘T's tab goes, the top of the column", paths()[:2] == ["/front-2", "/front-1"], paths())
-    finally:
-        sv.finish()
-
-    s = world(on=True, place="top")
+def run_top(t):
+    s = world(place="top")
     try:
         click(s, "b1")
         t.ok("on, with Top: Top still decides for a page opened in front",
@@ -209,7 +199,7 @@ def main():
     t = sv.T()
     try:
         run_on(t)
-        run_off_and_top(t)
+        run_top(t)
     finally:
         t.done()
     return 1 if t.failed else 0

@@ -116,11 +116,13 @@ def main():
         every(t, "⌘T and abc with no pause between them", 8, no_pause)
 
         # ⌘T held: the second press, a repeat, lands on the blank tab just
-        # opened and keeps the field, with one blank tab and not two.
+        # opened and keeps the field, with one more blank tab and not two.
+        blank = lambda: sum(1 for x in sv.sp("state")["tabs"] if not x["url"])
+        before = blank()
         press(CMD_T, "t", ["cmd"]); press(CMD_T, "t", ["cmd", "repeat"]); time.sleep(0.3)
         press(LETTERS["h"], "h"); time.sleep(0.2)
-        f = field(); blanks = [x for x in sv.sp("state")["tabs"] if not x["url"]]
-        t.ok("⌘T held: one blank tab, the field with the keys", landed(f) and len(blanks) == 1, (f, len(blanks)))
+        f = field(); more = blank() - before
+        t.ok("⌘T held: one more blank tab, the field with the keys", landed(f) and more == 1, (f, more))
         back_to(a)
 
         sv.sp("enabled", on=False); time.sleep(0.3)

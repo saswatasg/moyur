@@ -3,11 +3,8 @@ import SwiftUI
 import XCTest
 @testable import Moyur
 
-/// The downloads card stands by the button that can be seen. With Settings ›
-/// Buttons at the top on, the column draws the doors at its foot as well as
-/// up in the lights' row and hides whichever it isn't using; both buttons
-/// heard the list being asked for, and the hidden one at the top won, so the
-/// card hung from the column's top instead of its foot (#1350).
+/// The downloads card stands by its button at the foot of the sidebar,
+/// however wide the sidebar is.
 @MainActor
 final class DownloadsAnchorTests: XCTestCase {
     private var window: NSWindow?
@@ -31,32 +28,30 @@ final class DownloadsAnchorTests: XCTestCase {
         try await super.tearDown()
     }
 
-    func testCardStandsByTheFootWhenTheDoorsHaveNoRoomUp() async throws {
+    func testCardStandsByTheFoot() async throws {
         let panel = try await hang(columnWidth: 250)
         let column = try XCTUnwrap(window)
         XCTAssertLessThan(panel.frame.midY, column.frame.midY,
                           "the doors are at the foot: the card hangs beside them, not from the top")
     }
 
-    func testCardHangsFromTheDoorsUpWhenTheyFit() async throws {
+    func testCardStandsByTheFootOfAWideSidebar() async throws {
         let panel = try await hang(columnWidth: 420)
         let column = try XCTUnwrap(window)
-        XCTAssertGreaterThan(panel.frame.midY, column.frame.midY,
-                             "the doors are up in the lights' row: the card hangs from them")
+        XCTAssertLessThan(panel.frame.midY, column.frame.midY, "at the foot here too")
     }
 
     private func hang(columnWidth: CGFloat) async throws -> NSWindow {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
         let prefs = Shared.prefs
-        let before = (prefs.sidebar, prefs.doorsUp, prefs.alwaysShowsDownloads, prefs.downloadsOpening, prefs.sideWidth)
+        let before = (prefs.sidebar, prefs.alwaysShowsDownloads, prefs.downloadsOpening, prefs.sideWidth)
         restore = {
-            (prefs.sidebar, prefs.doorsUp, prefs.alwaysShowsDownloads, prefs.downloadsOpening, prefs.sideWidth) = before
+            (prefs.sidebar, prefs.alwaysShowsDownloads, prefs.downloadsOpening, prefs.sideWidth) = before
         }
         let browser = Browser(record: WindowRecord())
         self.browser = browser
         browser.prefs.sidebar = true
-        browser.prefs.doorsUp = true
         browser.prefs.alwaysShowsDownloads = true
         browser.prefs.downloadsOpening = .popover
         browser.prefs.sideWidth = columnWidth

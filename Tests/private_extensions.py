@@ -64,10 +64,14 @@ MARKS = "[document.title, document.documentElement.getAttribute('data-marked'), 
 
 # From an extension page, call WebKit's original prototype methods as well
 # as the public methods patched by Moyur. A shim must not hide a native leak.
+# chrome.windows is a stand-in over WebKit's own object (see windows.create in
+# ExtensionShims), and WebKit's methods answer nothing when called on it:
+# browser.windows is still the object itself.
 BOOT = """window.nativeAPI = (space, method, args) => {
-  for (let p = Object.getPrototypeOf(chrome[space]); p; p = Object.getPrototypeOf(p)) {
+  const own = browser[space];
+  for (let p = Object.getPrototypeOf(own); p; p = Object.getPrototypeOf(p)) {
     const d = Object.getOwnPropertyDescriptor(p, method);
-    if (d && typeof d.value === 'function') return d.value.apply(chrome[space], args);
+    if (d && typeof d.value === 'function') return d.value.apply(own, args);
   }
   throw new Error('Missing native API: ' + space + '.' + method);
 };
@@ -285,7 +289,8 @@ def main():
             for page in (b, r):
                 count = len(queries(page)["native"])
                 got = run(page, f"return [await native('tabs.private', []), await native('tabs.private', [[...Array({count + 1}).keys()].map((i) => ({{i}}))])];")
-                t.ok("a denied extension learns of no private tab, at any place", got == [False, [False] * (count + 1)], got)
+                # Past its own tabs there is no tab to it, and it is told only that.
+                t.ok("a denied extension learns of no private tab, at any place", got == [False, [False] * count + [None]], got)
             run(b, f"await chrome.tabs.highlight({{tabs: {target['index']}}});")
             t.ok("highlight at the filtered index activates the ordinary page", next(x for x in sv.cmd({"do": "tabs"})["tabs"] if x["active"])["id"] == ordinary["id"])
             sv.cmd({"do": "select", "id": plain["id"]})
@@ -341,7 +346,7 @@ def main():
             run(a, f"await native('downloads.download', [{{url: '{BASE}/download-private-front', filename: 'private-front.txt'}}]);")
             got = poll(lambda: [cookie for path, cookie in REQUESTS if path == "/download-private-front"], lambda cookies: cookies)
             t.ok("a download with the private tab in front never carries its cookies", all("private-secret" not in cookie for cookie in got), got)
-            t.ok("denied search makes no HTTP request", not any(path == "/moyur-denied" for path, _ in REQUESTS), REQUESTS)
+            t.ok("denied search makes no HTTP request", not any(path == "/search-denied" for path, _ in REQUESTS), REQUESTS)
             t.ok("cached-ID mutations leave the private address intact", sv.ev(private["id"], "location.href") == f"{BASE}/private")
 
             # Normal pages still support the same APIs, including native
@@ -377,7 +382,7 @@ def main():
             run(a, "await native('search.query', [{text: 'normal', disposition: 'CURRENT_TAB'}]);")
             sv.cmd({"do": "wait", "id": plain["id"], "seconds": 10})
             run(a, f"await native('downloads.download', [{{url: '{BASE}/download-normal', filename: 'normal.txt'}}]);")
-            received = poll(lambda: [x for x in REQUESTS if x[0] in ("/moyur-normal", "/download-normal")], lambda xs: len({x[0] for x in xs}) == 2)
+            received = poll(lambda: [x for x in REQUESTS if x[0] in ("/search-normal", "/download-normal")], lambda xs: len({x[0] for x in xs}) == 2)
             t.ok("normal search and download use only the regular session cookie", all("session=regular" in cookie and "private-secret" not in cookie for _, cookie in received), received)
 
             sv.cmd({"do": "go", "id": private["id"], "url": f"{BASE}/revoked-private"})

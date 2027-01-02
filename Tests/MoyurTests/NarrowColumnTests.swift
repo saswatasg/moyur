@@ -107,17 +107,17 @@ final class NarrowColumnTests: XCTestCase {
                 try await Task.sleep(for: .milliseconds(500))
                 let shot = try picture(host, width: width)
                 let label = "space buttons \(buttons), fold door \(fold), width \(Int(width))\(letGo ? " let go" : "")"
-                let row = try XCTUnwrap(shot.span(86), "\(label): the tab's row is drawn")
+                let row = try XCTUnwrap(shot.span(ColumnRows.top + 4), "\(label): the tab's row is drawn")
                 let lead = row.lowerBound, trail = width - row.upperBound
                 print(String(format: "%@: row lead %.1f trail %.1f, first door %.1f (zoom ends %.1f), foot %.1f–%.1f",
                              label, lead, trail, shot.span(26)?.lowerBound ?? -1, zoom,
                              shot.span(Self.height - 23)?.lowerBound ?? -1, shot.span(Self.height - 23)?.upperBound ?? -1))
                 if let usual {
                     XCTAssertEqual(lead, usual.lead, accuracy: 1, "\(label): the row keeps its left inset")
-                    XCTAssertEqual(trail, usual.trail, accuracy: 1, "\(label): and its right one")
+                    XCTAssertLessThanOrEqual(trail, usual.trail + 1, "\(label): and still reaches the page")
                 } else {
                     usual = (lead, trail)
-                    XCTAssertEqual(lead, trail, accuracy: 1, "\(label): at the usual width the insets match")
+                    XCTAssertLessThanOrEqual(trail, lead + 1, "\(label): the chosen tab runs on to the page")
                 }
                 // The first door's glyph, at least 4 in from its box: the box
                 // clear of the zoom button.
@@ -170,12 +170,13 @@ final class NarrowColumnTests: XCTestCase {
             window.setFrame(NSRect(x: -20_000, y: -20_000, width: width, height: Self.height), display: false)
             try await Task.sleep(for: .milliseconds(400))
             let shot = try picture(host, width: width)
-            let pill = try XCTUnwrap(shot.span(86), "width \(Int(width)): the tab's row is drawn")
+            _ = try XCTUnwrap(shot.span(ColumnRows.top + 4), "width \(Int(width)): the tab's row is drawn")
+            let pill = CGFloat(10)...(width - 10)
             // The title's ink: what is far darker than the row's grey.
-            // 30 lower than it was: New tab's row is above it now (SideBar).
-            let ground = shot.colour(Int((pill.lowerBound + 3) * shot.scale), 96)
+            // The row starts under the Tabs heading (ColumnRows).
+            let ground = shot.colour(Int((pill.lowerBound + 3) * shot.scale), ColumnRows.top + 14)
             var last = -1
-            for y in stride(from: 88.0, through: 104.0, by: 0.5) {
+            for y in stride(from: Double(ColumnRows.top) + 6, through: Double(ColumnRows.top + prefs.sideRow) - 6, by: 0.5) {
                 for x in Int((pill.lowerBound + 30) * shot.scale)..<Int((pill.upperBound - 1) * shot.scale) {
                     let c = shot.colour(x, CGFloat(y))
                     if abs(c.redComponent - ground.redComponent) + abs(c.greenComponent - ground.greenComponent)

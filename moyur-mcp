@@ -4,7 +4,7 @@
     claude mcp add moyur -- /path/to/Moyur/moyur-mcp
     codex mcp add moyur -- /path/to/Moyur/moyur-mcp
 
-Turn on Settings › About › Developer › "Let coding agents use Moyur" first.
+Turn on Settings › AI and agents › Coding agents › "Let coding agents use Moyur" first.
 Moyur then listens on agent.sock in its own folder, for this user only, and
 this server is what an agent runs to speak to it: one JSON-RPC message per
 line on stdio, nothing but the standard library, and one connection to
@@ -120,7 +120,7 @@ class Moyur:
             raise Refusal(
                 "not_listening",
                 "Moyur isn't open for coding agents",
-                'Ask the person to turn on Settings › About › Developer › "Let coding agents use Moyur".',
+                'Ask the person to turn on Settings › AI and agents › Coding agents › "Let coding agents use Moyur".',
             )
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         try:

@@ -16,7 +16,9 @@ sv.use("local-paths")
 def main():
     t = sv.T()
     try:
-        sv.setup(**{"tabs.groups": True}); sv.launch()
+        # The address in its own row (the default since 1.10.0) leaves the
+        # tab its name: its field is in the tab only without the row.
+        sv.setup(**{"tabs.groups": True, "address.shown": False}); sv.launch()
         tab = sv.page("before-file")
         # Under the home folder, so the ~/ spelling is tried too, and out of
         # the checkout: a page in a folder of /private/tmp, where a worktree

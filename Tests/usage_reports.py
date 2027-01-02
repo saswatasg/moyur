@@ -133,7 +133,7 @@ def reports(t):
     t.ok("tab counts are ranges", all(v in ranges for v in report["tabs"].values()), report["tabs"])
     mac = report["mac"]
     t.ok("the Mac: kind, memory, storage", mac["family"] != "" and mac["memoryGB"] > 0 and mac["storage"].endswith(("GB", "TB", "TB+")), mac)
-    t.ok("the layout and features are there", "dial" in report["layout"] and "blocking" in report["features"], report.keys())
+    t.ok("the layout and features are there", "address" in report["layout"] and "blocking" in report["features"], report.keys())
     t.ok("settings changed are switches or Moyur's own names",
          all(isinstance(v, bool) or (isinstance(v, str) and len(v) <= 16) for v in report["settings"].values()), report["settings"])
     t.ok("an identifier that is a random UUID", len(report["id"]) == 36, report["id"])
@@ -252,7 +252,7 @@ def pictures(t):
     out = sv.cmd({"do": "news", "path": str(folder / "card.png")})
     t.ok("the card after the update, drawn", (folder / "card.png").exists(), out)
     t.ok("the card said so", usage()["told"] is True, "")
-    sv.cmd({"do": "ui", "welcomepage": "3"})
+    sv.cmd({"do": "ui", "welcomepage": "4"})
     time.sleep(3)
     sv.cmd({"do": "picture", "path": str(folder / "welcome.png"), "page": False, "settle": 1.5})
     t.ok("the welcome's last page, drawn", (folder / "welcome.png").exists(), "")

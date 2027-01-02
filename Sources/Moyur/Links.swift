@@ -90,6 +90,8 @@ final class Links: NSObject, NSApplicationDelegate {
         // Moyur's own downloads: each connection stopped and what every
         // piece has, written down to go on from next time (Lanes.swift).
         Lanes.quitting()
+        // WebKit's, which can't go on: nothing cut short left looking whole.
+        Shared.fetches.quitting()
         // And the bookmarks or downloads list saved a moment ago, still on
         // their way to the disk.
         Disk.drain()
@@ -121,6 +123,9 @@ final class Links: NSObject, NSApplicationDelegate {
     /// five of them meant five rebuilds of the content before the window
     /// had shown once.
     func applicationWillFinishLaunching(_ notification: Notification) {
+        // A copy a script drives has no window anyone sees, and no place in
+        // the Dock of whoever is at the Mac meanwhile.
+        if Store.driven { NSApp.setActivationPolicy(.accessory) }
         // The proxy, before anything can fetch. It is read when BrowserProxy
         // is first asked for, and until then Moyur's own requests would go
         // out directly: making a store happens to ask for it early on

@@ -204,7 +204,7 @@ struct StylePanel: View {
                     .focused($typing)
                     .padding(8)
                     .frame(height: shown.height)
-                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             }
         } foot: {
             HStack(spacing: 8) {

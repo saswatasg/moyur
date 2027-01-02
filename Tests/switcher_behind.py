@@ -50,11 +50,9 @@ def raise_switcher():
     return sw
 
 
-def run(t, behind_first):
-    mode = "on" if behind_first else "off (the default)"
-    # Off is the default: that run writes no setting at all.
-    prefs = {"tabs.closeGoesBack": True} | ({"tabs.switcherBehindFirst": True} if behind_first else {})
-    sv.setup(sidebar=True, **prefs)
+def run(t):
+    mode = "sidebar"
+    sv.setup(sidebar=True, **{"tabs.closeGoesBack": True})
     sv.launch()
     # Eleven tabs gone through one by one: ten tabs left fill the grid.
     others = [sv.page(f"p{n}") for n in range(11)]
@@ -76,11 +74,10 @@ def run(t, behind_first):
     cards = sw["candidates"]
     t.ok(f"{mode}: both links are cards, with ten tabs left before them",
          n1 in cards and n2 in cards and len(cards) == 10, cards)
-    want = [s, n2, n1] if behind_first else [s, last, n2, n1]
-    t.ok(f"{mode}: " + ("the links right after the page, latest first" if behind_first
-                        else "the tab left last, then the links, latest first"),
+    want = [s, last, n2, n1]
+    t.ok(f"{mode}: " + "the tab left last, then the links, latest first",
          cards[:len(want)] == want, (cards[:4], want))
-    t.ok(f"{mode}: a quick ⌃Tab picks " + ("the latest link" if behind_first else "the tab left last"),
+    t.ok(f"{mode}: a quick ⌃Tab picks " + "the tab left last",
          sw["selected"] == want[1], (sw["selected"], want[1]))
 
     # Walking on one card and letting go of ⌃ takes the third card.
@@ -119,7 +116,7 @@ def run(t, behind_first):
     sw = raise_switcher()
     cards = sw["candidates"]
     newest = m[::-1]
-    want = [page] + newest[:9] if behind_first else [page, now] + newest[:8]
+    want = [page, now] + newest[:8]
     t.ok(f"{mode}: twelve links: the newest keep their cards, the oldest go out",
          all(m) and cards == want, ([c for c in cards], want))
     sv.cmd({"do": "press", "code": 53, "chars": "\x1b", "mods": ["ctrl"], "letgo": True}); time.sleep(0.6)
@@ -128,9 +125,7 @@ def run(t, behind_first):
 def main():
     t = sv.T()
     try:
-        for behind_first in (True, False):
-            run(t, behind_first)
-            sv.quit()
+        run(t)
     finally:
         t.done(); sv.finish()
     sys.exit(1 if t.failed else 0)

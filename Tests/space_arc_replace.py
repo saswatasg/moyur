@@ -31,7 +31,7 @@ def names():
 def main():
     t = sv.T()
     try:
-        sv.setup(**{"tabs.groups": True, "start.fresh": False})
+        sv.setup(**{"tabs.groups": True, "pins.list": False, "start.fresh": False})
         keep.arc()
         sv.launch()
         out = sv.cmd({"do": "import", "from": "Arc", "what": ["spaces"]}).get("arc") or {}
@@ -52,7 +52,7 @@ def main():
         sv.quit()
 
         # A first space with something in it stays.
-        sv.setup(**{"tabs.groups": True, "start.fresh": False})
+        sv.setup(**{"tabs.groups": True, "pins.list": False, "start.fresh": False})
         keep.arc()
         sv.launch()
         sv.page("kept-here")

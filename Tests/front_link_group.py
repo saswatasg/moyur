@@ -68,9 +68,7 @@ def click(tab, anchor, wait=1.2):
 
 
 def run(t, place):
-    # Links opened in front go to the end of the row here: beside their
-    # page is on by default since 25 Nov 2026 (front_links_beside.py).
-    sv.setup(sidebar=True, **{"tabs.groups": True, "tabs.frontBeside": False})
+    sv.setup(sidebar=True, **{"tabs.groups": True})
     if place != "next":
         subprocess.run(["defaults", "write", sv.SUITE, "tabs.newPlace", place], check=True)
     sv.launch()
@@ -94,22 +92,15 @@ def run(t, place):
         _, inside = members(st, g)
         t.ok(f"{place}: a page's window.open on a click joins the group too", "/script-1" in inside, (inside, paths(st)))
         if place == "next":
-            # Down the side, with titles, New tab is at the top of the column
-            # and After current puts a page opened in front just under it
-            # (Browser.placeForFront): in a group, the group's top, the
-            # newest first.
-            t.ok("next: a page opened in front goes to the top of the group, as to the top of the column",
-                 inside == ["/script-1", "/front-1", "/links"], inside)
+            t.ok("next: a page opened in front goes after its page, in the order clicked",
+                 inside == ["/links", "/front-1", "/script-1"], inside)
     finally:
         sv.finish()
 
 
 def run_loose(t):
-    """Out of a tab in no group, nothing changes: where any page opened in
-    front goes — down the side, with After current, the top of the column."""
-    # Links opened in front go to the end of the row here: beside their
-    # page is on by default since 25 Nov 2026 (front_links_beside.py).
-    sv.setup(sidebar=True, **{"tabs.groups": True, "tabs.frontBeside": False})
+    """Out of a tab in no group: right after its page, in no group."""
+    sv.setup(sidebar=True, **{"tabs.groups": True})
     sv.launch()
     try:
         s = sv.page("links")
@@ -117,8 +108,9 @@ def run_loose(t):
         sv.sp("select", id=s); time.sleep(0.4)
         click(s, "b1")
         st = state()
-        t.ok("loose: still the top of the column, in no group",
-             paths(st)[0] == "/front-1" and not st["groupIDs"][0], paths(st))
+        at = paths(st).index("/front-1")
+        t.ok("loose: right after its page, in no group",
+             paths(st)[at - 1] == "/links" and not st["groupIDs"][at], paths(st))
     finally:
         sv.finish()
 

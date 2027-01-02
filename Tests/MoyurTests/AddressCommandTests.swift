@@ -40,9 +40,6 @@ final class AddressCommandTests: XCTestCase {
     func testPartOfANameIsOfferedButNeverTakesReturn() {
         _ = NSApplication.shared
         let browser = Browser(record: WindowRecord())
-        let saved = browser.prefs.commandBar
-        defer { browser.prefs.commandBar = saved }
-        browser.prefs.commandBar = true
 
         XCTAssertEqual(AddressCommand.matching("downloads", in: browser), .downloads)
         XCTAssertNil(AddressCommand.near("downloads", in: browser), "a whole name is the command itself")
@@ -61,18 +58,14 @@ final class AddressCommandTests: XCTestCase {
         let part = browser.placeOffers(for: "dwn").offers
         XCTAssertEqual(part.last?.kind, .command(.downloads), "part of a name is offered, last")
         XCTAssertFalse(part.first?.kind.isCommand ?? true, "and Return still searches")
-
-        browser.prefs.commandBar = false
-        XCTAssertFalse(browser.placeOffers(for: "dwn").offers.contains { $0.kind.isCommand }, "off means off")
     }
 
     func testMenuCommandsAndSettingsPagesAreOfferedUnderTheRest() {
         _ = NSApplication.shared
         let browser = Browser(record: WindowRecord())
         let prefs = browser.prefs
-        let saved = (prefs.commandBar, prefs.splitView, prefs.ai, prefs.bookmarksBar)
-        defer { (prefs.commandBar, prefs.splitView, prefs.ai, prefs.bookmarksBar) = saved }
-        prefs.commandBar = true
+        let saved = (prefs.splitView, prefs.ai, prefs.bookmarksBar)
+        defer { (prefs.splitView, prefs.ai, prefs.bookmarksBar) = saved }
 
         // By the words of the name, in any order, from their start.
         XCTAssertEqual(AddressCommand.listed("hide el", in: browser).first, .menu("view.hide"))
@@ -115,9 +108,6 @@ final class AddressCommandTests: XCTestCase {
         let before = prefs.bookmarksBar
         AddressCommand.menu("bookmarks.bar").run(on: browser)
         XCTAssertNotEqual(prefs.bookmarksBar, before, "the menu's own action")
-
-        prefs.commandBar = false
-        XCTAssertFalse(browser.placeOffers(for: "bookmarks bar").offers.contains { $0.kind.isCommand }, "off means off")
     }
 
     func testABookmarkFoundOnlyThroughATypoGoesUnderHistory() throws {

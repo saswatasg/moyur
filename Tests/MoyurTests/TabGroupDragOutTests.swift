@@ -184,7 +184,7 @@ final class TabGroupDragOutTests: XCTestCase {
         browser.select(t[4])
         // Back, forward and reload before the tabs, by default (0.3.2): the
         // row as it was, moved along by them, in a window wider by as much.
-        let helm = browser.prefs.navigationLeft && browser.prefs.helmDoors > 0 ? Metrics.helm(browser.prefs) - 8 + Metrics.tabGap : 0
+        let helm = browser.prefs.helmDoors > 0 ? Metrics.helm(browser.prefs) - 8 + Metrics.tabGap : 0
         let window = try makeTopRow(browser, wider: helm)
         try await settle()
         TabDrag.testPointer = NSPoint(x: window.frame.midX, y: window.frame.midY)
@@ -252,8 +252,8 @@ final class TabGroupDragOutTests: XCTestCase {
     }
 
     private func point(y: CGFloat, in window: NSWindow) -> NSPoint {
-        // `y` down the rows, which start under New tab (SideBar).
-        NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - y)
+        // `y` down the rows, which start under the Tabs heading (SideBar).
+        NSPoint(x: 70, y: window.frame.height - ColumnRows.top - y)
     }
 
     private func carry(from: CGFloat, to: CGFloat, in window: NSWindow) async throws {

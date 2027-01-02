@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""⌘S keeps 1.0.15's pace: the column slides on every frame, and the page
+"""⌃⌘S keeps 1.0.15's pace: the column slides on every frame, and the page
 under it is neither drawn clear nor painted twice (idea 847).
 
 Build first (`./build.sh`), then `python3 Tests/fold_pacing.py`. A hidden
 probe in a world of its own (split_view.py's harness) opens a dozen tabs,
 and Bench "foldframes" stages its window far off every screen, where it is
-drawn at the display's pace and never seen, then presses ⌘S ten times with
+drawn at the display's pace and never seen, then presses ⌃⌘S ten times with
 the slide off and ten with Slide the column in and out on, timing every
 display frame.
 
 1.0.16 turned each page's own background off while it resized (#1250), the
 column's slide included: WebKit painted the whole page again, clear, and
 again half a second later, all through the slide, and the window server
-stuttered over it (WindowServer's load, not Moyur's). ⌘S has its own cover
+stuttered over it (WindowServer's load, not Moyur's). ⌃⌘S has its own cover
 for the room a page grows into (Browser.cover), so the page now keeps its
 background there. Measured against 1.0.15 the same way:
 
@@ -56,10 +56,9 @@ try:
     sv.cmd({"do": "resize", "width": 1280, "height": 820, "steps": 1})
     import time
     time.sleep(2)
-    sv.cmd({"do": "foldframes", "times": 2, "slides": False})  # staged, warmed up
-    for slides in (False, True):
-        name = "slide" if slides else "spring"
-        a = sv.cmd({"do": "foldframes", "times": 10, "slides": slides})
+    sv.cmd({"do": "foldframes", "times": 2})  # staged, warmed up
+    for name in ("first ten", "second ten"):
+        a = sv.cmd({"do": "foldframes", "times": 10})
         presses = a["presses"]
         frame = 1000 / (a["hz"] or 60)
         t.ok(f"{name}: staged off every screen", a["frame"][0] <= -10000, a["frame"])

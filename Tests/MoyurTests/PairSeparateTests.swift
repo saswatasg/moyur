@@ -160,6 +160,9 @@ final class PairSeparateTests: XCTestCase {
         windows.append(window)
         browser.window = window
         try await settle()
+        // The column's foot folds its tools away in a window this low, and
+        // the rows glide to their room: done before the hand comes.
+        try await Task.sleep(for: .milliseconds(500))
         return (browser, t, window)
     }
 
@@ -178,7 +181,7 @@ final class PairSeparateTests: XCTestCase {
 
     /// `y` down the rows from their top, under New tab (SideBar).
     private func send(_ type: NSEvent.EventType, at y: CGFloat, in window: NSWindow) async throws {
-        let point = NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - y)
+        let point = NSPoint(x: 70, y: window.frame.height - ColumnRows.top - y)
         TabDrag.testPointer = window.convertToScreen(NSRect(origin: point, size: .zero)).origin
         let event = try XCTUnwrap(NSEvent.mouseEvent(
             with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,

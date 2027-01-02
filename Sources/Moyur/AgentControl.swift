@@ -389,7 +389,7 @@ enum AgentRules {
     static func risky(_ label: String) -> Bool { deed(label) != nil }
 
     /// The gate's lists, from AgentGate.json in the app's resources: words
-    /// by what a press would do (in English, Hindi and Bengali), payment
+    /// by what a press would do (in every language Moyur speaks), payment
     /// sites, and what unnamed buttons' icons say. Without the file (a
     /// unit test's bundle), the English words alone.
     struct GateRules: Decodable {
@@ -432,18 +432,43 @@ enum AgentRules {
 
     /// What a press would do by these words ("buy", "pay", "send",
     /// "delete", "sign in", "agree"), or nil: Latin words whole, others
-    /// anywhere in them.
-    static func deed(_ text: String) -> String? {
-        let words = text.lowercased()
+    /// anywhere in them, and one written "=word" only as all there is.
+    static func deed(_ text: String) -> String? { deed(text, by: gateWords) }
+
+    static func deed(_ text: String, by rules: [(String, [String])]) -> String? {
+        let words = text.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
         guard !words.isEmpty else { return nil }
-        for (deed, list) in gateWords {
-            for word in list where word.unicodeScalars.allSatisfy(\.isASCII)
-                ? words.range(of: #"(?<![a-z0-9])"# + NSRegularExpression.escapedPattern(for: word) + #"(?![a-z0-9])"#, options: .regularExpression) != nil
-                : words.contains(word) {
-                return deed
+        // Turkish has an I with no dot, and one with: "SATIN AL", "SİL".
+        let turkish = text.contains(where: { "Iİ".contains($0) })
+            ? text.lowercased(with: Locale(identifier: "tr")).trimmingCharacters(in: .whitespacesAndNewlines) : words
+        for words in turkish == words ? [words] : [words, turkish] {
+            for (deed, list) in rules {
+                for word in list where word.hasPrefix("=") ? words == word.dropFirst()
+                    : word.unicodeScalars.allSatisfy(\.isASCII)
+                    ? words.range(of: #"(?<![a-z0-9])"# + NSRegularExpression.escapedPattern(for: word) + #"(?![a-z0-9])"#, options: .regularExpression) != nil
+                    : words.contains(word) {
+                    return deed
+                }
             }
         }
         return nil
+    }
+
+    /// Whether Enter in a box for writing sends it, as the page's script
+    /// says: yes, or the names of the buttons beside it, in any language.
+    static func composes(_ said: Any?) -> Bool {
+        if let names = said as? [String] {
+            return names.contains { !$0.lowercased().contains("submit") && deed($0) == "send" }
+        }
+        return said as? Bool == true
+    }
+
+    /// A button's name without the clock some count down in it ("Pay
+    /// (04:31)", "Confirm (28)"), so that one yes is enough. An amount is
+    /// kept: a price that changed is asked about again.
+    static func steady(_ name: String) -> String {
+        name.replacingOccurrences(of: #"\(?\b\d{1,2}:\d{2}(:\d{2})?\b\)?|\(\s*\d{1,2}\s*(s|sec)?\s*\)"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
     }
 
     /// An address's words (its path and query, by their letters) for deed.
@@ -496,6 +521,30 @@ enum AgentRules {
             }
         }
         return nil
+    }
+
+    /// Whether a key writes a character: not Tab, Escape, Backspace, an
+    /// arrow or a ctrl key.
+    static func writes(_ key: (code: UInt16, characters: String, flags: NSEvent.ModifierFlags)) -> Bool {
+        guard !key.flags.contains(.control), let first = key.characters.unicodeScalars.first else { return false }
+        return first.value >= 0x20 && first.value != 0x7f && !(0xF700...0xF8FF).contains(first.value)
+    }
+
+    /// Enter or Space on what has the focus (`PageScripts.focused`), with
+    /// what to call it in the question. In a field Enter sends its form,
+    /// ⇧Enter too; in a box for writing ⇧Enter is a new line. On a button
+    /// or a link either key is a click.
+    static func gate(focused about: [String: Any], enter: Bool, shift: Bool, on page: URL?) -> (Gate, String)? {
+        if let info = about["gate"] as? [String: Any] {
+            let name = info["name"] as? String ?? ""
+            if let gate = gate(label: name, info: info, on: page) { return (gate, name) }
+        } else if !enter { return nil }
+        guard enter else { return nil }
+        let form = about["field"] as? Bool == true ? about["form"] as? [String: Any] : nil
+        let composer = composes(about["composer"]) && !shift
+        guard let gate = gate(form: form, composer: composer, on: page) else { return nil }
+        let button = form?["button"] as? String ?? ""
+        return (gate, button.isEmpty ? (composer ? "Send" : "Enter") : button)
     }
 
     /// A form sent (a submit, Enter in one of its fields), or Enter in a box
@@ -1543,7 +1592,8 @@ final class AgentControl: ObservableObject {
     /// minutes).
     private func gated(_ gate: AgentRules.Gate, label: String, tab: Tab, _ session: AgentSession,
                        _ answer: @escaping ([String: Any]) -> Void, go: @escaping (String) -> Void) {
-        let site = tab.address?.host() ?? ""
+        // The page on screen, never one it says it is going to.
+        let site = tab.pageAddress?.host() ?? ""
         if allowed(gate, on: site, session) { return go("site") }
         let shown = label.isEmpty ? "an unnamed button" : AgentRules.scrubbed(String(label.prefix(80)))
         let offer = !gate.payment && Store.settings.bool(forKey: "agentSiteAllowance")
@@ -1914,7 +1964,7 @@ final class AgentControl: ObservableObject {
                 session.overHTTP = true
                 session.program = "a program connecting over HTTP"
             }
-            session.browser = Browsers.all.first { $0.window?.isKeyWindow == true } ?? Browsers.primary
+            session.browser = Browsers.all.first { $0.window?.isKeyWindow == true && !$0.isPrivate } ?? Browsers.primary
             guard session.browser != nil else {
                 refuse(AgentRefusal(code: "no_window", message: "Moyur has no window open"))
                 end(session, "no window")
@@ -2107,19 +2157,35 @@ final class AgentControl: ObservableObject {
                         answer(approved.isEmpty ? out : out.merging(["approved": approved]) { _, new in new })
                     }
                 }
-                // Enter sends the form of the field it's in, or what's
-                // written in a box with a send button near it: through the
-                // gate first.
-                guard key.code == 36 || key.code == 76, !key.flags.contains(.shift) else { return pressed("") }
-                page(tab, session, PageScripts.focused) { [weak self] result in
-                    guard let self else { return }
-                    guard case .success(let about) = result,
-                          let gate = AgentRules.gate(form: about["field"] as? Bool == true ? about["form"] as? [String: Any] : nil,
-                                                     composer: about["composer"] as? Bool == true, on: tab.address) else { return pressed("") }
-                    let form = about["form"] as? [String: Any]
-                    let label = (form?["button"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (about["composer"] as? Bool == true ? "Send" : "Enter")
-                    self.gated(gate, label: label, tab: tab, session, answer) { pressed($0) }
+                // A key that could press what has the focus (Enter, Space)
+                // or write in it goes through the same gate as a click and
+                // a type: Tab to Buy and then Space is a press of Buy.
+                let enter = key.code == 36 || key.code == 76, space = key.code == 49
+                guard enter || space || AgentRules.writes(key) else { return pressed("") }
+                func look(_ agreed: String, _ approved: String) {
+                    page(tab, session, PageScripts.focused) { [weak self] result in
+                        guard let self else { return }
+                        guard case .success(let about) = result else {
+                            if case .failure(let refusal) = result { answer(refusal.said) }
+                            return
+                        }
+                        if about["foreign"] as? Bool == true {
+                            return answer(AgentRefusal(code: "cross_origin", message: "the focus is in another site’s frame").said)
+                        }
+                        if let kind = about["secret"] as? String, !kind.isEmpty, !enter {
+                            return answer(AgentRefusal(code: "secret_field", message: "sensitive field (\(kind))",
+                                                       hint: "ask_person to type it in Moyur").said)
+                        }
+                        guard enter || space, let (gate, label) = AgentRules.gate(focused: about, enter: enter, shift: key.flags.contains(.shift),
+                                                                                  on: tab.pageAddress) else { return pressed(approved) }
+                        // What you said yes to is what is pressed: the focus
+                        // moved to something else meanwhile is asked anew.
+                        let what = "\(AgentRules.steady(label))\n\(gate.why)"
+                        guard what != agreed else { return pressed(approved) }
+                        self.gated(gate, label: label, tab: tab, session, answer) { look(what, $0) }
+                    }
                 }
+                look("", "")
             case "scroll":
                 try scroll(request, session, browser, answer)
             case "wait_for":
@@ -2781,9 +2847,11 @@ final class AgentControl: ObservableObject {
     /// form with a secret in it, a payment site, an unnamed button that
     /// looks like one of those) — yours to say yes to, each time, in the
     /// window — then the hand's click and the page settling. Once you have
-    /// said yes, asked of the page again: it may have moved meanwhile.
+    /// said yes, asked of the page again: it may have moved meanwhile, or
+    /// be called something else by now — asked about by the name it has as
+    /// it is pressed, and again if that changed (`agreed`).
     private func press(_ tab: Tab, _ page: String, _ snap: Int, _ index: Int, _ key: String, _ request: [String: Any],
-                       _ session: AgentSession, label: String, approved: String = "", _ answer: @escaping ([String: Any]) -> Void) {
+                       _ session: AgentSession, label: String, approved: String = "", agreed: String = "", _ answer: @escaping ([String: Any]) -> Void) {
         let before = tab.address
         let how = request["how"] as? String ?? "click"
         let script = PageScripts.touch(key: key, snap: snap, index: index, how: how == "double" ? "click" : how, text: nil, replace: true,
@@ -2795,9 +2863,14 @@ final class AgentControl: ObservableObject {
             case .success(let seen):
                 guard self.live(session) else { return answer(AgentRefusal(code: "stopped", message: "Stopped in Moyur").said) }
                 let clicks = how == "click" || how == "double"
-                if clicks, approved.isEmpty, let gate = AgentRules.gate(label: label, info: seen["gate"] as? [String: Any] ?? [:], on: tab.address) {
-                    return self.gated(gate, label: label, tab: tab, session, answer) { by in
-                        self.press(tab, page, snap, index, key, request, session, label: label, approved: by, answer)
+                let info = seen["gate"] as? [String: Any] ?? [:], name = info["name"] as? String ?? label
+                if clicks, let gate = AgentRules.gate(label: name, info: info, on: tab.pageAddress)
+                    ?? (name == label ? nil : AgentRules.gate(label: label, info: info, on: tab.pageAddress)) {
+                    let what = [AgentRules.steady(name), gate.why, info["href"] as? String ?? ""].joined(separator: "\n")
+                    if what != agreed {
+                        return self.gated(gate, label: name.isEmpty ? label : name, tab: tab, session, answer) { by in
+                            self.press(tab, page, snap, index, key, request, session, label: label, approved: by, agreed: what, answer)
+                        }
                     }
                 }
                 let since = Date()
@@ -2862,7 +2935,7 @@ final class AgentControl: ObservableObject {
             }
         }
         guard how != "dismiss", held.kind != .alert, let deed = AgentRules.deed(held.message) else { return finish() }
-        let gate = AgentRules.Gate(why: "OK could \(deed)", payment: deed == "pay" || deed == "buy" || AgentRules.paymentSite(tab.address?.host()))
+        let gate = AgentRules.Gate(why: "OK could \(deed)", payment: deed == "pay" || deed == "buy" || AgentRules.paymentSite(tab.pageAddress?.host()))
         gated(gate, label: held.message, tab: tab, session, answer) { _ in finish() }
     }
 
@@ -2947,6 +3020,11 @@ final class AgentControl: ObservableObject {
             throw AgentRefusal(code: "bad_text", message: "No control characters but tab and newline",
                                hint: "Use press for Enter, Tab or Escape.")
         }
+        // Typed as keys, a tab goes on to the next field or button: what
+        // followed it would be written, or pressed, there unasked.
+        if request["keys"] as? Bool == true, let tab = text.firstIndex(of: "\t"), text.index(after: tab) != text.endIndex {
+            throw AgentRefusal(code: "bad_text", message: "A tab typed as keys leaves the field", hint: "Type each field by itself.")
+        }
         let replace = request["replace"] as? Bool ?? true
         func touch(_ how: String, _ text: String?, _ then: @escaping ([String: Any]) -> Void) {
             page(tab, session, PageScripts.touch(key: key, snap: snap, index: index, how: how, text: text, replace: replace, strict: true)) { result in
@@ -2970,13 +3048,13 @@ final class AgentControl: ObservableObject {
         // Sending its form (a submit, or a new line typed as keys into a
         // field of it, or into a box with a send button near it) goes
         // through the gate first.
-        let sends = request["submit"] as? Bool == true || (request["keys"] as? Bool == true && text.contains("\n"))
+        let sends = request["submit"] as? Bool == true || (request["keys"] as? Bool == true && text.contains(where: \.isNewline))
         guard sends else { return typing("") }
         touch("about", nil) { [weak self] about in
             guard let self else { return }
             let form = request["submit"] as? Bool == true || about["field"] as? Bool == true ? about["form"] as? [String: Any] : nil
-            let composer = request["submit"] as? Bool != true && about["composer"] as? Bool == true
-            guard let gate = AgentRules.gate(form: form, composer: composer, on: tab.address) else { return typing("") }
+            let composer = request["submit"] as? Bool != true && AgentRules.composes(about["composer"])
+            guard let gate = AgentRules.gate(form: form, composer: composer, on: tab.pageAddress) else { return typing("") }
             let label = (form?["button"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? (composer ? "Send" : "Submit the form")
             self.gated(gate, label: label, tab: tab, session, answer) { typing($0) }
         }

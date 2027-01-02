@@ -28,13 +28,49 @@ struct SplitTabItem: View {
     var focusedID: Tab.ID? = nil
     let interactive: Bool
     let pill: Namespace.ID
+    /// Told before a page is closed by hand, so the row across the top can
+    /// keep its widths (TabBar.hold).
+    var closing: () -> Void = {}
+
+    init(browser: Browser, prefs: Preferences, pages: [Tab], width: CGFloat?, height: CGFloat, live: Bool,
+         focusedID: Tab.ID? = nil, interactive: Bool, pill: Namespace.ID, nested: Bool = false, closing: @escaping () -> Void = {}) {
+        self.nested = nested
+        self.browser = browser
+        self.prefs = prefs
+        self.pages = pages
+        self.width = width
+        self.height = height
+        self.live = live
+        self.focusedID = focusedID
+        self.interactive = interactive
+        self.pill = pill
+        self.closing = closing
+        ink = browser.joinedInk
+    }
+
+    private func shut(_ tab: Tab) {
+        closing()
+        browser.closeTab(tab)
+    }
 
     @Environment(\.greys) private var greys
+    @Environment(\.joinsPage) private var joins
+    @Environment(\.joinsTone) private var joinsTone
+    @Environment(\.colorScheme) private var scheme
     @State private var hovered: Tab.ID?
+    /// The page the pair's tab grows out of is dark, or light.
+    @ObservedObject private var ink: JoinedInk
+    /// Part of the page under it, as a tab alone is (JoinedTab.swift).
+    private var grown: Bool { live && interactive && joins }
+    /// In a group or a folder, down the side.
+    var nested = false
+    private var onTone: Bool? { grown && joinsTone ? ink.dark : nil }
     /// Carried and about to come apart: the half that stays dims.
     @ObservedObject private var separation = PairSeparation.shared
 
     private var stacked: Bool { width == nil }
+    /// The line between two names: the cut between their pages, small.
+    private var cutLine: Color { onTone.map { $0 ? .white.opacity(0.28) : .black.opacity(0.18) } ?? Palette.hairline }
     /// Across the top, the outline is as tall as a tab's pill (28 points)
     /// rather than the strip, so a pair stands as high as the tabs beside it.
     private var inset: CGFloat { stacked ? 0 : max(0, (height - SplitTabHalf.pillHeight) / 2) }
@@ -53,11 +89,11 @@ struct SplitTabItem: View {
                     ZStack(alignment: .top) {
                         ForEach(1..<max(1, pages.count), id: \.self) { index in
                             Rectangle()
-                                .fill(Palette.hairline)
+                                .fill(cutLine)
                                 .frame(height: 1)
                                 .padding(.horizontal, 10)
                                 .offset(y: CGFloat(index) * height - 0.5)
-                                .opacity(lit(pages[index - 1]) || lit(pages[index]) ? 0 : 1)
+                                .opacity(!grown && (lit(pages[index - 1]) || lit(pages[index])) ? 0 : 1)
                         }
                     }
                     .allowsHitTesting(false)
@@ -67,7 +103,7 @@ struct SplitTabItem: View {
                     ForEach(pages.indices, id: \.self) { index in
                         if index > 0 {
                             Rectangle()
-                                .fill(Palette.hairline)
+                                .fill(cutLine)
                                 .frame(width: 1)
                                 .padding(.vertical, inset + 6)
                         }
@@ -82,19 +118,26 @@ struct SplitTabItem: View {
                 .onHover { if !$0 { hovered = nil } }
             }
         }
+        .environment(\.colorScheme, onTone.map { $0 ? .dark : .light } ?? scheme)
         .background {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(greys.tile)
-                .padding(.vertical, inset)
-                .allowsHitTesting(false)
+            if grown, let focused {
+                Color.clear.joined(focused, nested: nested).padding(.vertical, stacked ? -1 : inset)
+            } else {
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
+                    .fill(greys.tile)
+                    .padding(.vertical, inset)
+                    .allowsHitTesting(false)
+            }
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .strokeBorder(Palette.hairline, lineWidth: 1)
-                .padding(.vertical, inset)
-                .allowsHitTesting(false)
+            if !grown {
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
+                    .strokeBorder(Palette.hairline, lineWidth: 1)
+                    .padding(.vertical, inset)
+                    .allowsHitTesting(false)
+            }
         }
-        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Split tabs")
         .animation(Motion.quick, value: hovered)
@@ -122,8 +165,9 @@ struct SplitTabItem: View {
             height: height,
             titleRoom: width.map { ($0 - (count - 1)) / count - SplitTabHalf.fixed },
             interactive: interactive,
-            pill: pill,
-            hovered: $hovered
+            pill: pill, closing: closing,
+            hovered: $hovered,
+            grown: grown, onTone: onTone
         )
         .frame(maxWidth: .infinity, maxHeight: stacked ? height : .infinity)
         .opacity(staying(tab) ? 0.35 : 1)
@@ -142,16 +186,12 @@ struct SplitTabItem: View {
     private var cross: some View {
         if interactive, let id = hovered, let tab = pages.first(where: { $0.id == id }),
            browser.editingTab == nil {
-            Image(systemName: "xmark")
-                .font(.system(size: 8, weight: .semibold))
-                .foregroundStyle(Palette.muted)
-                .frame(width: 15, height: 15)
-                .background(Palette.ink.opacity(0.07), in: Circle())
+            TabCross(symbol: "xmark", help: "", shown: true)
                 .overlay {
-                    CloseClick(armed: true) { browser.closeTab(tab) }
+                    CloseClick(armed: true) { shut(tab) }
                         .frame(width: 30, height: 28)
                 }
-                .padding(.trailing, 7)
+                .padding(.trailing, 6)
                 .transition(.opacity)
                 .help(tab.id == pages.first?.id ? "Close the left page"
                       : tab.id == pages.last?.id ? "Close the right page" : "Close this page")
@@ -199,7 +239,18 @@ private struct SplitTabHalf: View {
     private var narrow: Bool { room.map { $0 < Metrics.tabTitleRoom } ?? false }
     let interactive: Bool
     let pill: Namespace.ID
+    /// Told before a page is closed by hand, so the row across the top can
+    /// keep its widths (TabBar.hold).
+    var closing: () -> Void = {}
+
+    private func shut(_ tab: Tab) {
+        closing()
+        browser.closeTab(tab)
+    }
     @Binding var hovered: Tab.ID?
+    /// Part of the page under the pair, and whether that page is dark.
+    var grown = false
+    var onTone: Bool? = nil
     @State private var selectedOnPress = false
 
     private var hovering: Bool { hovered == tab.id }
@@ -213,12 +264,11 @@ private struct SplitTabHalf: View {
     /// With room for the site's name beside its lock and port; else the
     /// title stands in for it. A warning is said however little room.
     private var rest: AtRest? {
-        guard focused && !editing && !narrow, let said = AtRest.said(tab.restAddress, always: prefs.showsAddress) else { return nil }
+        guard focused && !editing && !narrow, let said = prefs.atRest(tab.restAddress) else { return nil }
         guard let room, !said.warns else { return said }
         return room - AtRestLine.besideName(said, size: 12) >= Metrics.tabTitleRoom ? said : nil
     }
     private var atRest: Bool { rest != nil }
-    private var dim: Bool { prefs.dimsSleepingTabs && tab.asleep && !focused && !hovering }
 
     private var laidOut: some View {
         row
@@ -245,13 +295,13 @@ private struct SplitTabHalf: View {
             .modifier(OptionClick { if interactive && !editing { browser.optionClick(tab) } })
             .overlay {
                 if browser.selectedTabIDs.contains(tab.id) {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                         .strokeBorder(Palette.ink.opacity(0.35), lineWidth: 1)
                         .allowsHitTesting(false)
                 }
             }
             .overlay {
-                if interactive { MiddleClick { browser.closeTab(tab) } }
+                if interactive { MiddleClick { shut(tab) } }
             }
             .onHover { over in
                 if over { hovered = tab.id }
@@ -259,8 +309,9 @@ private struct SplitTabHalf: View {
                 // item clears it, so the shared cross keeps its half.
                 else if stacked, hovered == tab.id { hovered = nil }
             }
+            .modifier(TabGlance(browser: browser, tab: tab, on: interactive && !editing && !focused))
             .contextMenu {
-                if interactive { TabMenu(browser: browser, tab: tab, close: { browser.closeTab(tab) }) }
+                if interactive { TabMenu(browser: browser, tab: tab, close: { shut(tab) }) }
             }
             .background {
                 if interactive && browser.prefs.splitView {
@@ -276,8 +327,8 @@ private struct SplitTabHalf: View {
             .accessibilityValue(focused ? "Focused page" : "")
             .accessibilityHint(interactive ? "Click to focus this page; right-click for tab actions" : "")
             .accessibilityAction(named: "Focus page") { browser.focusPane(tab) }
-            .accessibilityAction(named: "Close tab") { if interactive { browser.closeTab(tab) } }
-            .help(title)
+            .accessibilityAction(named: "Close tab") { if interactive { shut(tab) } }
+            .help(prefs.pinPreviews && !focused ? "" : title)
     }
 
     /// The grey's shape: round, but square on the side it shares with the
@@ -296,28 +347,20 @@ private struct SplitTabHalf: View {
 
     @ViewBuilder
     private var ground: some View {
-        if focused {
-            ZStack(alignment: .leading) {
-                Rectangle().fill(greys.washOnTile)
-                if prefs.showsReading, !narrow {
-                    GeometryReader { geo in
-                        ReadingFill(meter: tab.meter, width: geo.size.width)
-                    }
-                }
-            }
-            .clipShape(shape)
+        if focused, !grown {
+            shape.fill(greys.washOnTile)
             .matchedGeometryEffect(id: "live", in: pill)
         } else if browser.selectedTabIDs.contains(tab.id) {
             shape.fill(greys.washOnTile)
-        } else if hovering {
-            shape.fill(greys.hoverOnTile)
+        } else if hovering, !focused {
+            shape.fill(grown ? Color.primary.opacity(0.07) : greys.hoverOnTile)
         }
     }
 
     private var row: some View {
         HStack(spacing: stacked ? 8 : 5) {
             titleContent
-                .padding(.leading, stacked ? 10 : 0)
+                .padding(.leading, stacked ? Metrics.sideLead : 0)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: stacked ? height : 16)
                 .contentShape(Rectangle())
@@ -337,6 +380,14 @@ private struct SplitTabHalf: View {
         }
     }
 
+    private var colour: Color {
+        if let onTone {
+            let ink: Color = onTone ? .white : .black
+            return ink.opacity(focused ? 0.94 : hovering ? 0.8 : 0.62)
+        }
+        return focused ? Palette.ink : hovering ? Palette.ink.opacity(0.7) : Palette.muted
+    }
+
     @ViewBuilder
     private var titleContent: some View {
         if editing {
@@ -345,8 +396,8 @@ private struct SplitTabHalf: View {
         } else {
             HStack(spacing: stacked ? 8 : 5) {
                 if prefs.glyph == .icons || !tab.isBlank || narrow {
-                    Mark(icon: prefs.glyph == .icons ? tab.icon : nil, letter: tab.monogram, size: stacked ? 15 : 13, dim: tab.asleep)
-                        .frame(width: stacked ? 15 : 13, height: stacked ? 15 : 13)
+                    Mark(icon: prefs.glyph == .icons ? tab.icon : nil, letter: tab.monogram, size: stacked ? 16 : 13, dim: tab.asleep)
+                        .frame(width: stacked ? Metrics.sideIcon : 13, height: stacked ? 16 : 13)
                 }
                 if tab.shy {
                     Image(systemName: "eye.slash")
@@ -367,8 +418,8 @@ private struct SplitTabHalf: View {
                 if !narrow {
                     TitleAtRest(label: title, rest: rest, shown: atRest, hovering: hovering,
                                 size: stacked ? prefs.sideTitle : 12,
-                                colour: focused ? Palette.ink : hovering ? Palette.ink.opacity(0.7) : Palette.muted,
-                                roomy: stacked, dim: dim, record: stacked ? nil : tab.id)
+                                colour: colour,
+                                roomy: stacked, record: stacked ? nil : tab.id)
                 }
             }
         }
@@ -386,14 +437,9 @@ private struct SplitTabHalf: View {
     }
 
     private var closeButton: some View {
-        Image(systemName: "xmark")
-            .font(.system(size: 8, weight: .semibold))
-            .foregroundStyle(Palette.muted)
-            .frame(width: 15, height: 15)
-            .background(hovering ? Palette.ink.opacity(0.07) : .clear, in: Circle())
-            .opacity(hovering ? 1 : 0)
+        TabCross(symbol: "xmark", help: "", shown: hovering)
             .overlay {
-                CloseClick(armed: hovering) { browser.closeTab(tab) }
+                CloseClick(armed: hovering) { shut(tab) }
                     .frame(width: 26, height: height)
             }
     }

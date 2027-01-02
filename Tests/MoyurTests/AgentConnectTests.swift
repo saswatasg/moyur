@@ -112,7 +112,7 @@ final class AgentConnectTests: XCTestCase {
 
     /// The gate's list (AgentGate.json) reads, and has English, Hindi and
     /// Bengali words for each thing a press could do.
-    func testGateListReads() throws {
+    @MainActor func testGateListReads() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("AgentGate.json")
         let rules = try JSONDecoder().decode(AgentRules.GateRules.self, from: Data(contentsOf: file))
@@ -123,6 +123,32 @@ final class AgentConnectTests: XCTestCase {
             XCTAssertTrue(words.contains { $0.unicodeScalars.contains { (0x0980...0x09FF).contains($0.value) } }, "\(deed) in Bengali")
         }
         XCTAssertTrue(rules.paymentHosts.contains("razorpay.com"))
+        // A button that deletes waits in every language Moyur speaks.
+        let delete = pairs.first { $0.0 == "delete" }?.1 ?? []
+        for word in ["\u{939}\u{91F}\u{93E}\u{90F}\u{901}", "eliminar", "supprimer", "l\u{F6}schen", "excluir", "elimina", "\u{443}\u{434}\u{430}\u{43B}\u{438}\u{442}\u{44C}",
+                     "\u{524A}\u{9664}", "\u{C0AD}\u{C81C}", "\u{5220}\u{9664}", "\u{522A}\u{9664}", "\u{62D}\u{630}\u{641}", "sil", "hapus", "x\u{F3}a", "verwijderen",
+                     "usu\u{144}", "\u{432}\u{438}\u{434}\u{430}\u{43B}\u{438}\u{442}\u{438}", "futa"] {
+            XCTAssertTrue(delete.contains(word), word)
+        }
+        let says = { AgentRules.deed($0, by: pairs) }
+        XCTAssertEqual(says("SATIN AL"), "buy")
+        XCTAssertEqual(says("S\u{130}L"), "delete")
+        XCTAssertEqual(says("G\u{130}R\u{130}\u{15E} YAP"), "sign in")
+        XCTAssertEqual(says("Commander"), "buy")
+        XCTAssertEqual(says(" Zahlen "), "pay")
+        for plain in ["Wing Commander", "wissen", "aktuelle zahlen", "F\u{F6}deration", "Job posting", "SIGNAL", "INDEX"] {
+            XCTAssertNil(says(plain), plain)
+        }
+    }
+
+    /// A countdown in a button's name isn't a new button; a new price is.
+    @MainActor func testACountdownIsStillTheSameButton() {
+        XCTAssertEqual(AgentRules.steady("Pay \u{20B9}499 (04:31)"), AgentRules.steady("Pay \u{20B9}499 (04:30)"))
+        XCTAssertEqual(AgentRules.steady("Confirm (28)"), AgentRules.steady("Confirm (7)"))
+        XCTAssertNotEqual(AgentRules.steady("Pay \u{20B9}499"), AgentRules.steady("Pay \u{20B9}4,999"))
+        XCTAssertNotEqual(AgentRules.steady("Pay (499)"), AgentRules.steady("Pay (999)"))
+        XCTAssertTrue(AgentRules.composes(true))
+        XCTAssertFalse(AgentRules.composes(["Bold", "Submit"]))
     }
 
     /// What makes a press wait: its words, where it goes, a form's secret

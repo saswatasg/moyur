@@ -123,7 +123,11 @@ def main():
             ui(sidebar=False)
             across = pages()
             ui(cards=False)
-            t.ok(f"{kind}: tabs across the top, the switch changes nothing", pages() == across, f"{across} -> {pages()}")
+            edge = pages()
+            t.ok(f"{kind}: tabs across the top, a card under them; the switch takes it to the window's edges",
+                 min(f[0] for f in across) == 8 and max(f[3] for f in across) == state()[2] - 8
+                 and min(f[0] for f in edge) == 0 and max(f[2] for f in edge) == w and max(f[3] for f in edge) == state()[2]
+                 and min(f[1] for f in edge) == min(f[1] for f in across), f"{across} -> {edge}")
             room, _ = edges()
             t.ok(f"{kind}: tabs across the top, edge to edge on three sides", room[0] == 0 and room[2:] == (0, 0), room)
             sv.quit()

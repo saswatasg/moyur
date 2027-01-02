@@ -409,6 +409,11 @@ final class ImportFileTests: XCTestCase {
         try sidebar.write(to: Arc.file, options: .atomic)
         browser.prefs.usesSpaces = false
         browser.prefs.usesTabGroups = true
+        // Folders as tab groups: with pinned rows off. On, as they start,
+        // Arc's folders come as folders of pins (PinTree.fromArc).
+        let previousListsPins = browser.prefs.listsPins
+        browser.prefs.listsPins = false
+        defer { browser.prefs.listsPins = previousListsPins }
 
         let imported = try XCTUnwrap(source.arcSidebar(profile: nil))
         XCTAssertEqual(source.arcCounts(profile: nil)?.spaces, 2)

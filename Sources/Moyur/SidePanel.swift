@@ -38,6 +38,8 @@ enum SidePanelContent: Equatable {
     case todo, notes
     /// Moyur's own chat (AIPanel.swift), beside every page.
     case chat
+    /// How the page in front does (PageCheck.swift).
+    case check
 }
 
 /// The sites offered in View › Side Panel, as they are typed: a short list,
@@ -157,6 +159,11 @@ extension Browser {
         return true
     }
 
+    /// The Moyur AI button: its chat, or closed again with it there.
+    func toggleChat() {
+        if sidePanelShown, sidePanel == .chat { closeSidePanel() } else { showChat() }
+    }
+
     /// What is in the panel, by the name its menu has for it (PanelSwitch).
     var panelHere: String? {
         guard sidePanelShown else { return nil }
@@ -235,6 +242,7 @@ extension Browser {
         SidePanelPages.shared.drop(in: self)
         sidePanelShown = false
         sidePanel = nil
+        pageCheck.forget()
     }
 
     /// Another tab in front: a panel opened for the tab just left goes
@@ -842,7 +850,7 @@ struct SidePanelView: View {
                         Image(nsImage: icon).resizable().interpolation(.high).frame(width: 14, height: 14)
                     }
                     Text(Browser.extensionName(id))
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     Spacer(minLength: 0)
@@ -874,6 +882,8 @@ struct SidePanelView: View {
             DeskPanel(browser: browser, page: .notes)
         case .chat:
             ChatPanel(browser: browser)
+        case .check:
+            PageCheckPanel(browser: browser)
         case nil:
             Color.clear
         }

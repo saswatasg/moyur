@@ -106,7 +106,6 @@ struct IconTile: View {
     /// The pointer has stayed long enough for the cross (crossDwell).
     @State private var dwelled = false
     @State private var selectedOnPress = false
-    @State private var pressed = false
     /// This tile, for the bench's list of them (IconTiles).
     @State private var me = UUID()
 
@@ -136,9 +135,7 @@ struct IconTile: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(live ? Palette.ink : Palette.muted)
             } else {
-                // The strip shows what the rows with titles would, letters
-                // or icons; icons only has always shown icons.
-                Mark(icon: prefs.narrowStrip && prefs.glyph == .letters ? nil : tab.icon, letter: tab.monogram, size: 16, dim: tab.asleep)
+                Mark(icon: tab.icon, letter: tab.monogram, size: 16, dim: tab.asleep)
                     .opacity(live || hovering ? 1 : 0.85)
             }
         }
@@ -167,14 +164,13 @@ struct IconTile: View {
         .background { if !half { ground.animation(Motion.quick, value: live) } }
         .overlay {
             if browser.selectedTabIDs.contains(tab.id) {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                     .strokeBorder(Palette.ink.opacity(0.35), lineWidth: 1)
                     .allowsHitTesting(false)
             }
         }
-        .modifier(Give(pressed: pressed && prefs.tabsGive))
-        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .modifier(TabPress(enabled: interactive && !browser.isPickedAmongOthers(tab), active: live, selected: $selectedOnPress, pressing: $pressed) {
+        .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+        .modifier(TabPress(enabled: interactive && !browser.isPickedAmongOthers(tab), active: live, selected: $selectedOnPress) {
             browser.clearTabSelection()
             browser.select(tab)
         })
@@ -189,6 +185,7 @@ struct IconTile: View {
         .modifier(OptionClick { if interactive { browser.optionClick(tab) } })
         .overlay { if interactive { MiddleClick(act: close) } }
         .onHover { over in hovering = over }
+        .modifier(TabGlance(browser: browser, tab: tab, on: interactive))
         .task(id: closable && (hovering || overCross)) {
             guard closable && (hovering || overCross) else { dwelled = false; return }
             try? await Task.sleep(for: Self.crossDwell)
@@ -222,6 +219,7 @@ struct IconTile: View {
             if interactive, let frame = IconTiles.frame(of: me) { IconTiles.seen(tab.id, tile: me, frame: frame, tip: tip) }
         }
         .contextMenu { if interactive { TabMenu(browser: browser, tab: tab, close: close) } }
+        .modifier(TabSpoken(browser: browser, tab: tab, close: close))
         // A tile has no address to open: its card hangs from it (ideas 1081, 1118).
         .modifier(SiteCardPanel.Square(id: tab.id, on: interactive))
         .background {
@@ -229,9 +227,9 @@ struct IconTile: View {
                 SplitDropZone(browser: browser, tab: tab, kind: .strip)
             }
         }
-        // The title, after the system's tooltip delay. Nothing else comes
-        // out under the pointer: no title sliding out, no column widening.
-        .help(tip)
+        // The tab's card (PinPreview.swift), or its title after the system's
+        // tooltip delay. No title sliding out, no column widening.
+        .help(prefs.pinPreviews && !live ? "" : tip)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(tip)
         .accessibilityAddTraits(.isButton)
@@ -247,7 +245,7 @@ struct IconTile: View {
     /// Put away rather than closed, in a group (Browser.closeTab).
     private var cross: some View {
         Image(systemName: browser.putsAway(tab) ? "minus" : "xmark")
-            .font(.system(size: 6.5, weight: .bold))
+            .font(.system(size: 7, weight: .bold))
             .foregroundStyle(Palette.muted)
             .frame(width: Self.crossFrame.width, height: Self.crossFrame.height)
             .background(Palette.ground, in: Circle())
@@ -262,13 +260,13 @@ struct IconTile: View {
     @ViewBuilder
     private var ground: some View {
         if live {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .fill(greys.pinLive)
                 .modifier(LiveMatch(id: LivePill.id(browser), in: pill))
         } else if browser.selectedTabIDs.contains(tab.id) {
-            RoundedRectangle(cornerRadius: 9, style: .continuous).fill(greys.wash)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(greys.wash)
         } else if hovering {
-            RoundedRectangle(cornerRadius: 9, style: .continuous).fill(greys.hover)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(greys.hover)
         }
     }
 }
@@ -281,7 +279,7 @@ private struct CornerSpeaker: View {
     var body: some View {
         Button(action: tab.toggleMute) {
             Image(systemName: tab.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                .font(.system(size: 6.5))
+                .font(.system(size: 7))
                 .foregroundStyle(Palette.muted)
                 .frame(width: 13, height: 13)
                 .background(Palette.ground, in: Circle())
@@ -323,11 +321,11 @@ struct IconPair: View {
         .background {
             // The split's own ground, lighter than the live grey that sits on
             // the half the keys go to.
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .fill(live ? greys.wash : greys.tile)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
                 .allowsHitTesting(false)
         }
@@ -351,7 +349,7 @@ struct IconPair: View {
             .opacity(separation.leaving.map { leaving in leaving != tab.id && pages.contains { $0.id == leaving } } == true ? 0.35 : 1)
             .background {
                 if focused == tab.id {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                         .fill(greys.pinLive)
                         .padding(2)
                         .modifier(LiveMatch(id: LivePill.id(browser), in: pill))

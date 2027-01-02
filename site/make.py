@@ -61,7 +61,7 @@ def platforms():
 # for search engines.
 FAQ = [
     ("What is the Moyur browser?",
-     "Moyur is a web browser for the Mac, built on the WebKit already in macOS. It has an AI of its own that answers questions and does jobs for you, stops ads and trackers before they load, and keeps your tabs in a column you can read. Moyur, ময়ূর, is the peacock in Bengali."),
+     "Moyur is a web browser for the Mac, built on the WebKit already in macOS. It has an AI of its own that answers questions and does jobs for you, stops ads and trackers before they load, and keeps your tabs in a sidebar you can read, or across the top. Moyur, ময়ূর, is the peacock in Bengali."),
     ("Is Moyur free?",
      "Yes, for personal use: Moyur is free to download and use, with no account, and all of its source is on GitHub. It is under the PolyForm Noncommercial licence, so using it to make money needs a commercial licence."),
     ("Which Macs does it run on?",
@@ -77,7 +77,7 @@ FAQ = [
     ("Does Moyur have AI?",
      "Only if you want it. Set it up in the side panel with an AI on your Mac, a free account such as Gemini or Groq, or your own key. Ask about the page you’re on, or tell it to do something: it works in a tab of its own and asks before it buys, sends, posts, deletes or signs in. Until you set it up, nothing is sent."),
     ("What happens when I get a new Mac?",
-     "Everything can come back. Turn on Sync with iCloud and a new Mac signed in to the same iCloud gets your spaces, pins, bookmarks, notes, saved tab groups, themes, settings and the last 90 days of history. Or use Back Up in Settings for one file with all of it, locked with a password if you like, and Restore it on the new Mac. Passwords come back through Apple Passwords."),
+     "Everything can come back. With Sync with iCloud on, a new Mac signed in to the same iCloud gets your spaces, pins, bookmarks, notes, saved tab groups, themes, settings and the last 90 days of history. Or use Back Up in Settings for one file with all of it, locked with a password if you like, and Restore it on the new Mac. Passwords come back through Apple Passwords."),
     ("Is there a version for iPhone, Windows, Android or Linux?",
      "Not yet. Moyur is for the Mac today. iPhone comes next, then Windows, then Android, and Linux last. Each is coming soon."),
 ]
@@ -118,8 +118,19 @@ def notes():
 
 def themes():
     source = (ROOT / "Sources/Moyur/MoyurTheme.swift").read_text()
+
+    def group(word):
+        """A theme's group: written out, or by the name the file has for it
+        (`static let art = "Art"`)."""
+        if word.startswith('"'):
+            return word.strip('"')
+        m = re.search(rf'static let [^\n]*\b{word} = "([^"]+)"', source)
+        if not m:
+            raise SystemExit(f"make.py: MoyurTheme.swift doesn’t say what the group {word} is called")
+        return m.group(1)
+
     out = []
-    for m in re.finditer(r'MoyurTheme\("([a-z0-9-]+)", "([^"]+)", group: "([^"]+)", note: "([^"]+)",\s*'
+    for m in re.finditer(r'MoyurTheme\("([a-z0-9-]+)", "([^"]+)", group: ("[^"]+"|\w+), note: "([^"]+)",\s*'
                          r'light: (nil|Tones\(([^)]*)\)),\s*dark: (nil|Tones\(([^)]*)\))', source):
         def tones(text):
             return dict(re.findall(r'(\w+): "(#[0-9a-fA-F]{6})"', text or ""))
@@ -129,17 +140,11 @@ def themes():
             continue
         # The look a theme's art is drawn in: the dark one, where there is one.
         art = dark or light
-        out.append({"id": m.group(1), "name": m.group(2), "group": m.group(3), "note": m.group(4),
+        out.append({"id": m.group(1), "name": m.group(2), "group": group(m.group(3)),
+                    "note": m.group(4).replace("'", "’"),
                     "window": look.get("window"), "page": look.get("page"), "accent": look["accent"],
                     "eye": look.get("highlight"),
                     "ground": art["page"], "ink": art["ink"], "glow": art["accent"], "dark": bool(dark)})
-    # Plain is drawn in greys, with the accent colour chosen in System
-    # Settings: shown here with the Mac's own blue, after Mor pankh, the default.
-    m = re.search(r'MoyurTheme\("plain", "([^"]+)", group: "([^"]+)", note: "([^"]+)"', source)
-    if m:
-        out.insert(1, {"id": "plain", "name": m.group(1), "group": m.group(2), "note": m.group(3),
-                       "window": "#f3f3f3", "page": "#ffffff", "accent": "#007aff", "eye": None,
-                       "ground": "#1c1c1e", "ink": "#ededed", "glow": "#0a84ff", "dark": True})
     return out
 
 
@@ -212,7 +217,10 @@ def page(path, title, description, body, home=False, data=""):
 <meta property="og:title" content="{e(full)}">
 <meta property="og:description" content="{e(description)}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{ADDRESS}/assets/img/og.png">
+<meta property="og:image" content="{ADDRESS}/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A peacock’s train, open, behind the words: The browser that keeps its calm. Moyur.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -220,7 +228,7 @@ def page(path, title, description, body, home=False, data=""):
 <link rel="manifest" href="/site.webmanifest">
 <meta name="twitter:title" content="{e(full)}">
 <meta name="twitter:description" content="{e(description)}">
-<meta name="twitter:image" content="{ADDRESS}/assets/img/og.png">
+<meta name="twitter:image" content="{ADDRESS}/assets/img/og.jpg">
 <meta name="theme-color" content="#050d0b">
 <meta name="color-scheme" content="dark">{BING_CHECK if home else ''}
 <link rel="stylesheet" href="/assets/site.css">
@@ -233,7 +241,7 @@ def page(path, title, description, body, home=False, data=""):
   <div class="wrap">
     <a class="lockup" href="/" aria-label="Moyur, home">{LOCKUP}</a>
     <nav aria-label="Site">{nav}</nav>
-    <a class="button small" href="/#download">Download</a>
+    <a class="button small get" href="/#download">Download</a>
   </div>
 </header>
 <main id="main">
@@ -244,7 +252,7 @@ def page(path, title, description, body, home=False, data=""):
     <div>
       <a class="lockup" href="/" aria-label="Moyur, home">{LOCKUP}</a>
       <p class="small">A calm browser for the Mac, free for personal use. <span class="bn">ময়ূর</span>, Moyur, is the peacock in Bengali.</p>
-      <p class="small">© 2026 Moyur · PolyForm Noncommercial licence</p>
+      <p class="small">© 2026–2027 Moyur · PolyForm Noncommercial licence</p>
     </div>
     <div><h2 class="foot">Moyur</h2><ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#ai">Moyur’s AI</a></li><li><a href="/#features">Every day</a></li><li><a href="/#questions">Questions</a></li></ul></div>
     <div><h2 class="foot">For agents</h2><ul><li><a href="/agents">Connect an agent</a></li><li><a href="/agents#safety">What waits for you</a></li><li><a href="/agents#tools">The tools</a></li></ul></div>
@@ -267,11 +275,11 @@ TOOLSET = [
         ("Focus timer", "The sites you choose wait until the session ends", "timer"),
     ]),
     ("Tabs and sites", [
-        ("Spaces", "Work, home and the rest, each with its own tabs; ⌘1 to ⌘9", "layers"),
+        ("Spaces", "Work, home and the rest, each with its own tabs; ⌃1 to ⌃9", "layers"),
         ("Tab groups", "Fold, save and reopen them, or tidy loose tabs by site", "group"),
-        ("Split view", "Drag a tab or a link to the page’s edge: two pages side by side", "columns"),
         ("Sites as apps", "Any site in your Dock, in a window of its own", "app-window"),
         ("Send Tab", "The page you’re on, sent to your other Mac", "send"),
+        ("Page Check", "A page’s speed, accessibility and search readiness, worked out on your Mac", "check"),
     ]),
     ("Reading and keeping", [
         ("Reading Mode", "The article alone, in type you choose", "book-open-text"),
@@ -284,6 +292,7 @@ TOOLSET = [
         ("Downloads", "Several connections, resumed after a dropped line", "download"),
         ("Sync and backup", "Spaces, history and settings back on a new Mac", "refresh-cw"),
         ("Touch ID lock", "Lock Moyur’s windows when you step away", "fingerprint"),
+        ("Leaked passwords", "A warning when one you save or fill in is known from a leak", "shield-check"),
         ("Keyboard shortcuts", "⌘/ shows every one, and any can be changed", "keyboard"),
         ("Chrome extensions", "Straight from the Chrome Web Store, on every new tab", "puzzle"),
     ]),
@@ -310,30 +319,37 @@ SCENES = {
         ("In tabs of its own", "Own tabs", "w-agent", "An agent works in its own group of tabs, with sign-ins of its own"),
         ("It asks before it presses", "Asks first", "w-agent-ask", "Anything that could pay, send, post or delete waits for your yes"),
     ],
-    "dial": [("Just the page", "Page", "w-dial-page", "No tabs and no tools: the page has the whole window"),
-             ("Calm", "Calm", "w-dial-calm", "Bookmarks, history, the focus timer, themes and shortcuts beside your tabs"),
-             ("Balanced", "Balanced", "w-dial-balanced", "Reading Mode and Read Aloud join them"),
-             ("Power", "Power", "w-dial-power", "Todo, Notes and Settings too: every tool beside the tabs"),
-             ("Everything", "Everything", "w-dial-everything", "And your bookmarks in a bar across the top")],
+    "calm": [
+        ("At rest", "At rest", "w-calm-rest", "Your tabs, the page’s address and a few buttons"),
+        ("The ⋮ menu", "⋮ menu", "w-calm-menu", "History, bookmarks, passwords, Todo, Notes, themes and Settings, all in one list"),
+        ("Tabs hidden", "Tabs hidden", "w-calm-hidden", "⌃⌘S gives the page the whole window, and brings your tabs back"),
+    ],
 }
 # Moyur's AI works in the side panel, too small to read in a picture of the
 # whole window: the same part of the same picture, lifted out at its own size.
 POPS = {"w-ai-ask": "p-ai-ask", "w-ai-do": "p-ai-do", "w-ai-done": "p-ai-done", "w-ai-gate": "p-ai-gate"}
-# How the tabs sit, under the dial.
-TRIO = [("Column", "w-tabs-side", "Every tab keeps its name"),
-        ("Icons", "w-tabs-icons", "Room for the page, every tab still there"),
-        ("Top", "w-tabs-top", "The row you know")]
+# How the tabs sit: each way's name, picture, line, and what the picture shows.
+TRIO = [("Sidebar", "w-tabs-side", "Every tab keeps its name", "Moyur with its tabs by name in a sidebar, the page’s address above them."),
+        ("Icons", "w-tabs-icons", "Room for the page, every tab still there", "Moyur with its tabs as icons only, in a narrow sidebar."),
+        ("Top", "w-tabs-top", "The row you know", "Moyur with its tabs across the top, the page’s address in a row under them.")]
 CURRENT = ' aria-current="step"'
 # The pictures' widths: the large one and the small one (name-s).
 WIDE = {"w-agent-ask": 1340}
-# The themes with art, in the order they pass.
-THEMED = ["moyur", "warli", "kolam", "ajrakh", "shanta", "karuna", "hasya", "neem",
-          "adbhuta", "chai", "holi", "midnight", "monsoon", "neon", "shringara", "veera"]
+# The themes with art, in the order they pass: the eight arts, then the
+# eight cities.
+THEMED = ["moyur", "warli", "pattachitra", "madhubani", "kalamkari", "shatranj", "maya", "hasya",
+          "kolkata", "delhi", "mumbai", "bengaluru", "chennai", "hyderabad", "ahmedabad", "pune"]
+# The pictures the pages need that aren't in src/img: gathered as the pages
+# are drawn, and all named at once before anything is written (see main).
+MISSING = []
 
 
 def asset(name):
     """The address of a picture, with a few letters of its hash (see stamped)."""
     file = SRC / "img" / f"{name}.webp"
+    if not file.is_file():
+        MISSING.append(file.name)
+        return f"/assets/img/{name}.webp"
     return f"/assets/img/{name}.webp?v={hashlib.sha256(file.read_bytes()).hexdigest()[:8]}"
 
 
@@ -353,7 +369,7 @@ def languages():
 def scenes(found):
     """The scenes' steps and rails, the themes' strip, and the lists."""
     out = {}
-    window = "(min-width: 1200px) 1040px, calc(100vw - 48px)"
+    window = "(min-width: 1300px) 1240px, calc(100vw - 48px)"
     for key, steps in SCENES.items():
         items = []
         for n, (name, _, shot, line) in enumerate(steps):
@@ -373,8 +389,10 @@ def scenes(found):
     names = {t["id"]: t for t in found}
     cards = []
     for id in THEMED:
+        if id not in names:
+            raise SystemExit(f"make.py: MoyurTheme.swift has no theme {id}, which THEMED names")
         theme = names[id]
-        shot = picture("t-" + id, "A new tab in Moyur in the " + theme["name"] + " theme.", 1280, 640, "(min-width: 860px) 640px, 76vw")
+        shot = picture("t-" + id, "A new tab in Moyur in the " + theme["name"] + " theme.", 1280, 640, "(min-width: 1000px) 760px, 76vw")
         cards.append(f'          <li><figure class="frame">{shot}</figure><h3>{e(theme["name"])}</h3><p>{e(theme["note"])}</p></li>')
     out["strip"] = "\n".join(cards)
     spoken = languages()
@@ -388,10 +406,10 @@ def scenes(found):
     out["devices_shot"] = picture(
         "d-pane", "Moyur with Device Preview open: swift.org in the window, and beside it the same page on an iPhone 16 "
         "and an iPad mini, each laid out for its own screen, with Smallest, Fit and 100% under each.",
-        2240, 1100, "(min-width: 1168px) 1120px, calc(100vw - 48px)")
+        2240, 1100, "(min-width: 1168px) 1120px, calc(100vw - 48px)", 1361)
     out["inspect_shot"] = (
         f'<img src="{asset("d-inspect")}" srcset="{asset("d-inspect-s")} 700w, {asset("d-inspect")} 1200w" '
-        'sizes="(min-width: 1168px) 500px, (min-width: 901px) 42vw, calc(100vw - 48px)" width="1200" height="1197" '
+        'sizes="(min-width: 1168px) 500px, (min-width: 901px) 42vw, calc(100vw - 48px)" width="1200" height="1124" '
         'loading="lazy" decoding="async" alt="The Web Inspector docked under the devices, open on the iPhone 16\u2019s '
         'page, with the iPhone and the iPad mini still drawn above it.">')
     out["toolset"] = "\n".join(
@@ -400,16 +418,23 @@ def scenes(found):
         + '</ul></div>'
         for group, tools in TOOLSET)
     out["hero_shot"] = picture(
-        "plain", "A new tab in Moyur’s Plain theme, dark: a greeting, an address field, your sites and today’s to-dos, "
-        "with the tabs in a column on the left and the tools at its foot.", 2000, 1100, "(min-width: 1250px) 1100px, 92vw", first=True)
+        "plain", "A new tab in Moyur’s Dark theme: a greeting, an address field, your sites and today’s to-dos, "
+        "with the tabs in a sidebar on the left and a few buttons at its foot.", 2000, 1100, "(min-width: 1250px) 1100px, 92vw", first=True)
     out["trio"] = "\n".join(
-        f'      <li><figure class="frame">{picture(shot, f"Moyur with its tabs as {name.lower()}.", 1100, 720, "(min-width: 901px) 380px, calc(100vw - 48px)", 688)}</figure>'
-        f'<h4>{e(name)}</h4><p>{e(line)}</p></li>' for name, shot, line in TRIO)
+        f'      <li><figure class="frame">{picture(shot, shows, 1100, 720, "(min-width: 901px) 380px, calc(100vw - 48px)", 688)}</figure>'
+        f'<h4>{e(name)}</h4><p>{e(line)}</p></li>' for name, shot, line, shows in TRIO)
+    full = "(min-width: 1168px) 1120px, calc(100vw - 48px)"
+    out["split_shot"] = picture("w-split", "Two pages side by side in one Moyur window: Japan’s official travel guide, with boats under a waterfall, "
+                                "and Lonely Planet’s page on Japan. The two share one place among the tabs.", 2000, 1100, full)
+    out["private_shot"] = picture("s-private", "A private window’s new tab. It says “This window keeps nothing”, lists extensions off, no history, cookies blocked, "
+                                  "trackers blocked, harder to recognise, secure pages only, no AI, agents or iCloud, and locks itself, and ends with who can still see what you do there.",
+                                  1200, 700, "(min-width: 1168px) 600px, (min-width: 901px) 52vw, calc(100vw - 48px)", 622)
+    out["agent_shot"] = picture("w-agent", "An agent at work in Moyur, in a tab group of its own with its name on it.", 2000, 1100, full, first=True)
     card = "(min-width: 1168px) 600px, (min-width: 901px) 52vw, calc(100vw - 48px)"
-    out["look_shot"] = picture("s-look", "The third step of Moyur’s welcome: light, dark or automatic, and six themes to pick from.",
+    out["look_shot"] = picture("s-look", "Moyur’s welcome, at the step for a look: the themes under Art, Cities and Plain, each a small picture of itself, four to a row.",
                                1200, 700, card, 870)
     out["settings_shot"] = picture("s-settings", "Moyur’s Settings on Passwords and autofill: the pages listed on the left with a search field, "
-                                   "a few switches on the right, and two rows that open more.", 1200, 700, card, 870)
+                                   "switches on the right, one of them for leaked passwords, and two rows that open more.", 1200, 700, card, 870)
     for mark in ("laptop", "gift", "key"):
         out[f"{mark}_icon"] = icon(mark)
     out["browsers"] = "".join(f"<span>{e(name)}</span>" for name in BROWSERS)
@@ -424,10 +449,10 @@ def search_data(current, builds):
     """What the home page says about itself to search engines."""
     app = {
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Moyur", "alternateName": "Moyur Browser",
-        "description": "A calm browser for the Mac, free for personal use: an AI that does jobs in a tab of its own, ads and cookie banners handled, a quiet tab column, and coding agents that ask before they press.",
+        "description": "A calm browser for the Mac, free for personal use: an AI that does jobs in a tab of its own, ads and cookie banners handled, a quiet sidebar of tabs, and coding agents that ask before they press.",
         "applicationCategory": "BrowserApplication", "operatingSystem": "macOS 14 or later",
         "softwareVersion": current["version"], "url": ADDRESS + "/", "downloadUrl": ADDRESS + "/Moyur.dmg",
-        "image": ADDRESS + "/assets/img/og.png", "screenshot": ADDRESS + "/assets/img/plain.webp",
+        "image": ADDRESS + "/assets/img/og.jpg", "screenshot": ADDRESS + "/assets/img/plain.webp",
         "license": "https://polyformproject.org/licenses/noncommercial/1.0.0", "codeRepository": SOURCE, "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
         "releaseNotes": ADDRESS + "/releases",
@@ -563,10 +588,14 @@ def main():
         "downloads": downloads(builds), "faq": faq(), "platforms": platforms(),
         "download_icon": DOWNLOAD_ICON, "share_icon": SHARE_ICON, "github_icon": GITHUB_ICON, "check_icon": CHECK_ICON,
         "arm_dmg": "/Moyur.dmg", "intel_dmg": "/intel/Moyur.dmg",
-        "arm_mb": (builds[0]["size"].split()[0] if builds and builds[0]["size"] else "15"),
+        "arm_mb": (builds[0]["size"].split()[0] if builds[0] and builds[0]["size"] else "15"),
         "swift_lines": swift_lines, "unit_tests": unit_tests,
         **support_values(),
     }
+    if MISSING:
+        raise SystemExit("make.py: nothing was made. These pictures aren’t in site/src/img:\n"
+                         + "".join(f"  {name}\n" for name in dict.fromkeys(MISSING))
+                         + "Put their PNGs in site/raw, then run python3 site/pictures.py.")
 
     # The pictures are copied fresh each time, so one taken out of src/img
     # never lingers in what is published.

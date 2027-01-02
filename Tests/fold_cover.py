@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""⌘S on a page slow to draw at its new size, in a hidden probe (idea 737).
+"""⌃⌘S on a page slow to draw at its new size, in a hidden probe (idea 737).
 
 Build first (`./build.sh`), then `python3 Tests/fold_cover.py`. It uses the
 split suite's harness: started hidden in a world of its own, no window shown,
@@ -17,7 +17,7 @@ the bench's `foldtime`: covers laid, one there while the column moves, none
 left once the page is drawn, and the column never gone before then.
 Card, edge to edge and Reduce animations.
 
-And ⌘S with the column out over the page (the pointer at the edge brought
+And ⌃⌘S with the column out over the page (the pointer at the edge brought
 it): it stays where it is. It was put away for a frame, the page bare where
 it had been with the window's buttons over it, and slid out again.
 """
@@ -64,7 +64,7 @@ def from_peek(label):
     sv.cmd({"do": "columnscroll", "peek": True})
     a = sv.cmd({"do": "foldtime"})
     away = [(x["at"], x["folded"], x["peeking"]) for x in a["passes"] if x["folded"] and not x["peeking"]]
-    t.ok(f"{label}: ⌘S on the column out over the page keeps it out", not a["folded"] and not away, away or a)
+    t.ok(f"{label}: ⌃⌘S on the column out over the page keeps it out", not a["folded"] and not away, away or a)
     xs = [x["column"] for x in a["passes"] if isinstance(x.get("column"), (int, float))]
     t.ok(f"{label}: …where it was, never put away on the way", bool(xs) and min(xs) > 0, xs[:8])
     time.sleep(0.6)

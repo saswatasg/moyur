@@ -385,7 +385,7 @@ struct PickList: View {
                 }
                 Spacer(minLength: 8)
                 Text("\(chosen.formatted()) of \(total.formatted())")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                     .monospacedDigit()
                 TextAction("All") { pick.leftOut = [] }
@@ -406,7 +406,7 @@ struct PickList: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .frame(height: min(CGFloat(lines.count), CGFloat(maxRows)) * Self.rowHeight)
-                .background(Palette.wash.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Palette.wash.opacity(0.5), in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             }
         }
         .padding(.horizontal, inset)
@@ -447,13 +447,13 @@ struct PickList: View {
             }
             Tick(state: state)
             Text(row.title)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .layoutPriority(1)
             Text(row.detail)
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -479,10 +479,10 @@ struct Tick: View {
     let state: State
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 4, style: .continuous)
+        RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
             .fill(state == .off ? Color.clear : Palette.accent)
             .overlay(
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
                     .strokeBorder(state == .off ? Palette.faint : Color.clear, lineWidth: 1)
             )
             .overlay {
@@ -541,7 +541,7 @@ struct ChooseButton: View {
             HStack(spacing: 4) {
                 Text(label).monospacedDigit()
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8.5, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
                     .rotationEffect(.degrees(open ? 180 : 0))
             }
             .font(.system(size: 12))
@@ -549,7 +549,7 @@ struct ChooseButton: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(open ? Palette.wash : (hovering ? Palette.hover : .clear),
-                        in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

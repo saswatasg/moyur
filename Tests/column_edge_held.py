@@ -34,8 +34,8 @@ def held(start, end, steps=24):
     return {round(d["maxX"] - d["minX"]) for d in drawn[1:-1]}, drawn
 def follows(drawn):
     """The page's near side as far from the edge at the last held step as
-    at the first."""
-    return abs((drawn[-2]["minX"] - drawn[-2]["edge"]) - (drawn[0]["minX"] - drawn[0]["edge"])) <= 1
+    at the second (the first is drawn a frame late, see held)."""
+    return abs((drawn[-2]["minX"] - drawn[-2]["edge"]) - (drawn[1]["minX"] - drawn[1]["edge"])) <= 1
 def kept(w, within=4):
     until = time.time() + within
     while column()["sideWidth"] != w and time.time() < until: time.sleep(0.15)
@@ -49,7 +49,7 @@ try:
 
         sizes, drawn = held(340, 180)
         t.ok(f"{kind}, held narrower: the page laid out once, then only slid", len(sizes) == 1, sizes)
-        t.ok(f"{kind}, held narrower: it follows the edge", follows(drawn), (drawn[0], drawn[-2]))
+        t.ok(f"{kind}, held narrower: it follows the edge", follows(drawn), (drawn[1], drawn[-2]))
         st = kept(180)
         t.ok(f"{kind}, let go: the width kept", st["sideWidth"] == 180 and st["columnWidth"] == 180, st["sideWidth"])
         t.ok(f"{kind}, let go: the page laid out to it",
@@ -57,7 +57,7 @@ try:
 
         sizes, drawn = held(180, 420)
         t.ok(f"{kind}, held wider: the page laid out once, then only slid", len(sizes) == 1, sizes)
-        t.ok(f"{kind}, held wider: it follows the edge", follows(drawn), (drawn[0], drawn[-2]))
+        t.ok(f"{kind}, held wider: it follows the edge", follows(drawn), (drawn[1], drawn[-2]))
         st = kept(420)
         t.ok(f"{kind}, let go wider: the width kept", st["sideWidth"] == 420, st["sideWidth"])
         sv.finish()

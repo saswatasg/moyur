@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""A pin's Site Information… (idea 1081), in a hidden probe.
+"""A pin's Site Settings… (idea 1081), in a hidden probe.
 
 Build first (`./build.sh`), then `python3 Tests/pin_site_card.py`. A pin's
-right-click menu offers Site Information… as a tab's does, wherever the
+right-click menu offers Site Settings… as a tab's does, wherever the
 pin is drawn: a square in the column, a row (Settings › pins as a list), a
 row in a pin folder, a square in the row across the top. The card comes
 up for the pin, and its Block Ads and Trackers switch, turned off, reaches
@@ -74,12 +74,12 @@ def run(t, name, prefs, folder=False, square=False, listed=False):
     # From another tab, as a right-click on a pin you aren't on.
     sv.cmd({"do": "ui", "siteinfo": True, "siteinfoid": pin[:8]}); time.sleep(1.0)
     p = sv.cmd({"do": "probe"})
-    t.ok(f"{name}: Site Information… brings the pin's card", p["siteCard"] and p["siteCardTab"] == pin[:8].lower(), (p["siteCard"], p["siteCardTab"]))
+    t.ok(f"{name}: Site Settings… brings the pin's card", p["siteCard"] and p["siteCardTab"] == pin[:8].lower(), (p["siteCard"], p["siteCardTab"]))
     # A square has no address to open: the card hangs from the square, and
     # nothing is being edited. A row (and a top-row pin) opens its address
     # with the card under it, as a tab's does.
-    t.ok(f"{name}: {'under the square, no address opened' if square else 'under the address opened in the pin'}",
-         (p["tabEditing"] == "") == square, p["tabEditing"])
+    t.ok(f"{name}: {'under the square, no address opened' if square else 'under the address line, no address opened in the pin'}",
+         p["tabEditing"] == "", p["tabEditing"])
     sv.cmd({"do": "ui", "cardblocker": False}); time.sleep(0.4)
     t.ok(f"{name}: the switch turned off reaches the pin's page: reloaded, the slot shows", wait_ad(pin, "block") == "block", ad(pin))
     t.ok(f"{name}: …reloaded, not taken elsewhere", sv.ev(pin, "location.pathname + ' ' + window.loads") == "/pinned reload", sv.ev(pin, "location.pathname + ' ' + window.loads"))
@@ -89,7 +89,7 @@ def run(t, name, prefs, folder=False, square=False, listed=False):
 
 
 def card_for(t, label, pid, square):
-    """Site Information… on `pid`: its card up, hung from the square (no
+    """Site Settings… on `pid`: its card up, hung from the square (no
     address opened) or from the address opened in it, inside the window."""
     sv.cmd({"do": "ui", "finishedit": True}); time.sleep(0.3)
     sv.cmd({"do": "ui", "siteinfo": True, "siteinfoid": pid[:8]}); time.sleep(1.0)
@@ -100,11 +100,11 @@ def card_for(t, label, pid, square):
     # points of the window's: hung from the column (or the top row), not
     # somewhere else on the screen.
     placed = bool(card and win and win[0] - 20 <= card[0] <= win[0] + win[2] and card[1] + card[3] <= win[1] + win[3])
-    t.ok(f"{label}: Site Information… brings its card", p["siteCard"] and p["siteCardTab"] == pid[:8].lower() and placed,
+    t.ok(f"{label}: Site Settings… brings its card", p["siteCard"] and p["siteCardTab"] == pid[:8].lower() and placed,
          (p["siteCard"], p["siteCardTab"], pid[:8], card, win))
     t.ok(f"{label}: {'under the square, no address opened' if square else 'under the address opened in it'}",
-         (p["tabEditing"] == "") == square, p["tabEditing"])
-    # Put away: the square's own Site Information… again, or the edit ended.
+         p["tabEditing"] == "", p["tabEditing"])
+    # Put away: the square's own Site Settings… again, or the edit ended.
     if p["siteCard"] and p["tabEditing"] == "":
         sv.cmd({"do": "ui", "siteinfo": True, "siteinfoid": pid[:8]}); time.sleep(0.4)
     sv.cmd({"do": "ui", "finishedit": True}); time.sleep(0.3)

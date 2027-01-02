@@ -96,7 +96,7 @@ final class OptionClickTests: XCTestCase {
         let window = makeColumn(browser)
         try await settle()
         // The pair is two lines, 0–28 and 28–56 under New tab: its lower half is t[1].
-        try await click(NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - 42), in: window, option: true)
+        try await click(NSPoint(x: 70, y: window.frame.height - ColumnRows.top - 42), in: window, option: true)
         XCTAssertTrue(browser.splits.isEmpty, "apart")
         XCTAssertEqual(browser.activeID, t[0].id, "the other page stays on screen")
         XCTAssertEqual(browser.tabs.map(\.id), t.map(\.id), "both stay, in place")
@@ -111,7 +111,7 @@ final class OptionClickTests: XCTestCase {
         let window = makeColumn(browser)
         try await settle()
         // Rows: t[0] 0–28, the pair 30–86 (t[1] 30–58, t[2] 58–86).
-        try await click(NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - 72), in: window, option: true)
+        try await click(NSPoint(x: 70, y: window.frame.height - ColumnRows.top - 72), in: window, option: true)
         XCTAssertEqual(browser.split(for: t[2])?.tabs, [t[0].id, t[2].id], "out of its pair, beside the page")
         XCTAssertNil(browser.split(for: t[1]), "its old partner is a tab of its own")
     }
@@ -133,11 +133,6 @@ final class OptionClickTests: XCTestCase {
     // MARK: - across the top, and a pin
 
     func testOptionClickAcrossTheTopPutsTheTabBesideThePage() async throws {
-        // Moyur: the tabs at their plain widths, which the clicks below are
-        // placed for, with no tools of Moyur's at the strip's end.
-        let place = DockStore.shared.position
-        DockStore.shared.move(to: .off)
-        defer { DockStore.shared.move(to: place) }
         let browser = makeBrowser()
         browser.prefs.sidebar = false
         let t = browser.tabs
@@ -217,7 +212,7 @@ final class OptionClickTests: XCTestCase {
 
     private func rowPoint(_ index: Int, in window: NSWindow) -> NSPoint {
         // Under New tab, at the top of the column with titles (SideBar).
-        NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - 14 - CGFloat(index) * 30)
+        NSPoint(x: 70, y: window.frame.height - ColumnRows.top - 14 - CGFloat(index) * 30)
     }
 
     private func settle() async throws {

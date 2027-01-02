@@ -67,7 +67,7 @@ def main():
     try:
         # Try HTTPS first is on by default since 25 Nov 2026: off here, or
         # http://example.com arrives over https and is rightly not warned of.
-        sv.setup(sidebar=True, splitView=True, **{"privacy.httpsFirst": False})
+        sv.setup(sidebar=True, splitView=True, **{"privacy.httpsFirst": False, "address.shown": False})
         sv.launch()
         first = next(iter(tabs()))
         sv.cmd({"do": "go", "id": first, "url": f"http://localhost:{PORT}/one"})

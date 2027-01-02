@@ -484,10 +484,6 @@ final class SpaceGradientTests: XCTestCase {
         XCTAssertNil(SpaceMenu.menu(for: browser).items.first { $0.title == "Colour…" }?.submenu)
     }
 
-    func testFoundInSettings() {
-        XCTAssertTrue(SettingsIndex.find("gradient").contains { $0.id == "note.spaceGradient" })
-        XCTAssertTrue(SettingsIndex.find("space colour").contains { $0.id == "note.spaceGradient" })
-    }
 
     // MARK: - sync
 

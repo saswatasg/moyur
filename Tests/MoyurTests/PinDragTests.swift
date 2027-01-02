@@ -140,12 +140,12 @@ final class PinDragTests: XCTestCase {
         let page = t[3].built
         XCTAssertNotNil(page)
         // The rows start under the grid: 34 + 10.
-        let start = point(x: 70, y: Metrics.strip + 74 + 14 + 30, in: window)
+        let start = point(x: 70, y: ColumnRows.top + ColumnRows.squares + 14 + 30, in: window)
         // Between the two squares: the middle of three places.
         let room = browser.prefs.sideWidth - 20
         let middle = 10 + room / 2
         try await drag(from: start, through: [
-            point(x: 70, y: Metrics.strip + 74, in: window),
+            point(x: 70, y: ColumnRows.top + ColumnRows.squares, in: window),
             point(x: middle, y: Metrics.strip + 30, in: window),
             point(x: middle, y: Metrics.strip + 17, in: window),
         ], in: window)
@@ -168,8 +168,8 @@ final class PinDragTests: XCTestCase {
         // once a line has opened for it above the first: 30 lower.
         try await drag(from: start, through: [
             point(x: 10 + room / 6, y: Metrics.strip + 40, in: window),
-            point(x: 80, y: Metrics.strip + 74 + 30 + 30 + 4, in: window),
-            point(x: 80, y: Metrics.strip + 74 + 30 + 30 + 4, in: window),
+            point(x: 80, y: ColumnRows.top + ColumnRows.squares + 30 + 30 + 4, in: window),
+            point(x: 80, y: ColumnRows.top + ColumnRows.squares + 30 + 30 + 4, in: window),
         ], in: window)
         XCTAssertNil(t[0].pin, "unpinned")
         XCTAssertEqual(browser.tabs.map(\.id), [t[1], t[2], t[0], t[3], t[4]].map(\.id))
@@ -186,12 +186,12 @@ final class PinDragTests: XCTestCase {
         let room = browser.prefs.sideWidth - 20
         try await drag(from: point(x: 10 + room / 6, y: Metrics.strip + 17, in: window), through: [
             point(x: 10 + room / 6, y: Metrics.strip + 40, in: window),
-            point(x: 80, y: Metrics.strip + 74 + 30 + 30 + 4, in: window),
+            point(x: 80, y: ColumnRows.top + ColumnRows.squares + 30 + 30 + 4, in: window),
         ], in: window)
         XCTAssertNil(t[0].pin)
         XCTAssertEqual(browser.tabs.prefix(4).map(\.id), [t[1], t[2], t[0], t[3]].map(\.id))
         // And back up into the grid, first.
-        try await drag(from: point(x: 70, y: Metrics.strip + 74 + 14 + 30, in: window), through: [
+        try await drag(from: point(x: 70, y: ColumnRows.top + ColumnRows.squares + 14 + 30, in: window), through: [
             point(x: 30, y: Metrics.strip + 30, in: window),
             point(x: 20, y: Metrics.strip + 17, in: window),
         ], in: window)
@@ -203,13 +203,27 @@ final class PinDragTests: XCTestCase {
         let t = browser.tabs
         let window = makeWindow(browser)
         try await settle()
-        try await drag(from: point(x: 70, y: Metrics.strip + 30 + 14 + 30, in: window), through: [
+        try await drag(from: point(x: 70, y: ColumnRows.top + 14 + 30, in: window), through: [
             point(x: 70, y: Metrics.strip + 4, in: window),
             point(x: 70, y: Metrics.strip - 12, in: window),
             point(x: 70, y: Metrics.strip + 10, in: window),
         ], in: window)
         XCTAssertNotNil(t[1].pin)
         XCTAssertEqual(browser.tabs.first?.id, t[1].id)
+    }
+
+    /// Let go over the Tabs heading, no higher: the first pin still.
+    func testFirstPinMadeOverTheTabsHeading() async throws {
+        let browser = makeBrowser(count: 3)
+        let t = browser.tabs
+        let window = makeWindow(browser)
+        try await settle()
+        let over = ColumnRows.top - TabsHeading.under - TabsHeading.height * 3 / 4
+        try await drag(from: point(x: 70, y: ColumnRows.top + 14 + 30, in: window), through: [
+            point(x: 70, y: over + 4, in: window), point(x: 70, y: over, in: window),
+        ], in: window)
+        XCTAssertNotNil(t[1].pin)
+        XCTAssertEqual(t[1].listed, false, "a square")
     }
 
     func testReorderingStaysWithinEachBlock() async throws {
@@ -220,9 +234,9 @@ final class PinDragTests: XCTestCase {
         let window = makeWindow(browser)
         try await settle()
         // A row carried down its own list.
-        try await drag(from: point(x: 70, y: Metrics.strip + 74 + 14, in: window), through: [
-            point(x: 70, y: Metrics.strip + 74 + 14 + 30, in: window),
-            point(x: 70, y: Metrics.strip + 74 + 14 + 62, in: window),
+        try await drag(from: point(x: 70, y: ColumnRows.top + ColumnRows.squares + 14, in: window), through: [
+            point(x: 70, y: ColumnRows.top + ColumnRows.squares + 14 + 30, in: window),
+            point(x: 70, y: ColumnRows.top + ColumnRows.squares + 14 + 62, in: window),
         ], in: window)
         XCTAssertEqual(browser.tabs.map(\.id), [t[0], t[1], t[3], t[4], t[2]].map(\.id))
         XCTAssertEqual(browser.pinnedCount, 2)
@@ -260,8 +274,8 @@ final class PinDragTests: XCTestCase {
             let end = onto.midY + over
             var through: [NSPoint] = []
             var y = from.midY
-            while y < end { y = min(end, y + 6); through.append(point(x: 70, y: Metrics.strip + 30 + y, in: window)) }
-            try await drag(from: point(x: 70, y: Metrics.strip + 30 + from.midY, in: window), through: through, in: window)
+            while y < end { y = min(end, y + 6); through.append(point(x: 70, y: ColumnRows.top + y, in: window)) }
+            try await drag(from: point(x: 70, y: ColumnRows.top + from.midY, in: window), through: through, in: window)
             let order = browser.listedPins.map { pin in t.firstIndex { $0 === pin } ?? -1 }
             XCTAssertEqual(order, expected, "let go \(over) from the last row's middle")
             for tab in browser.tabs where tab.pin != nil { browser.unpin(tab) }
@@ -279,17 +293,17 @@ final class PinDragTests: XCTestCase {
         let window = makeWindow(browser)
         try await settle()
         // Grid 34 + 10; the pinned row 28 + 2 under it; the line 18 + 2; the rows.
-        let rowsTop = Metrics.strip + 74 + 30 + 20
+        let rowsTop = ColumnRows.top + ColumnRows.squares + 30 + 20
         try await drag(from: point(x: 70, y: rowsTop + 14 + 30, in: window), through: [
             point(x: 70, y: rowsTop, in: window),
-            point(x: 70, y: Metrics.strip + 74 + 20, in: window),
-            point(x: 70, y: Metrics.strip + 74 + 22, in: window),
+            point(x: 70, y: ColumnRows.top + ColumnRows.squares + 20, in: window),
+            point(x: 70, y: ColumnRows.top + ColumnRows.squares + 22, in: window),
         ], in: window)
         XCTAssertNotNil(t[3].pin)
         XCTAssertTrue(t[3].listed, "a pinned row")
         XCTAssertEqual(browser.listedPins.map(\.id), [t[1], t[3]].map(\.id))
         // And that pinned row carried up into the grid: a square, first.
-        try await drag(from: point(x: 70, y: Metrics.strip + 74 + 30 + 14, in: window), through: [
+        try await drag(from: point(x: 70, y: ColumnRows.top + ColumnRows.squares + 30 + 14, in: window), through: [
             point(x: 40, y: Metrics.strip + 30, in: window),
             point(x: 20, y: Metrics.strip + 17, in: window),
         ], in: window)
@@ -306,7 +320,7 @@ final class PinDragTests: XCTestCase {
         browser.select(t[3])
         let window = makeWindow(browser)
         try await settle()
-        try await drag(from: point(x: 70, y: Metrics.strip + 74 + 14, in: window), through: [
+        try await drag(from: point(x: 70, y: ColumnRows.top + ColumnRows.squares + 14, in: window), through: [
             point(x: 70, y: Metrics.strip + 30, in: window),
             point(x: 70, y: Metrics.strip + 17, in: window),
         ], in: window)
@@ -436,17 +450,17 @@ final class PinDragTests: XCTestCase {
             var last: NSPoint
             switch name {
             case "row-over-grid", "pair-refused":
-                last = try await carry(from: point(x: 70, y: Metrics.strip + 74 + 14 + (name == "pair-refused" ? 0 : 30), in: window), through: [
+                last = try await carry(from: point(x: 70, y: ColumnRows.top + ColumnRows.squares + 14 + (name == "pair-refused" ? 0 : 30), in: window), through: [
                     point(x: 10 + room / 2, y: Metrics.strip + 30, in: window), point(x: 10 + room / 2, y: Metrics.strip + 17, in: window)], in: window)
             case "pin-over-rows":
                 last = try await carry(from: point(x: 10 + room / 6, y: Metrics.strip + 17, in: window), through: [
-                    point(x: 80, y: Metrics.strip + 74 + 64, in: window)], in: window)
+                    point(x: 80, y: ColumnRows.top + ColumnRows.squares + 64, in: window)], in: window)
             case "row-over-pinned-rows":
-                let rowsTop = Metrics.strip + 74 + 30 + 20
+                let rowsTop = ColumnRows.top + ColumnRows.squares + 30 + 20
                 last = try await carry(from: point(x: 70, y: rowsTop + 14 + 30, in: window), through: [
-                    point(x: 70, y: Metrics.strip + 74 + 22, in: window)], in: window)
+                    point(x: 70, y: ColumnRows.top + ColumnRows.squares + 22, in: window)], in: window)
             default:
-                last = try await carry(from: point(x: 70, y: Metrics.strip + 30 + 14 + 30, in: window), through: [
+                last = try await carry(from: point(x: 70, y: ColumnRows.top + 14 + 30, in: window), through: [
                     point(x: 70, y: Metrics.strip - 12, in: window), point(x: 70, y: Metrics.strip + 10, in: window)], in: window)
             }
             try await shoot(name, window)

@@ -21,9 +21,9 @@ struct CaptureQuestion: View {
         .padding(.leading, 16)
         .padding(.trailing, 10)
         .padding(.vertical, 9)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 20, y: 6)
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.panel, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .depth(.menu)
     }
 
     private var question: some View {
@@ -38,7 +38,7 @@ struct CaptureQuestion: View {
                  // site know you were on this one.
                  : ask.wants == "cookies" ? "\(ask.host) wants to use its cookies and website data on \(ask.under), which also lets it see you were there"
                  : "\(ask.host) wants to use your \(ask.wants)")
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -82,7 +82,7 @@ struct ScreenQuestion: View {
                     .padding(.top, 2)
                 Text(ask.sound ? "\(ask.host) wants to share your screen and your Mac's sound"
                                : "\(ask.host) wants to share your screen")
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -116,9 +116,9 @@ struct ScreenQuestion: View {
         }
         .frame(maxWidth: 400, alignment: .leading)
         .padding(18)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 20, y: 6)
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.panel, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .depth(.menu)
         .padding(.horizontal, 16)
     }
 }
@@ -144,9 +144,9 @@ struct PasswordOffer: View {
         .padding(.leading, 16)
         .padding(.trailing, 12)
         .padding(.vertical, 9)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 20, y: 6)
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.panel, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .depth(.menu)
     }
 
     private var question: some View {
@@ -156,7 +156,7 @@ struct PasswordOffer: View {
              : (login.user.isEmpty
                 ? "Save this password for \(login.host)?"
                 : "Save the password for \(login.user) on \(login.host)?"))
-            .font(.system(size: 12.5))
+            .font(.system(size: 13))
             .foregroundStyle(Palette.ink)
             .fixedSize(horizontal: false, vertical: true)
     }

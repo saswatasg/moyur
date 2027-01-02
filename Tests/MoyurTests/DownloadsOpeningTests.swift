@@ -3,8 +3,8 @@ import SwiftUI
 import XCTest
 @testable import Moyur
 
-/// Settings › Downloads › Open Downloads: a tab unless asked for, and each
-/// choice going where it says — the button closing what it opened, ⇧⌘J
+/// Settings › Downloads › Open Downloads: the list by its button unless
+/// asked for otherwise, and each choice going where it says — the button closing what it opened, ⇧⌘J
 /// only ever showing — and the floating card kept off the button. On the
 /// model only: no window is ever shown.
 @MainActor
@@ -27,18 +27,18 @@ final class DownloadsOpeningTests: XCTestCase {
         XCTAssertTrue(NSApp.windows.allSatisfy { !$0.isVisible }, "a window was shown")
     }
 
-    func testATabUnlessAskedAndNothingWrittenForReadingIt() {
+    func testTheListUnlessAskedAndNothingWrittenForReadingIt() {
         Store.settings.removeObject(forKey: "downloads.open")
-        XCTAssertEqual(Preferences().downloadsOpening, .tab)
+        XCTAssertEqual(Preferences().downloadsOpening, .popover)
         XCTAssertNil(Store.settings.object(forKey: "downloads.open"))
 
         Store.settings.set("panel", forKey: "downloads.open")
         XCTAssertEqual(Preferences().downloadsOpening, .panel)
         Store.settings.set("somewhere", forKey: "downloads.open")
-        XCTAssertEqual(Preferences().downloadsOpening, .tab)
-        // The Finder was a choice for a while: chosen then, a tab now.
+        XCTAssertEqual(Preferences().downloadsOpening, .popover)
+        // The Finder was a choice for a while: chosen then, the list now.
         Store.settings.set("folder", forKey: "downloads.open")
-        XCTAssertEqual(Preferences().downloadsOpening, .tab)
+        XCTAssertEqual(Preferences().downloadsOpening, .popover)
     }
 
     func testTheTab() {

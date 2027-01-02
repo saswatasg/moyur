@@ -620,6 +620,21 @@ final class Fetches: ObservableObject {
         remove(entry)
     }
 
+    /// Quitting. No row here is kept for next time, so nothing could go on
+    /// with what has come in, and a file cut short, left in Downloads under
+    /// its whole name, looks like one that arrived. One whose last byte is in
+    /// stays. (Lanes keeps its own, to go on from.)
+    func quitting() {
+        for entry in entries + running.values.compactMap(\.entry) {
+            if let download = entry.download {
+                let progress = download.progress
+                if progress.totalUnitCount > 0, progress.completedUnitCount >= progress.totalUnitCount { continue }
+                entry.recordTerminal(progress)
+            }
+            entry.discardOwnedPartialFile()
+        }
+    }
+
     private func remove(_ entry: FetchEntry) {
         entries.removeAll { $0 === entry }
         entry.clear()
@@ -730,17 +745,14 @@ struct FetchDoor: View {
     /// Which side of it the floating card stands on: under it in the row,
     /// beside it at the column's foot.
     let arrowEdge: Edge
-    /// Whether this is the copy the person can see. With the doors up or at
-    /// the foot, the column draws both rows and hides the one not in use, and
-    /// both copies hear the list being asked for: the hidden one standing the
-    /// card beside a button nobody sees put it at the column's top (#1350).
+    /// Whether this is the copy the person can see. Where a row is drawn
+    /// twice and one is hidden, both copies hear the list being asked for:
+    /// the hidden one standing the card beside a button nobody sees put it at
+    /// the column's top (#1350).
     let live: Bool
     @Environment(\.greys) private var greys
 
     @State private var hovering = false
-    /// The check a finished download shows for a moment, with Settings ›
-    /// Appearance › Animate downloads (DownloadFlight.check).
-    @State private var checkGone = false
     /// Its view, for the card to stand beside. Held, not drawn from.
     @State private var spot = Spot()
 
@@ -756,15 +768,18 @@ struct FetchDoor: View {
         self.live = live
     }
 
+    /// Something is coming in or just came, or its list is up: it stays
+    /// whatever the room.
+    static func busy(_ fetches: Fetches, hanging: Bool = false) -> Bool {
+        fetches.showing || !fetches.entries.isEmpty || fetches.laneRows > 0 || hanging
+    }
+
     /// Whether it is in the row, for those that make room for it. Its list
     /// hanging keeps it there: ⇧⌘J asks for the list with nothing coming in
     /// and the button otherwise away, and the list needs it to hang from.
     static func shows(_ fetches: Fetches, _ prefs: Preferences, hanging: Bool = false) -> Bool {
-        return fetches.showing || !fetches.entries.isEmpty || fetches.laneRows > 0 || prefs.alwaysShowsDownloads || hanging
+        busy(fetches, hanging: hanging) || prefs.alwaysShowsDownloads
     }
-
-    private var wantsCheck: Bool { prefs.animatesDownloads && !Motion.reduced }
-    private var checking: Bool { fetches.done && wantsCheck && !checkGone }
 
     private func float(_ on: Bool) {
         guard on else { return DownloadsFloat.hide(for: browser, animated: true) }
@@ -777,15 +792,13 @@ struct FetchDoor: View {
         // button: an arrow at rest, the circle while a file comes in.
         if Self.shows(fetches, prefs, hanging: browser.downloadsHanging) {
             Button { browser.showDownloads(toggles: true) } label: {
-                FetchGlyph(fetches: fetches, rest: hovering ? Palette.ink.opacity(0.7) : Palette.muted,
-                           check: checking)
+                FetchGlyph(fetches: fetches, rest: hovering ? Palette.ink.opacity(0.7) : Palette.muted)
                 // A quick file's ring is gone before anyone looks, and people
                 // click again. A timeline rather than a state set and set back:
                 // it rests at 1 however it ends, a second download only takes
                 // over from where the first has got to, and nothing runs after.
                 // A download beginning beats it (below), and the button that
                 // a download brings in hears none: it has its scale-in alone.
-                // A download's flight beats it as it lands (DownloadFlight).
                 .keyframeAnimator(initialValue: CGFloat(1), trigger: browser.doorBeat) { icon, scale in
                     icon.scaleEffect(scale)
                 } keyframes: { _ in
@@ -793,48 +806,31 @@ struct FetchDoor: View {
                     CubicKeyframe(pulse.peak, duration: pulse.up)
                     CubicKeyframe(1, duration: pulse.down)
                 }
-                .frame(width: 26, height: 26)
+                .frame(width: Metrics.door, height: Metrics.door)
                 .background(
                     // A door's hover (Door), on any ground: an opaque grey
                     // stood darker than its neighbours' on glass (idea 1034).
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                         .fill(hovering ? greys.hover : .clear)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             }
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
             .shortcutHelp("Downloads", "history.downloads")
+            .accessibilityLabel("Downloads")
             .background(ButtonSpot { view in
                 spot.view = view
-                if live { browser.doorSpot.view = view }
                 if browser.downloadsHanging { float(true) }
             })
-            // Every window's button pulses as a download begins, as before;
-            // the window a flight is coming to waits for it to land.
-            .onChange(of: fetches.started) { _, _ in
-                if live, browser.flight == nil { browser.doorBeat += 1 }
-            }
-            .onChange(of: fetches.done) { _, done in
-                checkGone = false
-                guard done, wantsCheck else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + DownloadFlight.check) {
-                    withAnimation(.easeOut(duration: DownloadFlight.checkFade)) { checkGone = true }
-                }
-            }
+            // Every window's button pulses as a download begins.
+            .onChange(of: fetches.started) { _, _ in if live { browser.doorBeat += 1 } }
             .onChange(of: browser.downloadsHanging) { _, on in float(on) }
             // The doors moving while the list hangs: it follows them.
-            .onChange(of: live) { _, live in
-                float(browser.downloadsHanging)
-                if live { browser.doorSpot.view = spot.view }
-            }
-            .onDisappear {
-                DownloadsFloat.hide(for: browser)
-                if browser.doorSpot.view === spot.view { browser.doorSpot.view = nil }
-            }
+            .onChange(of: live) { _, _ in float(browser.downloadsHanging) }
+            .onDisappear { DownloadsFloat.hide(for: browser) }
             .transition(.scale(scale: 0.6).combined(with: .opacity))
             .animation(Motion.quick, value: fetches.done)
-            .animation(.easeOut(duration: DownloadFlight.checkFade), value: checkGone)
             .animation(Motion.quick, value: fetches.showing)
             .animation(Motion.quick, value: hovering)
         }
@@ -842,15 +838,12 @@ struct FetchDoor: View {
 }
 
 /// What the downloads button shows: an arrow at rest, the ring while files
-/// come in, and once they are in an arrow, or with Settings › Look ›
-/// Animate downloads, a check for a moment. Also the tab at the window's
-/// edge, the column folded away (DownloadsEdge).
+/// come in, and once they are in an arrow.
 struct FetchGlyph: View {
     @ObservedObject var fetches: Fetches
     /// The resting arrow's colour.
     var rest: Color = Palette.muted
     var ink: Color = Palette.ink
-    var check = false
 
     var body: some View {
         ZStack {
@@ -860,17 +853,10 @@ struct FetchGlyph: View {
                     .foregroundStyle(rest)
                     .transition(.opacity)
             } else if fetches.done {
-                if check {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(ink.opacity(0.75))
-                        .transition(.opacity)
-                } else {
-                    Image(systemName: "arrow.down")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(ink.opacity(0.75))
-                        .transition(.opacity)
-                }
+                Image(systemName: "arrow.down")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(ink.opacity(0.75))
+                    .transition(.opacity)
             } else if let fraction = fetches.fraction {
                 Circle()
                     .stroke(Palette.muted.opacity(0.3), lineWidth: 1.5)

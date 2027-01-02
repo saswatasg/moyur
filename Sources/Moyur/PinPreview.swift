@@ -11,9 +11,13 @@ import SwiftUI
 // it is, one asleep by the picture kept for its waking, and one never opened
 // since launch by its name alone. Nothing is loaded or woken to be shown.
 //
+// Every other tab has the same card, in both layouts: beside its row in the
+// sidebar, under it across the top (TabGlance). The tab in front has none:
+// its page is right there.
+//
 // The card is drawn only: clicks go through it, and it goes as the pointer
-// leaves the pin, at a click, or as Moyur goes to the back. Settings ›
-// Spaces › Pins › Preview pins on hover; on unless turned off.
+// leaves the tab, at a click, or as Moyur goes to the back. Settings › Tabs
+// and startup › Preview tabs on hover; on unless turned off.
 
 /// What a page's title says is waiting, beyond the "(3) …" at its front
 /// that Unread reads: a mailbox's own way of saying it, "Inbox (3) – … –
@@ -57,8 +61,21 @@ enum PinPreview {
 
     static var isShown: Bool { panel != nil }
 
-    /// The pointer onto a pin's square (`on`) or off it.
-    static func hover(_ on: Bool, tab: Tab, in browser: Browser) {
+    /// Where the tab under the pointer is drawn, in its window's terms from
+    /// the top; nil for a pin's square, which says so itself (SiteCardPanel).
+    private static var place: (id: Tab.ID, frame: CGRect)?
+    /// For the bench: as though the window were in front. Test runs only.
+    static var forced = false
+    /// Where the card up now is, in its window's terms from the top.
+    static var frame: CGRect? {
+        guard let panel, let window = panel.parent else { return nil }
+        let content = window.contentRect(forFrameRect: window.frame)
+        return CGRect(x: panel.frame.minX - content.minX, y: content.maxY - panel.frame.maxY,
+                      width: panel.frame.width, height: panel.frame.height)
+    }
+
+    /// The pointer onto a tab (`on`) or off it.
+    static func hover(_ on: Bool, tab: Tab, in browser: Browser, at frame: CGRect? = nil) {
         waiting?.cancel()
         waiting = nil
         guard on else {
@@ -72,6 +89,7 @@ enum PinPreview {
         guard browser.prefs.pinPreviews else { return }
         leaving?.cancel()
         leaving = nil
+        place = frame.map { (tab.id, $0) }
         let delay = panel == nil ? firstDelay : nextDelay
         let work = DispatchWorkItem { [weak tab, weak browser] in
             MainActor.assumeIsolated {
@@ -86,15 +104,27 @@ enum PinPreview {
     /// Why a card for `tab` would not be shown now, nil when it would.
     static func refusal(_ tab: Tab, in browser: Browser) -> String? {
         if !browser.prefs.pinPreviews { return "off" }
-        if tab.pin == nil { return "not a pin" }
-        if browser.active === tab { return "the pin in front" }
+        if browser.active === tab { return "the tab in front" }
         if browser.editingPin == tab.id { return "being renamed" }
+        if forced { return onScreen(tab, in: browser) == nil ? "no square" : nil }
         if NSEvent.pressedMouseButtons != 0 { return "a button is down" }
         guard let window = browser.window, window.isVisible, window.isKeyWindow, NSApp.isActive else {
             return "window not in front"
         }
-        if SiteCardPanel.square(for: tab.id, in: window) == nil { return "no square" }
+        if onScreen(tab, in: browser) == nil { return "no square" }
         return nil
+    }
+
+    /// The tab's place on the screen.
+    private static func onScreen(_ tab: Tab, in browser: Browser) -> NSRect? {
+        guard let window = browser.window else { return nil }
+        if let place, place.id == tab.id, place.frame.width > 0 {
+            let content = window.contentRect(forFrameRect: window.frame)
+            return NSRect(x: content.minX + place.frame.minX, y: content.maxY - place.frame.maxY,
+                          width: place.frame.width, height: place.frame.height)
+        }
+        guard let square = SiteCardPanel.square(for: tab.id, in: window), square.window != nil else { return nil }
+        return window.convertToScreen(square.convert(square.bounds, to: nil))
     }
 
     private static func show(_ tab: Tab, in browser: Browser) {
@@ -122,7 +152,7 @@ enum PinPreview {
     private static func present(_ tab: Tab, picture: NSImage?, in browser: Browser) {
         // Still on it, and still nothing in the way.
         guard refusal(tab, in: browser) == nil, let window = browser.window,
-              let square = SiteCardPanel.square(for: tab.id, in: window) else { return }
+              let onScreen = onScreen(tab, in: browser) else { return }
         hide()
         shownTab = tab
         last["pictured"] = picture != nil
@@ -141,13 +171,12 @@ enum PinPreview {
         panel.hidesOnDeactivate = true
         panel.appearance = window.appearance
 
-        // Beside the square, on the page's side of it, its top in line with
-        // the square's; kept on the screen.
-        let rect = square.window.map { _ in square.convert(square.bounds, to: nil) } ?? .zero
-        let onScreen = window.convertToScreen(rect)
+        // Beside the tab, on the page's side of it, its top in line with the
+        // tab's; across the top, under it. Kept on the screen.
         let pageOnRight = onScreen.midX < window.frame.midX
         var origin = NSPoint(x: pageOnRight ? onScreen.maxX + 10 : onScreen.minX - 10 - size.width,
                              y: onScreen.maxY - size.height + 4)
+        if !browser.prefs.sidebar { origin = NSPoint(x: onScreen.minX, y: onScreen.minY - 6 - size.height) }
         if let visible = window.screen?.visibleFrame {
             origin.y = max(visible.minY + 4, min(origin.y, visible.maxY - size.height - 4))
             origin.x = max(visible.minX + 4, min(origin.x, visible.maxX - size.width - 4))
@@ -196,6 +225,32 @@ enum PinPreview {
     }
 }
 
+/// On a tab of either layout: the pointer resting on it brings its card.
+struct TabGlance: ViewModifier {
+    let browser: Browser
+    let tab: Tab
+    /// Off for a tab only drawn: another space's, one being moved, one being
+    /// typed in.
+    var on = true
+
+    /// Kept beside the view rather than in it: a row says where it is on
+    /// every step of a scroll, and nothing need be drawn again for that.
+    private final class Place { var frame = CGRect.zero; var over = false }
+    @State private var place = Place()
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { place.frame = $0 }
+            .onHover { over in
+                guard on || !over else { return }
+                place.over = over
+                PinPreview.hover(over, tab: tab, in: browser, at: place.frame)
+            }
+            // Closed or scrolled away from under the pointer.
+            .onDisappear { if place.over { PinPreview.hide() } }
+    }
+}
+
 /// The card: the page's picture when there is one, then its title, and
 /// what is waiting.
 struct PinPreviewCard: View {
@@ -240,8 +295,8 @@ struct PinPreviewCard: View {
             .frame(width: Self.width, alignment: .leading)
         }
         .background(Palette.ground)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.button, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
         .padding(1)
     }
 }

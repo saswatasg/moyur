@@ -379,7 +379,7 @@ struct HomeTiles: View {
         if prefs.homeTiles, browser.active?.isBlank == true, typing.typed.isEmpty {
             GeometryReader { page in
                 let width = min(Metrics.fieldWidth, max(0, page.size.width - 28))
-                let top = page.size.height / 2 - 30 + 25 + 14
+                let top = Omnibox.below(page.size.height)
                 // Lines that don't fit under the field are cut off: a short
                 // window keeps what fits, rather than chips under its edge.
                 let room = max(0, page.size.height - top - 16)
@@ -445,7 +445,7 @@ struct HomeTiles: View {
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(lit ? Palette.ink : Palette.muted)
                         .frame(width: HomeTiles.iconSize, height: HomeTiles.iconSize)
-                        .background(RoundedRectangle(cornerRadius: 3.5, style: .continuous).fill(Palette.ink.opacity(0.05)))
+                        .background(RoundedRectangle(cornerRadius: Round.mark, style: .continuous).fill(Palette.ink.opacity(0.05)))
                 }
             }
             Text(verbatim: label)
@@ -641,8 +641,8 @@ struct HomeTiles: View {
             }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.ground))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline))
+        .background(RoundedRectangle(cornerRadius: Round.card, style: .continuous).fill(Palette.ground))
+        .overlay(RoundedRectangle(cornerRadius: Round.card, style: .continuous).strokeBorder(Palette.hairline))
         .onExitCommand(perform: close)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(isNew ? "Add a site" : "Edit site")
@@ -654,8 +654,8 @@ struct HomeTiles: View {
             .font(.system(size: 12))
             .padding(.horizontal, 9)
             .frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.ink.opacity(0.04)))
-            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(focus == which ? Palette.faint : Palette.hairline))
+            .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous).fill(Palette.ink.opacity(0.04)))
+            .overlay(RoundedRectangle(cornerRadius: Round.chip, style: .continuous).strokeBorder(focus == which ? Palette.faint : Palette.hairline))
             .focused($focus, equals: which)
             .accessibilityLabel(title)
     }

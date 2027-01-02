@@ -147,7 +147,7 @@ struct PopupSign: View {
                     .symbolEffect(.bounce, value: tab.blockedPopups.last?.id)
                     .frame(width: 17, height: 15)
                     .background(Palette.ink.opacity(hovering || showing || shown ? 0.07 : 0),
-                                in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                in: RoundedRectangle(cornerRadius: Round.mark, style: .continuous))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -219,13 +219,13 @@ struct BlockedPopupsMenu: View {
         var body: some View {
             HStack(spacing: 8) {
                 Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(Palette.muted).frame(width: 14)
-                Text(title).font(.system(size: 12.5)).foregroundStyle(Palette.ink).lineLimit(lines).truncationMode(.middle)
+                Text(title).font(.system(size: 13)).foregroundStyle(Palette.ink).lineLimit(lines).truncationMode(.middle)
                     .fixedSize(horizontal: false, vertical: lines > 1)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? Palette.wash : .clear))
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.wash : .clear))
             .contentShape(Rectangle())
             .onTapGesture(perform: act)
             .onHover { hovering = $0 }

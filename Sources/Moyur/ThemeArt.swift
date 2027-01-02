@@ -1,16 +1,16 @@
 import SwiftUI
 
-// The art behind a new tab: one picture for each of Moyur's themes, drawn in
-// code in the theme's own tones, so a theme is a place and not only a set of
-// colours. Warli's village dances in a ring, Kolam's rice-flour line loops
-// round its dots, Ajrakh is printed edge to edge, the peacock's feathers
-// rise from the corners of Mor pankh.
+// The pictures behind a new tab, drawn in code. Here: a peacock at rest on
+// its branch for Moyur Classic, a village dancing on a red-earth wall for
+// Warli, kites, marigolds and a laughing sun for Hasya. The other arts are in
+// ThemeArtFolk.swift, the cities in ThemeArtCities.swift. Light, Dark and
+// Black have none, by design: they are plain colour and nothing else.
 //
-// Vector and seeded: the same picture on every render, at any size, and
-// nothing to download. Each keeps to the edges and the foot of the tab,
-// with the middle left quiet for the greeting and the address field. The
-// plain themes (Plain, Paper, Ink, Pitch black) have none, by design: they
-// are the ones for whoever wants nothing extra.
+// Vector, and the same picture on every render, at any size, with nothing to
+// download. Each keeps to the edges and the foot of the tab, with the middle
+// left quiet for the greeting and the address field. Measured in the points
+// of an ordinary window (1184 by 706); a small window or a preview draws the
+// same picture smaller, a very large one larger.
 
 /// One colour of a theme, as plain numbers, so a picture can be kept by its
 /// colours as well as its theme.
@@ -36,7 +36,6 @@ struct ArtTone: Hashable {
 
     func colour(_ alpha: Double = 1) -> Color { Color(red: r, green: g, blue: b).opacity(alpha) }
 
-    static let black = ArtTone(0, 0, 0)
     static let white = ArtTone(1, 1, 1)
 }
 
@@ -45,1110 +44,762 @@ struct ArtTones: Hashable {
     var ground, window, ink, accent, highlight: ArtTone
     var dark: Bool
 
-    init(ground: ArtTone, window: ArtTone, ink: ArtTone, accent: ArtTone, highlight: ArtTone, dark: Bool) {
-        self.ground = ground; self.window = window; self.ink = ink
-        self.accent = accent; self.highlight = highlight; self.dark = dark
-    }
-
     /// A theme's tones for the given look.
     init(_ tones: MoyurTheme.Tones, dark: Bool) {
-        self.init(ground: ArtTone(tones.page), window: ArtTone(tones.window), ink: ArtTone(tones.ink),
-                  accent: ArtTone(tones.accent), highlight: ArtTone(tones.highlight), dark: dark)
+        ground = ArtTone(tones.page); window = ArtTone(tones.window); ink = ArtTone(tones.ink)
+        accent = ArtTone(tones.accent); highlight = ArtTone(tones.highlight)
+        self.dark = dark
     }
 }
 
 enum ThemeArt {
-    /// The themes drawn for, by id. A theme someone made wears the peacock's
-    /// feathers in its own colours.
-    static let drawn: Set<String> = ["moyur", "shanta", "shringara", "hasya", "karuna", "veera", "adbhuta",
-                                     "kolam", "warli", "ajrakh", "monsoon", "chai", "neem", "holi",
-                                     "midnight", "neon"]
-    /// The plain ones, left plain.
-    static let plain: Set<String> = ["plain", "paper", "ink", "pitchblack"]
+    /// Where the picture goes: each place leaves room for what is on it.
+    enum Place: String, Hashable {
+        /// A new tab.
+        case tab
+        /// The welcome: nothing along the top, where the
+        /// window's buttons and the music's are.
+        case welcome
+        /// A theme's small picture, in Settings and the welcome.
+        case tile
+    }
+
+    /// The themes with a picture. One someone made wears the peacock in its
+    /// own colours; the three plain ones have none.
+    static let plain: Set<String> = ["paper", "ink", "pitchblack"]
+
+    /// The ones that stand high behind what is written on them: the cities,
+    /// and the chessboard.
+    static let tall: Set<String> = ["shatranj", "kolkata", "delhi", "mumbai", "bengaluru", "chennai", "hyderabad", "ahmedabad", "pune"]
 
     static func has(_ id: String) -> Bool { !plain.contains(id) }
 
-    static func paint(_ id: String, _ g: GraphicsContext, size: CGSize, tones: ArtTones) {
+    static func paint(_ id: String, _ g: GraphicsContext, size: CGSize, tones: ArtTones, place: Place = .tab) {
         guard size.width > 1, size.height > 1, has(id) else { return }
-        let art = Art(g, size, tones, seed: HomeBackground.seed("art." + id))
+        // The same picture in a small window, a preview or a very large one:
+        // drawn for the ordinary size, then scaled.
+        let small = min(1, size.width / 1000, size.height / 600)
+        let large = max(1, min(size.width / 1500, size.height / 900))
+        // In the welcome a city keeps lower, under what is being asked.
+        let fit = place == .tile ? min(size.width / 1184, size.height / 676) : small < 1 ? small : large
+        let k = place == .welcome && tall.contains(id) ? fit * 0.8 : fit
+        var c = g
+        c.scaleBy(x: k, y: k)
+        let art = Art(c, CGSize(width: size.width / k, height: size.height / k))
         switch id {
-        case "shanta": art.shanta()
-        case "shringara": art.shringara()
-        case "hasya": art.hasya()
-        case "karuna": art.karuna()
-        case "veera": art.veera()
-        case "adbhuta": art.adbhuta()
-        case "kolam": art.kolam()
-        case "warli": art.warli()
-        case "ajrakh": art.ajrakh()
-        case "monsoon": art.monsoon()
-        case "chai": art.chai()
-        case "neem": art.neem()
-        case "holi": art.holi()
-        case "midnight": art.midnight()
-        case "neon": art.neon()
-        default: art.morPankh()
+        case "warli": art.warli(tones.ink, border: place != .welcome)
+        case "hasya": art.hasya(garland: place != .welcome)
+        case "pattachitra": art.pattachitra(frame: place != .welcome)
+        case "madhubani": art.madhubani(border: place != .welcome)
+        case "kalamkari": art.kalamkari(top: place != .welcome)
+        case "shatranj": art.shatranj(tones)
+        case "maya": art.maya(dark: tones.dark)
+        case "kolkata": art.kolkata()
+        case "delhi": art.delhi()
+        case "mumbai": art.mumbai()
+        case "bengaluru": art.bengaluru()
+        case "chennai": art.chennai()
+        case "hyderabad": art.hyderabad()
+        case "ahmedabad": art.ahmedabad()
+        case "pune": art.pune()
+        default:
+            let p: Art.Plumage = id == "moyur" ? (tones.dark ? .night : .day) : .worn(tones)
+            switch place {
+            case .tab: art.rest(p, k: 0.66, down: 0.705)
+            case .welcome: art.rest(p, k: 0.66, down: 0.705)
+            case .tile: art.rest(p, k: 1.5, down: 0.45)
+            }
         }
     }
 }
 
 // MARK: - The canvas
 
-private func plus(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: a.x + b.x, y: a.y + b.y) }
-private func minus(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: a.x - b.x, y: a.y - b.y) }
-private func times(_ a: CGPoint, _ k: CGFloat) -> CGPoint { CGPoint(x: a.x * k, y: a.y * k) }
-private func length(_ a: CGPoint) -> CGFloat { hypot(a.x, a.y) }
-private func unit(_ a: CGPoint) -> CGPoint { let l = max(length(a), 0.0001); return CGPoint(x: a.x / l, y: a.y / l) }
-private func turned(_ a: CGPoint, _ angle: CGFloat) -> CGPoint {
-    CGPoint(x: a.x * cos(angle) - a.y * sin(angle), y: a.x * sin(angle) + a.y * cos(angle))
-}
+private func hex(_ s: String, _ alpha: Double = 1) -> Color { ArtTone(hex: s).colour(alpha) }
 
-/// A smooth closed (or open) line through every point, as Catmull-Rom.
-private func smooth(_ points: [CGPoint], closed: Bool) -> Path {
-    var path = Path()
-    let n = points.count
-    guard n > 2 else { return path }
-    func at(_ i: Int) -> CGPoint { closed ? points[(i % n + n) % n] : points[min(max(i, 0), n - 1)] }
-    path.move(to: points[0])
-    let last = closed ? n : n - 1
-    for i in 0..<last {
-        let p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2)
-        let c1 = plus(p1, times(minus(p2, p0), 1 / 6))
-        let c2 = minus(p2, times(minus(p3, p1), 1 / 6))
-        path.addCurve(to: p2, control1: c1, control2: c2)
+extension Path {
+    /// A path written as SVG writes one: M L H V C Q Z and their relative
+    /// kin. Only what the drawings here use; no arcs.
+    init(svg text: String) {
+        self.init()
+        var at = CGPoint.zero, start = CGPoint.zero
+        var command: Character = "M"
+        var numbers: [CGFloat] = []
+        var digits = ""
+        func flushed() { if !digits.isEmpty { numbers.append(CGFloat(Double(digits) ?? 0)); digits = "" } }
+        func run(_ path: inout Path) {
+            let relative = command.isLowercase
+            func point(_ i: Int) -> CGPoint {
+                CGPoint(x: numbers[i] + (relative ? at.x : 0), y: numbers[i + 1] + (relative ? at.y : 0))
+            }
+            switch command.uppercased() {
+            case "M", "L":
+                var first = command.uppercased() == "M"
+                while numbers.count >= 2 {
+                    let to = point(0)
+                    if first { path.move(to: to); start = to; first = false } else { path.addLine(to: to) }
+                    at = to
+                    numbers.removeFirst(2)
+                }
+            case "H": while !numbers.isEmpty { at.x = numbers.removeFirst() + (relative ? at.x : 0); path.addLine(to: at) }
+            case "V": while !numbers.isEmpty { at.y = numbers.removeFirst() + (relative ? at.y : 0); path.addLine(to: at) }
+            case "C":
+                while numbers.count >= 6 {
+                    let a = point(0), b = point(2), to = point(4)
+                    path.addCurve(to: to, control1: a, control2: b)
+                    at = to
+                    numbers.removeFirst(6)
+                }
+            case "Q":
+                while numbers.count >= 4 {
+                    let a = point(0), to = point(2)
+                    path.addQuadCurve(to: to, control: a)
+                    at = to
+                    numbers.removeFirst(4)
+                }
+            case "Z": path.closeSubpath(); at = start
+            default: break
+            }
+            numbers.removeAll()
+        }
+        var begun = false
+        for ch in text {
+            if ch.isLetter {
+                flushed()
+                if begun { run(&self) }
+                command = ch
+                begun = true
+            } else if ch == "-" {
+                flushed()
+                digits = "-"
+            } else if ch == "." || ch.isNumber {
+                if ch == ".", digits.contains(".") { flushed() }
+                digits.append(ch)
+            } else {
+                flushed()
+            }
+        }
+        flushed()
+        if begun { run(&self) }
     }
-    if closed { path.closeSubpath() }
-    return path
+
+    mutating func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+        addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+    }
+
+    mutating func line(_ points: CGPoint...) {
+        guard let first = points.first else { return }
+        move(to: first)
+        points.dropFirst().forEach { addLine(to: $0) }
+    }
+
+    mutating func shape(_ points: CGPoint...) {
+        guard let first = points.first else { return }
+        move(to: first)
+        points.dropFirst().forEach { addLine(to: $0) }
+        closeSubpath()
+    }
+
+    mutating func bend(_ from: CGPoint, _ by: CGPoint, _ to: CGPoint) {
+        move(to: from)
+        addQuadCurve(to: to, control: by)
+    }
 }
 
-private final class Art {
+private func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+
+/// The drawing itself. The folk arts are in ThemeArtFolk.swift, the cities
+/// in ThemeArtCities.swift.
+final class Art {
     let g: GraphicsContext
     let w: CGFloat, h: CGFloat
-    /// The shorter side: what sizes are measured in.
-    let u: CGFloat
-    let t: ArtTones
-    var rng: Seeded
 
-    init(_ g: GraphicsContext, _ size: CGSize, _ tones: ArtTones, seed: UInt64) {
+    init(_ g: GraphicsContext, _ size: CGSize) {
         self.g = g
         w = size.width
         h = size.height
-        u = min(size.width, size.height)
-        t = tones
-        rng = Seeded(seed)
     }
 
-    func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * w, y: y * h) }
-    func r(_ range: ClosedRange<CGFloat>) -> CGFloat { CGFloat.random(in: range, using: &rng) }
-    func chance(_ odds: Double) -> Bool { Double.random(in: 0...1, using: &rng) < odds }
+    static func round(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
 
-    /// A context moved to `at`, turned by `angle`, for drawing a shape about
-    /// its own origin.
-    func placed(_ at: CGPoint, _ angle: CGFloat = 0, _ scale: CGFloat = 1) -> GraphicsContext {
-        var c = g
-        c.translateBy(x: at.x, y: at.y)
-        if angle != 0 { c.rotate(by: .radians(angle)) }
+    func dot(_ c: GraphicsContext, _ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ colour: Color) {
+        c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(colour))
+    }
+
+    /// A context moved to a point, turned by degrees, then scaled.
+    func placed(_ c: GraphicsContext, _ x: CGFloat, _ y: CGFloat, turn: CGFloat = 0, scale: CGFloat = 1) -> GraphicsContext {
+        var c = c
+        c.translateBy(x: x, y: y)
+        if turn != 0 { c.rotate(by: .degrees(turn)) }
         if scale != 1 { c.scaleBy(x: scale, y: scale) }
         return c
     }
 
-    /// Whether a point is in the quiet middle, where the greeting and the
-    /// address field are.
-    func quiet(_ q: CGPoint, margin: CGFloat = 0) -> Bool {
-        q.x > w * 0.24 - margin && q.x < w * 0.76 + margin && q.y > h * 0.2 - margin && q.y < h * 0.64 + margin
-    }
+    // MARK: Moyur Classic: a peacock at rest
 
-    func ellipse(_ c: CGPoint, _ rx: CGFloat, _ ry: CGFloat) -> Path {
-        Path(ellipseIn: CGRect(x: c.x - rx, y: c.y - ry, width: rx * 2, height: ry * 2))
-    }
+    struct Plumage {
+        let fringe, vane, r1, r2, r3, r4, r5, stem, body, wing, wingLine, gold, cheek, ink, crest, branch, leaf, leaf2: Color
 
-    /// A petal or a leaf about the origin, pointing up: base at the origin,
-    /// tip at (0, -length).
-    func petal(_ length: CGFloat, _ width: CGFloat, lean: CGFloat = 0) -> Path {
-        var p = Path()
-        p.move(to: .zero)
-        p.addQuadCurve(to: CGPoint(x: lean, y: -length), control: CGPoint(x: width, y: -length * 0.45))
-        p.addQuadCurve(to: .zero, control: CGPoint(x: -width + lean * 0.3, y: -length * 0.55))
-        p.closeSubpath()
-        return p
-    }
+        static let day = Plumage(fringe: hex("#8fbfb1"), vane: hex("#d3e6de"), r1: hex("#a9cfc2"), r2: hex("#d9bd84"), r3: hex("#3f9a87"),
+                                 r4: hex("#66bdb4"), r5: hex("#24406b"), stem: hex("#c4a262"), body: hex("#2f7f8c"), wing: hex("#c9ddd4"),
+                                 wingLine: hex("#8fb5a8"), gold: hex("#c4a262"), cheek: .white, ink: hex("#0e2a27"), crest: hex("#3f9a87"),
+                                 branch: hex("#b9ccc3"), leaf: hex("#a9cdbf"), leaf2: hex("#c3dcd1"))
+        static let night = Plumage(fringe: hex("#2b6256"), vane: hex("#17352e"), r1: hex("#24564b"), r2: hex("#a5874c"), r3: hex("#2b8673"),
+                                   r4: hex("#4aa79d"), r5: hex("#0c1a33"), stem: hex("#8f7747"), body: hex("#2c7280"), wing: hex("#1f463d"),
+                                   wingLine: hex("#3d7768"), gold: hex("#b99a5a"), cheek: hex("#dcebe5"), ink: hex("#0a1a18"), crest: hex("#4aa79d"),
+                                   branch: hex("#2f5449"), leaf: hex("#28594c"), leaf2: hex("#1f463c"))
 
-    /// The middle let fade back to the ground, for a picture that covers
-    /// the whole tab.
-    func hushMiddle(_ strength: Double = 0.92) {
-        let centre = p(0.5, 0.42)
-        var c = g
-        // Wider than tall, as the greeting and the field are.
-        c.translateBy(x: centre.x, y: centre.y)
-        c.scaleBy(x: 1, y: 0.62)
-        c.fill(Path(CGRect(x: -w, y: -h * 2, width: w * 2, height: h * 4)), with: .radialGradient(
-            Gradient(stops: [.init(color: t.ground.colour(strength), location: 0),
-                             .init(color: t.ground.colour(strength * 0.92), location: 0.55),
-                             .init(color: t.ground.colour(0), location: 1)]),
-            center: .zero, startRadius: 0, endRadius: w * 0.5))
-    }
-
-    // MARK: Mor pankh: peacock feathers from the corners
-
-    func morPankh() {
-        let s = u * 0.085
-        feather(base: p(1.04, 1.06), tip: p(0.8, 0.66), bend: 0.08, size: s * 1.08)
-        feather(base: p(1.06, 1.02), tip: p(0.92, 0.5), bend: -0.06, size: s)
-        feather(base: p(1.08, 0.98), tip: p(1.0, 0.3), bend: -0.1, size: s * 0.9)
-        feather(base: p(-0.04, 1.06), tip: p(0.13, 0.7), bend: -0.1, size: s * 0.95)
-        feather(base: p(-0.06, 1.0), tip: p(0.03, 0.5), bend: 0.08, size: s * 0.82)
-        // One drifting down at the top, small.
-        feather(base: p(0.04, -0.02), tip: p(0.16, 0.2), bend: 0.12, size: s * 0.62)
-    }
-
-    func feather(base: CGPoint, tip: CGPoint, bend: CGFloat, size s: CGFloat) {
-        let along = minus(tip, base)
-        let normal = unit(CGPoint(x: -along.y, y: along.x))
-        let control = plus(plus(base, times(along, 0.5)), times(normal, bend * length(along)))
-        func at(_ k: CGFloat) -> CGPoint {
-            let a = times(base, (1 - k) * (1 - k)), b = times(control, 2 * (1 - k) * k), c = times(tip, k * k)
-            return plus(plus(a, b), c)
-        }
-        func direction(_ k: CGFloat) -> CGPoint {
-            unit(plus(times(minus(control, base), 2 * (1 - k)), times(minus(tip, control), 2 * k)))
-        }
-        // The barbs: fine and many, longer toward the eye, sweeping forward.
-        var barbs = Path()
-        var k: CGFloat = 0.06
-        while k < 0.93 {
-            let q = at(k), d = direction(k)
-            let n = CGPoint(x: -d.y, y: d.x)
-            let reach = s * (0.12 + 0.95 * pow(k, 1.4))
-            for side: CGFloat in [-1, 1] {
-                let end = plus(plus(q, times(n, reach * side)), times(d, reach * 0.9))
-                let mid = plus(plus(q, times(n, reach * 0.7 * side)), times(d, reach * 0.15))
-                barbs.move(to: q)
-                barbs.addQuadCurve(to: end, control: mid)
-            }
-            k += 0.012
-        }
-        g.stroke(barbs, with: .color(t.accent.colour(t.dark ? 0.26 : 0.22)), lineWidth: max(0.5, s * 0.011))
-        var shaft = Path()
-        shaft.move(to: base)
-        shaft.addQuadCurve(to: tip, control: control)
-        g.stroke(shaft, with: .color(t.highlight.colour(0.5)), lineWidth: max(1, s * 0.03))
-        // The eye, along the shaft's last direction.
-        let d = direction(1)
-        let eye = placed(plus(tip, times(d, s * 0.05)), atan2(d.y, d.x))
-        let core = t.dark ? t.window.mixed(.black, 0.35) : t.ink.mixed(t.accent, 0.25)
-        eye.fill(ellipse(CGPoint(x: s * 0.1, y: 0), s * 1.02, s * 0.78), with: .color(t.accent.colour(0.16)))
-        eye.fill(ellipse(CGPoint(x: s * 0.05, y: 0), s * 0.66, s * 0.5), with: .color(t.highlight.colour(0.62)))
-        eye.fill(ellipse(CGPoint(x: s * 0.08, y: 0), s * 0.5, s * 0.38), with: .color(t.accent.colour(0.9)))
-        eye.fill(ellipse(CGPoint(x: s * 0.14, y: 0), s * 0.3, s * 0.24), with: .color(core.colour(0.92)))
-        eye.fill(ellipse(CGPoint(x: s * 0.2, y: -s * 0.04), s * 0.08, s * 0.07), with: .color(t.highlight.colour(0.7)))
-    }
-
-    // MARK: Shanta: a still pond, lotuses and their pads
-
-    func shanta() {
-        // The far bank of the pond: a band at the foot with a soft edge.
-        var bank = Path()
-        bank.move(to: p(0, 0.78))
-        var x: CGFloat = 0
-        while x <= 1.0001 {
-            bank.addLine(to: p(x, 0.78 + sin(x * 9) * 0.006 + sin(x * 23) * 0.003))
-            x += 0.02
-        }
-        bank.addLine(to: p(1, 1)); bank.addLine(to: p(0, 1)); bank.closeSubpath()
-        g.fill(bank, with: .linearGradient(Gradient(colors: [t.accent.colour(t.dark ? 0.1 : 0.07), t.accent.colour(t.dark ? 0.16 : 0.12)]),
-                                           startPoint: p(0, 0.78), endPoint: p(0, 1)))
-        // Ripples.
-        for _ in 0..<16 {
-            let c = p(r(0.02...0.98), r(0.82...0.98))
-            let rx = u * r(0.04...0.14)
-            for ring in 0..<3 {
-                let k = 1 + CGFloat(ring) * 0.35
-                g.stroke(ellipse(c, rx * k, rx * k * 0.16), with: .color(t.accent.colour(0.16 - Double(ring) * 0.04)), lineWidth: 1)
-            }
-        }
-        // Lily pads.
-        for _ in 0..<9 {
-            let c = p(r(0.03...0.97), r(0.83...0.97))
-            let rx = u * r(0.022...0.045)
-            let pad = placed(c, r(-0.4...0.4))
-            var leaf = ellipse(.zero, rx, rx * 0.36)
-            leaf.move(to: .zero); leaf.addLine(to: CGPoint(x: rx, y: -rx * 0.08)); leaf.addLine(to: CGPoint(x: rx, y: rx * 0.08))
-            pad.fill(leaf, with: .color(t.accent.colour(0.3)), style: FillStyle(eoFill: true))
-        }
-        lotus(p(0.17, 0.86), size: u * 0.085)
-        lotus(p(0.86, 0.9), size: u * 0.06)
-        lotus(p(0.66, 0.95), size: u * 0.04)
-        // A bud on its stem.
-        var stem = Path()
-        stem.move(to: p(0.08, 0.95)); stem.addQuadCurve(to: p(0.07, 0.8), control: p(0.1, 0.87))
-        g.stroke(stem, with: .color(t.accent.colour(0.4)), lineWidth: max(1, u * 0.003))
-        placed(p(0.07, 0.8), -0.1).fill(petal(u * 0.045, u * 0.016), with: .color(t.accent.colour(0.5)))
-    }
-
-    func lotus(_ c: CGPoint, size s: CGFloat) {
-        let pink = t.accent.mixed(ArtTone(0.86, 0.46, 0.56), 0.55)
-        // Back petals, then front ones, fanned upward.
-        for (i, a) in stride(from: -1.25, through: 1.25, by: 0.42).enumerated() {
-            let leaf = placed(c, CGFloat(a))
-            leaf.fill(petal(s * (i % 2 == 0 ? 0.95 : 1.05), s * 0.32), with: .color(pink.colour(0.34)))
-            leaf.stroke(petal(s * (i % 2 == 0 ? 0.95 : 1.05), s * 0.32), with: .color(pink.colour(0.55)), lineWidth: 1)
-        }
-        for a in stride(from: -0.7, through: 0.7, by: 0.35) {
-            let leaf = placed(CGPoint(x: c.x, y: c.y + s * 0.05), CGFloat(a))
-            leaf.fill(petal(s * 0.78, s * 0.26), with: .color(pink.colour(0.55)))
-            leaf.stroke(petal(s * 0.78, s * 0.26), with: .color(t.ground.colour(0.5)), lineWidth: 1)
-        }
-        g.fill(ellipse(CGPoint(x: c.x, y: c.y + s * 0.02), s * 0.55, s * 0.12), with: .color(t.accent.colour(0.4)))
-    }
-
-    // MARK: Shringara: paisleys and a flowering vine
-
-    func shringara() {
-        let s = u * 0.11
-        let corners: [(CGPoint, CGFloat, CGFloat)] = [
-            (p(0.06, 0.12), 0.5, 1.15), (p(0.16, 0.05), 2.2, 0.7), (p(0.03, 0.3), -0.4, 0.6), (p(0.2, 0.2), 1.3, 0.45),
-            (p(0.93, 0.82), -2.6, 1.15), (p(0.83, 0.92), -1.0, 0.75), (p(0.97, 0.62), 2.8, 0.6), (p(0.78, 0.78), -1.9, 0.45),
-        ]
-        for (c, angle, k) in corners { paisley(c, angle: angle, size: s * k) }
-        // A vine along the foot, with five-petalled flowers.
-        var vine = Path()
-        vine.move(to: p(0, 0.95))
-        var x: CGFloat = 0
-        while x <= 0.72 {
-            vine.addLine(to: p(x, 0.95 + sin(x * 26) * 0.012))
-            x += 0.01
-        }
-        g.stroke(vine, with: .color(t.accent.colour(0.35)), lineWidth: max(1, u * 0.0025))
-        var i: CGFloat = 0.04
-        while i < 0.72 {
-            let y: CGFloat = 0.95 + sin(i * 26) * 0.012
-            flower(p(i, y - 0.02), size: u * 0.018)
-            placed(p(i + 0.03, y), 2.2 + sin(i * 9)).fill(petal(u * 0.022, u * 0.008), with: .color(t.accent.colour(0.3)))
-            i += 0.06
+        /// The bird in the colours of a theme someone made.
+        static func worn(_ t: ArtTones) -> Plumage {
+            func a(_ k: Double) -> Color { t.accent.mixed(t.ground, k).colour() }
+            func i(_ k: Double) -> Color { t.ink.mixed(t.ground, k).colour() }
+            return Plumage(fringe: a(0.55), vane: a(0.84), r1: a(0.66), r2: i(0.55), r3: a(0.2), r4: a(0.42), r5: i(0.15),
+                           stem: i(0.6), body: a(0.12), wing: a(0.74), wingLine: a(0.45), gold: i(0.5), cheek: t.ground.colour(),
+                           ink: i(0), crest: a(0.2), branch: i(0.78), leaf: a(0.66), leaf2: a(0.78))
         }
     }
 
-    func paisley(_ c: CGPoint, angle: CGFloat, size s: CGFloat) {
-        func shape(_ k: CGFloat) -> Path {
-            var p = Path()
-            func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s * k, y: y * s * k) }
-            p.move(to: q(0, 0.5))
-            p.addCurve(to: q(-0.42, 0.02), control1: q(-0.3, 0.5), control2: q(-0.44, 0.28))
-            p.addCurve(to: q(0.12, -0.62), control1: q(-0.4, -0.3), control2: q(-0.12, -0.5))
-            p.addCurve(to: q(0.3, -0.86), control1: q(0.25, -0.68), control2: q(0.34, -0.76))
-            p.addCurve(to: q(0.38, -0.2), control1: q(0.5, -0.66), control2: q(0.46, -0.4))
-            p.addCurve(to: q(0, 0.5), control1: q(0.44, 0.18), control2: q(0.28, 0.5))
+    /// An egg: round at the tip, drawn in to a point at the stem.
+    private func drop(_ w: CGFloat, _ h: CGFloat) -> Path {
+        Path { p in
+            p.move(to: pt(0, -h))
+            p.addCurve(to: pt(w * 0.94, h * 0.06), control1: pt(w * 0.72, -h), control2: pt(w, -h * 0.38))
+            p.addCurve(to: pt(0, h), control1: pt(w * 0.86, h * 0.52), control2: pt(w * 0.34, h * 0.78))
+            p.addCurve(to: pt(-w * 0.94, h * 0.06), control1: pt(-w * 0.34, h * 0.78), control2: pt(-w * 0.86, h * 0.52))
+            p.addCurve(to: pt(0, -h), control1: pt(-w, -h * 0.38), control2: pt(-w * 0.72, -h))
             p.closeSubpath()
-            return p
-        }
-        let here = placed(c, angle)
-        here.fill(shape(1), with: .color(t.accent.colour(0.16)))
-        here.stroke(shape(1), with: .color(t.accent.colour(0.5)), lineWidth: max(1, s * 0.02))
-        here.stroke(shape(0.72), with: .color(t.accent.colour(0.4)), style: StrokeStyle(lineWidth: max(1, s * 0.014), dash: [s * 0.04, s * 0.03]))
-        here.fill(shape(0.42), with: .color(t.accent.colour(0.3)))
-        // Dots round the outside.
-        for k in 0..<14 {
-            let a = CGFloat(k) / 14 * .pi * 2
-            let d = CGPoint(x: cos(a) * s * 0.54, y: sin(a) * s * 0.66 - s * 0.1)
-            here.fill(ellipse(d, s * 0.022, s * 0.022), with: .color(t.accent.colour(0.45)))
         }
     }
 
-    func flower(_ c: CGPoint, size s: CGFloat) {
-        for k in 0..<5 {
-            placed(c, CGFloat(k) / 5 * .pi * 2).fill(petal(s, s * 0.5), with: .color(t.accent.colour(0.42)))
-        }
-        g.fill(ellipse(c, s * 0.22, s * 0.22), with: .color(t.highlight.mixed(ArtTone(0.95, 0.75, 0.3), 0.6).colour(0.8)))
-    }
-
-    // MARK: Hasya: kites on a bright day
-
-    func hasya() {
-        // The sun, from the top right.
-        let sun = p(0.98, 0.04)
-        var rays = Path()
-        for k in 0..<28 {
-            let a = CGFloat(k) / 28 * .pi * 2
-            let inner = u * 0.17, outer = u * (k % 2 == 0 ? 0.27 : 0.23)
-            rays.move(to: plus(sun, CGPoint(x: cos(a - 0.05) * inner, y: sin(a - 0.05) * inner)))
-            rays.addLine(to: plus(sun, CGPoint(x: cos(a) * outer, y: sin(a) * outer)))
-            rays.addLine(to: plus(sun, CGPoint(x: cos(a + 0.05) * inner, y: sin(a + 0.05) * inner)))
-        }
-        g.fill(rays, with: .color(t.accent.colour(0.22)))
-        g.fill(ellipse(sun, u * 0.15, u * 0.15), with: .color(t.accent.colour(0.3)))
-        let red = ArtTone(0.86, 0.3, 0.24), teal = ArtTone(0.15, 0.55, 0.56), pink = ArtTone(0.88, 0.35, 0.55)
-        let kites: [(CGPoint, CGFloat, CGFloat, ArtTone, CGPoint)] = [
-            (p(0.1, 0.18), -0.25, 1.0, red, p(-0.05, 1.05)),
-            (p(0.24, 0.08), 0.15, 0.6, teal, p(-0.05, 1.05)),
-            (p(0.07, 0.42), 0.3, 0.5, t.accent, p(-0.05, 1.05)),
-            (p(0.82, 0.34), 0.2, 0.8, pink, p(1.05, 1.05)),
-            (p(0.92, 0.56), -0.15, 0.5, teal, p(1.05, 1.05)),
-        ]
-        for (c, angle, k, tone, hand) in kites { kite(c, angle: angle, size: u * 0.07 * k, tone: tone, string: hand) }
-        // Birds, a few strokes each.
-        for _ in 0..<7 {
-            let c = p(r(0.3...0.7), r(0.04...0.14))
-            let s = u * r(0.008...0.014)
-            var bird = Path()
-            bird.move(to: CGPoint(x: c.x - s, y: c.y)); bird.addQuadCurve(to: c, control: CGPoint(x: c.x - s * 0.5, y: c.y - s * 0.6))
-            bird.addQuadCurve(to: CGPoint(x: c.x + s, y: c.y), control: CGPoint(x: c.x + s * 0.5, y: c.y - s * 0.6))
-            g.stroke(bird, with: .color(t.ink.colour(0.35)), lineWidth: 1.2)
+    private func heart(_ w: CGFloat, _ h: CGFloat) -> Path {
+        Path { p in
+            p.move(to: pt(0, -h))
+            p.addCurve(to: pt(w * 0.92, h * 0.35), control1: pt(w * 0.8, -h), control2: pt(w * 1.05, -h * 0.2))
+            p.addCurve(to: pt(0, h * 0.38), control1: pt(w * 0.8, h * 0.95), control2: pt(w * 0.2, h * 0.95))
+            p.addCurve(to: pt(-w * 0.92, h * 0.35), control1: pt(-w * 0.2, h * 0.95), control2: pt(-w * 0.8, h * 0.95))
+            p.addCurve(to: pt(0, -h), control1: pt(-w * 1.05, -h * 0.2), control2: pt(-w * 0.8, -h))
+            p.closeSubpath()
         }
     }
 
-    func kite(_ c: CGPoint, angle: CGFloat, size s: CGFloat, tone: ArtTone, string end: CGPoint) {
-        // The string first, sagging toward whoever flies it.
-        var line = Path()
-        let tail = plus(c, turned(CGPoint(x: 0, y: s * 1.1), angle))
-        line.move(to: tail)
-        line.addQuadCurve(to: end, control: CGPoint(x: (tail.x + end.x) / 2 + (end.x > tail.x ? -1 : 1) * w * 0.05, y: max(tail.y, end.y) - h * 0.05))
-        g.stroke(line, with: .color(t.ink.colour(0.22)), lineWidth: 0.8)
-        let here = placed(c, angle)
-        var body = Path()
-        body.move(to: CGPoint(x: 0, y: -s)); body.addLine(to: CGPoint(x: s * 0.9, y: 0))
-        body.addLine(to: CGPoint(x: 0, y: s)); body.addLine(to: CGPoint(x: -s * 0.9, y: 0)); body.closeSubpath()
-        here.fill(body, with: .color(tone.colour(0.62)))
-        var half = Path()
-        half.move(to: CGPoint(x: 0, y: -s)); half.addLine(to: CGPoint(x: s * 0.9, y: 0)); half.addLine(to: CGPoint(x: 0, y: s)); half.closeSubpath()
-        here.fill(half, with: .color(t.ground.colour(0.22)))
-        var spars = Path()
-        spars.move(to: CGPoint(x: 0, y: -s)); spars.addLine(to: CGPoint(x: 0, y: s))
-        spars.move(to: CGPoint(x: -s * 0.9, y: 0)); spars.addQuadCurve(to: CGPoint(x: s * 0.9, y: 0), control: CGPoint(x: 0, y: -s * 0.5))
-        here.stroke(spars, with: .color(t.ink.colour(0.35)), lineWidth: 1)
-        var tassel = Path()
-        tassel.move(to: CGPoint(x: 0, y: s)); tassel.addLine(to: CGPoint(x: -s * 0.22, y: s * 1.32)); tassel.addLine(to: CGPoint(x: s * 0.22, y: s * 1.32)); tassel.closeSubpath()
-        here.fill(tassel, with: .color(tone.colour(0.7)))
+    /// The bird on its branch in the bottom right corner, its train folded
+    /// and hanging. `k` is its size, `down` where it stands.
+    func rest(_ p: Plumage, k: CGFloat, down: CGFloat) {
+        let z = k / 0.8, W = w / z, y = h * down / z
+        let c = placed(g, 0, 0, scale: z)
+        var branch = Path()
+        branch.move(to: pt(W + 10, y - 26))
+        branch.addCurve(to: pt(W - 250, y - 8), control1: pt(W - 60, y + 2), control2: pt(W - 130, y + 6))
+        branch.addCurve(to: pt(W + 10, y - 6), control1: pt(W - 225, y + 2), control2: pt(W - 120, y + 18))
+        branch.closeSubpath()
+        c.fill(branch, with: .color(p.branch))
+        var twig = Path()
+        twig.move(to: pt(W - 196, y - 1))
+        twig.addCurve(to: pt(W - 262, y + 30), control1: pt(W - 222, y + 12), control2: pt(W - 240, y + 26))
+        c.stroke(twig, with: .color(p.branch), style: Self.round(2.4))
+        let leaves: [(CGFloat, CGFloat, CGFloat, CGFloat, Bool)] = [
+            (-250, -8, 26, 62, true), (-244, -7, 24, 112, false), (-228, -5, 22, 20, true), (-262, 30, 26, 70, false),
+            (-252, 28, 22, 20, true), (-236, 20, 20, -30, false), (-40, -10, 24, 150, false), (-22, -16, 26, 200, true)]
+        for (dx, dy, l, turn, near) in leaves {
+            var leaf = Path()
+            leaf.move(to: .zero)
+            leaf.addCurve(to: pt(0, l), control1: pt(l * 0.3, l * 0.25), control2: pt(l * 0.22, l * 0.7))
+            leaf.addCurve(to: .zero, control1: pt(-l * 0.22, l * 0.7), control2: pt(-l * 0.3, l * 0.25))
+            placed(c, W + dx, y + dy, turn: turn).fill(leaf, with: .color(near ? p.leaf : p.leaf2))
+        }
+        perched(p, x: w - 118 - k * 42, y: h * down, k: k)
     }
 
-    // MARK: Karuna: lamps floating on dark water
+    private func perched(_ p: Plumage, x: CGFloat, y: CGFloat, k: CGFloat) {
+        let c = placed(g, x, y, scale: k)
+        // Legs.
+        c.stroke(Path(svg: "M-10 -26V-2M4 -23V-2M-16 -1q6 -5 11 0M-2 -1q6 -5 11 0"), with: .color(p.gold), style: Self.round(2))
 
-    func karuna() {
-        let water = t.dark ? t.window.mixed(.black, 0.2) : t.accent.mixed(t.ground, 0.82)
-        g.fill(Path(CGRect(x: 0, y: h * 0.8, width: w, height: h * 0.2)), with: .linearGradient(
-            Gradient(colors: [water.colour(0), water.colour(0.9)]), startPoint: p(0, 0.76), endPoint: p(0, 0.9)))
-        for _ in 0..<26 {
-            let y = r(0.84...0.99)
-            let x = r(0...1)
-            var wave = Path()
-            wave.move(to: p(x, y)); wave.addLine(to: p(x + r(0.02...0.08), y))
-            g.stroke(wave, with: .color(t.accent.colour(0.18)), lineWidth: 1)
+        // The train: a ground of its own along a curve, and rows of eyes
+        // laid over each other from the tip up.
+        let b = [pt(40, -46), pt(104, -8), pt(112, 120), pt(56, 262)]
+        func on(_ t: CGFloat) -> CGPoint {
+            let u = 1 - t, f = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]
+            return pt(zip(f, b).reduce(0) { $0 + $1.0 * $1.1.x }, zip(f, b).reduce(0) { $0 + $1.0 * $1.1.y })
         }
-        let flame = ArtTone(1, 0.74, 0.3)
-        let lamps: [(CGFloat, CGFloat, CGFloat)] = [(0.08, 0.9, 1), (0.2, 0.86, 0.75), (0.3, 0.94, 1.1), (0.7, 0.92, 0.95),
-                                                     (0.8, 0.86, 0.7), (0.92, 0.95, 1.15), (0.5, 0.97, 0.8)]
-        for (x, y, k) in lamps { diya(p(x, y), size: u * 0.03 * k, flame: flame) }
-        // Petals drifting down.
-        let marigold = ArtTone(0.95, 0.6, 0.2), rose = t.accent.mixed(ArtTone(0.85, 0.4, 0.55), 0.5)
-        for i in 0..<22 {
-            let c = p(r(0...1), r(0...0.5))
-            if quiet(c, margin: u * 0.04) { continue }
-            placed(c, r(0...6.28)).fill(petal(u * r(0.012...0.02), u * 0.006), with: .color((i % 2 == 0 ? marigold : rose).colour(0.5)))
-        }
-        // A crescent moon, top left.
-        crescent(p(0.12, 0.14), size: u * 0.05, bite: CGPoint(x: 0.4, y: -0.24), tone: flame, alpha: t.dark ? 0.55 : 0.6)
-    }
-
-    /// A moon with a bite taken out of it, `bite` in moon widths.
-    func crescent(_ c: CGPoint, size s: CGFloat, bite: CGPoint, tone: ArtTone, alpha: Double) {
-        g.drawLayer { layer in
-            layer.clip(to: ellipse(CGPoint(x: c.x + bite.x * s, y: c.y + bite.y * s), s * 0.92, s * 0.92), options: .inverse)
-            layer.fill(ellipse(c, s, s), with: .color(tone.colour(alpha)))
-        }
-    }
-
-    func diya(_ c: CGPoint, size s: CGFloat, flame: ArtTone) {
-        g.fill(ellipse(CGPoint(x: c.x, y: c.y - s), s * 4, s * 3), with: .radialGradient(
-            Gradient(colors: [flame.colour(0.32), flame.colour(0)]), center: CGPoint(x: c.x, y: c.y - s), startRadius: 0, endRadius: s * 4))
-        // Its light on the water.
-        g.fill(ellipse(CGPoint(x: c.x, y: c.y + s * 1.4), s * 0.5, s * 1.6), with: .color(flame.colour(0.2)))
-        var bowl = Path()
-        bowl.move(to: CGPoint(x: c.x - s, y: c.y)); bowl.addQuadCurve(to: CGPoint(x: c.x + s * 1.25, y: c.y - s * 0.2), control: CGPoint(x: c.x, y: c.y + s * 1.3))
-        bowl.addQuadCurve(to: CGPoint(x: c.x - s, y: c.y), control: CGPoint(x: c.x + s * 0.1, y: c.y - s * 0.1))
-        let clay = ArtTone(0.62, 0.32, 0.18)
-        g.fill(bowl, with: .color(clay.colour(0.85)))
-        placed(CGPoint(x: c.x + s * 0.1, y: c.y - s * 0.05)).fill(petal(s * 1.2, s * 0.32), with: .color(flame.colour(0.95)))
-        placed(CGPoint(x: c.x + s * 0.1, y: c.y - s * 0.05)).fill(petal(s * 0.6, s * 0.14), with: .color(ArtTone.white.colour(0.8)))
-    }
-
-    // MARK: Veera: a sun rising behind the ridges
-
-    func veera() {
-        let sun = p(0.84, 0.86)
-        var rays = Path()
-        for k in 0..<22 {
-            let a = -.pi + CGFloat(k) / 21 * .pi
-            let spread: CGFloat = 0.035
-            rays.move(to: sun)
-            rays.addLine(to: plus(sun, CGPoint(x: cos(a - spread) * u * 0.95, y: sin(a - spread) * u * 0.95)))
-            rays.addLine(to: plus(sun, CGPoint(x: cos(a + spread) * u * 0.95, y: sin(a + spread) * u * 0.95)))
-            rays.closeSubpath()
-        }
-        g.drawLayer { layer in
-            layer.fill(rays, with: .radialGradient(Gradient(colors: [t.accent.colour(0.2), t.accent.colour(0)]),
-                                                   center: sun, startRadius: u * 0.1, endRadius: u * 0.95))
-        }
-        g.fill(ellipse(sun, u * 0.13, u * 0.13), with: .color(t.accent.colour(0.75)))
-        g.fill(ellipse(sun, u * 0.2, u * 0.2), with: .color(t.accent.colour(0.12)))
-        // Three ridges, the nearest darkest.
-        let shades: [Double] = [0.14, 0.3, 0.55]
-        for (i, shade) in shades.enumerated() {
-            let base = 0.8 + CGFloat(i) * 0.06
-            var ridge = Path()
-            ridge.move(to: p(0, 1))
-            var x: CGFloat = 0
-            while x <= 1.02 {
-                let peak = abs(sin(x * (5 + CGFloat(i) * 2.3) + CGFloat(i))) * (0.09 - CGFloat(i) * 0.02)
-                ridge.addLine(to: p(x, base - peak))
-                x += 0.025
+        func way(_ t: CGFloat) -> CGPoint {
+            let u = 1 - t
+            func d(_ a: KeyPath<CGPoint, CGFloat>) -> CGFloat {
+                3 * u * u * (b[1][keyPath: a] - b[0][keyPath: a]) + 6 * u * t * (b[2][keyPath: a] - b[1][keyPath: a]) + 3 * t * t * (b[3][keyPath: a] - b[2][keyPath: a])
             }
-            ridge.addLine(to: p(1, 1)); ridge.closeSubpath()
-            let tone = t.window.mixed(.black, 0.3).mixed(t.accent, 0.12 - Double(i) * 0.04)
-            g.fill(ridge, with: .color(tone.colour(shade + 0.35)))
+            let x = d(\.x), y = d(\.y), l = hypot(x, y)
+            return pt(x / l, y / l)
         }
-        // A pair of hawks, high on the left.
-        for (c, s) in [(p(0.14, 0.2), u * 0.03), (p(0.22, 0.26), u * 0.02)] {
-            var bird = Path()
-            bird.move(to: CGPoint(x: c.x - s, y: c.y + s * 0.1)); bird.addQuadCurve(to: c, control: CGPoint(x: c.x - s * 0.5, y: c.y - s * 0.5))
-            bird.addQuadCurve(to: CGPoint(x: c.x + s, y: c.y + s * 0.1), control: CGPoint(x: c.x + s * 0.5, y: c.y - s * 0.5))
-            g.stroke(bird, with: .color(t.ink.colour(0.45)), lineWidth: 1.6)
+        func wide(_ t: CGFloat) -> CGFloat {
+            (13 + 34 * pow(min(1, t / 0.62), 0.9)) * (t < 0.8 ? 1 : 1 - pow((t - 0.8) / 0.24, 2) * 0.55)
         }
-    }
-
-    // MARK: Adbhuta: a sky full of stars, a comet and a ringed world
-
-    func adbhuta() {
-        for _ in 0..<5 {
-            let c = p(r(0...1), r(0...1))
-            if quiet(c) { continue }
-            g.fill(ellipse(c, u * 0.3, u * 0.22), with: .radialGradient(Gradient(colors: [t.accent.colour(0.08), t.accent.colour(0)]),
-                                                                       center: c, startRadius: 0, endRadius: u * 0.3))
+        var left: [CGPoint] = [], right: [CGPoint] = []
+        for i in 0...40 {
+            let t = CGFloat(i) / 40, a = on(t), d = way(t), half = wide(t) * 0.82
+            left.append(pt(a.x - d.y * half, a.y + d.x * half))
+            right.append(pt(a.x + d.y * half, a.y - d.x * half))
         }
-        for _ in 0..<240 {
-            let c = p(r(0...1), r(0...1))
-            let inMiddle = quiet(c)
-            if inMiddle && chance(0.7) { continue }
-            let s = r(0.4...1.5) * (chance(0.06) ? 1.8 : 1)
-            g.fill(ellipse(c, s, s), with: .color(t.ink.colour(Double(r(0.25...0.8)) * (inMiddle ? 0.5 : 1))))
-        }
-        constellation([p(0.05, 0.12), p(0.1, 0.2), p(0.17, 0.17), p(0.22, 0.26), p(0.15, 0.32), p(0.1, 0.2)])
-        constellation([p(0.82, 0.08), p(0.88, 0.14), p(0.95, 0.11), p(0.9, 0.22), p(0.84, 0.28)])
-        constellation([p(0.06, 0.72), p(0.12, 0.66), p(0.2, 0.7), p(0.24, 0.8), p(0.16, 0.86)])
-        // The comet, coming in from the top right.
-        let head = p(0.7, 0.13)
-        var tail = Path()
-        tail.move(to: head)
-        tail.addLine(to: plus(head, CGPoint(x: u * 0.32, y: -u * 0.16)))
-        g.stroke(tail, with: .linearGradient(Gradient(colors: [t.ink.colour(0.55), t.ink.colour(0)]),
-                                             startPoint: head, endPoint: plus(head, CGPoint(x: u * 0.32, y: -u * 0.16))),
-                 style: StrokeStyle(lineWidth: u * 0.008, lineCap: .round))
-        g.fill(ellipse(head, u * 0.03, u * 0.03), with: .radialGradient(Gradient(colors: [t.ink.colour(0.9), t.accent.colour(0.3), t.accent.colour(0)]),
-                                                                       center: head, startRadius: 0, endRadius: u * 0.03))
-        // A ringed world, low on the right.
-        let world = p(0.86, 0.84)
-        let rr = u * 0.1
-        var ring = placed(world, -0.3)
-        var back = Path()
-        back.addArc(center: .zero, radius: 1, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
-        ring.scaleBy(x: rr * 1.9, y: rr * 0.5)
-        ring.stroke(back, with: .color(t.accent.colour(0.35)), lineWidth: 2 / (rr * 0.5))
-        g.fill(ellipse(world, rr, rr), with: .linearGradient(Gradient(colors: [t.accent.colour(0.7), t.window.colour(0.95)]),
-                                                             startPoint: CGPoint(x: world.x - rr, y: world.y - rr), endPoint: CGPoint(x: world.x + rr, y: world.y + rr)))
-        var front = placed(world, -0.3)
-        var near = Path()
-        near.addArc(center: .zero, radius: 1, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
-        front.scaleBy(x: rr * 1.9, y: rr * 0.5)
-        front.stroke(near, with: .color(t.accent.colour(0.6)), lineWidth: 2 / (rr * 0.5))
-    }
-
-    func constellation(_ stars: [CGPoint]) {
-        var line = Path()
-        line.addLines(stars)
-        g.stroke(line, with: .color(t.accent.colour(0.3)), style: StrokeStyle(lineWidth: 0.8, dash: [3, 3]))
-        for s in stars { g.fill(ellipse(s, 2.4, 2.4), with: .color(t.ink.colour(0.85))) }
-    }
-
-    // MARK: Kolam: one rice-flour line looping round its dots
-
-    func kolam() {
-        let d = u * 0.06
-        drawKolam(m: 7, n: 6, at: p(0.06, 0.94), spacing: d, ink: t.ink, alpha: 0.55)
-        drawKolam(m: 5, n: 4, at: p(0.9, 0.18), spacing: d * 0.85, ink: t.ink, alpha: 0.42)
-        drawKolam(m: 3, n: 2, at: p(0.88, 0.84), spacing: d * 0.8, ink: t.accent, alpha: 0.7)
-        drawKolam(m: 3, n: 4, at: p(0.1, 0.12), spacing: d * 0.6, ink: t.accent, alpha: 0.55)
-        // A border of dots along the foot.
-        var x: CGFloat = 0.32
-        while x < 0.74 {
-            g.fill(ellipse(p(x, 0.965), 1.8, 1.8), with: .color(t.ink.colour(0.4)))
-            x += 0.012
-        }
-    }
-
-    /// A sikku kolam: dots on an m × n grid, turned on its point, and one
-    /// line weaving between them, crossing itself in the gaps and turning
-    /// back round the outer dots. With
-    /// m and n sharing no factor it is a single unbroken line, as a kolam
-    /// should be.
-    func drawKolam(m: Int, n: Int, at centre: CGPoint, spacing d: CGFloat, ink: ArtTone, alpha: Double) {
-        // Grid space doubled, so every point is whole: dots at odd pairs,
-        // the gaps between them where one is odd and the other even.
-        func screen(_ q: CGPoint) -> CGPoint {
-            let gx = (q.x - CGFloat(m)) * d / 2, gy = (q.y - CGFloat(n)) * d / 2
-            let a = CGFloat.pi / 4
-            return CGPoint(x: centre.x + gx * cos(a) - gy * sin(a), y: centre.y + gx * sin(a) + gy * cos(a))
-        }
-        var route: [CGPoint] = []
-        var x = 2, y = 1, dx = 1, dy = 1
-        let start = (x, y, dx, dy)
-        repeat {
-            route.append(CGPoint(x: CGFloat(x), y: CGFloat(y)))
-            x += dx; y += dy
-            if x == 0 || x == 2 * m { dx = -dx }
-            if y == 0 || y == 2 * n { dy = -dy }
-        } while (x, y, dx, dy) != start && route.count < 4000
-        // Each step bows away from the dot it passes, so the strands cross
-        // between the dots and each dot sits in a rounded diamond; at an
-        // edge the line runs along it, round the outer dot.
-        let bow: CGFloat = 0.24
-        func onEdge(_ q: CGPoint) -> (Bool, Bool) {
-            (q.y == 0 || q.y == CGFloat(2 * n), q.x == 0 || q.x == CGFloat(2 * m))
-        }
-        func tangent(_ q: CGPoint, _ v: CGPoint, _ turn: CGFloat) -> CGPoint {
-            let (flat, upright) = onEdge(q)
-            if flat { return CGPoint(x: v.x > 0 ? 1 : -1, y: 0) }
-            if upright { return CGPoint(x: 0, y: v.y > 0 ? 1 : -1) }
-            return turned(v, turn)
-        }
-        var line = Path()
-        line.move(to: screen(route[0]))
-        for (i, from) in route.enumerated() {
-            let to = route[(i + 1) % route.count]
-            // The dot both are beside: of the two corners, the odd one.
-            let a = CGPoint(x: from.x, y: to.y), b = CGPoint(x: to.x, y: from.y)
-            let dot = Int(a.x) % 2 != 0 && Int(a.y) % 2 != 0 ? a : b
-            let v = unit(minus(to, from))
-            let side: CGFloat = v.x * (dot.y - from.y) - v.y * (dot.x - from.x) > 0 ? 1 : -1
-            let reach = length(minus(to, from)) * 0.42
-            let c1 = plus(from, times(tangent(from, v, -side * bow), reach))
-            let c2 = minus(to, times(tangent(to, v, side * bow), reach))
-            line.addCurve(to: screen(to), control1: screen(c1), control2: screen(c2))
-        }
-        line.closeSubpath()
-        g.stroke(line, with: .color(ink.colour(alpha)), style: StrokeStyle(lineWidth: max(1.2, d * 0.06), lineCap: .round, lineJoin: .round))
-        for i in 0..<m {
-            for j in 0..<n {
-                let c = screen(CGPoint(x: CGFloat(2 * i + 1), y: CGFloat(2 * j + 1)))
-                g.fill(ellipse(c, d * 0.07, d * 0.07), with: .color(ink.colour(alpha)))
-            }
-        }
-    }
-
-    // MARK: Warli: the village, its dance and its work, in white on earth
-
-    func warli() {
-        let white = t.ink
-        let a = 0.7
-        // The ground line, and a second one of dots under it.
         var ground = Path()
-        ground.move(to: p(0, 0.94)); ground.addLine(to: p(1, 0.94))
-        g.stroke(ground, with: .color(white.colour(a * 0.5)), lineWidth: 1.2)
-        var x: CGFloat = 0.005
-        while x < 1 {
-            g.fill(ellipse(p(x, 0.965), 1.4, 1.4), with: .color(white.colour(a * 0.5)))
-            x += 0.01
-        }
-        // The tarpa dance: a ring of dancers, hand in hand, round the
-        // player, low on the left.
-        let ring = p(0.13, 0.86)
-        let radius = u * 0.2
-        let dancers = 18
-        for k in 0..<dancers {
-            let angle = CGFloat(k) / CGFloat(dancers) * .pi * 2
-            let foot = CGPoint(x: ring.x + cos(angle) * radius * 0.62, y: ring.y + sin(angle) * radius * 0.62)
-            figure(at: foot, height: radius * 0.42, angle: angle + .pi / 2, arms: .linked, alpha: a)
-        }
-        figure(at: CGPoint(x: ring.x, y: ring.y + radius * 0.12), height: radius * 0.5, angle: 0, arms: .playing, alpha: a)
-        // Huts, trees, and people at their work along the foot.
-        hut(p(0.36, 0.94), size: u * 0.07, alpha: a)
-        tree(p(0.44, 0.94), size: u * 0.13, alpha: a)
-        figure(at: p(0.5, 0.94), height: u * 0.06, angle: 0, arms: .carrying, alpha: a)
-        figure(at: p(0.54, 0.94), height: u * 0.055, angle: 0, arms: .carrying, alpha: a)
-        hut(p(0.6, 0.94), size: u * 0.06, alpha: a)
-        figure(at: p(0.67, 0.94), height: u * 0.058, angle: 0, arms: .waving, alpha: a)
-        tree(p(0.74, 0.94), size: u * 0.16, alpha: a)
-        hut(p(0.83, 0.94), size: u * 0.08, alpha: a)
-        figure(at: p(0.9, 0.94), height: u * 0.06, angle: 0, arms: .carrying, alpha: a)
-        tree(p(0.96, 0.94), size: u * 0.12, alpha: a)
-        // The sun, with its short rays, and birds across the top.
-        let sun = p(0.9, 0.14)
-        g.fill(ellipse(sun, u * 0.035, u * 0.035), with: .color(white.colour(a * 0.8)))
-        var rays = Path()
-        for k in 0..<16 {
-            let angle = CGFloat(k) / 16 * .pi * 2
-            rays.move(to: plus(sun, CGPoint(x: cos(angle) * u * 0.05, y: sin(angle) * u * 0.05)))
-            rays.addLine(to: plus(sun, CGPoint(x: cos(angle) * u * 0.07, y: sin(angle) * u * 0.07)))
-        }
-        g.stroke(rays, with: .color(white.colour(a * 0.8)), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-        for k in 0..<9 {
-            let c = p(0.06 + CGFloat(k) * 0.025 + r(-0.008...0.008), 0.12 + sin(CGFloat(k)) * 0.03)
-            let s = u * 0.01
-            var bird = Path()
-            bird.move(to: CGPoint(x: c.x - s, y: c.y - s * 0.4)); bird.addLine(to: c); bird.addLine(to: CGPoint(x: c.x + s, y: c.y - s * 0.4))
-            g.stroke(bird, with: .color(white.colour(a * 0.7)), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
-        }
-        // A painted border of triangles at the very top.
-        var border = Path()
-        var bx: CGFloat = 0
-        while bx < 1 {
-            border.move(to: p(bx, 0.02)); border.addLine(to: p(bx + 0.008, 0.035)); border.addLine(to: p(bx + 0.016, 0.02))
-            bx += 0.016
-        }
-        g.stroke(border, with: .color(white.colour(a * 0.45)), lineWidth: 1.1)
-    }
-
-    enum Arms { case linked, playing, carrying, waving }
-
-    /// A Warli figure: a circle for the head, two triangles meeting at the
-    /// waist, sticks for the limbs. Feet at `foot`, standing up along
-    /// `angle` (0 is upright).
-    func figure(at foot: CGPoint, height s: CGFloat, angle: CGFloat, arms: Arms, alpha: Double) {
-        let c = placed(foot, angle)
-        let white = t.ink.colour(alpha)
-        func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: -y * s) }
-        var body = Path()
-        body.move(to: q(-0.17, 0.76)); body.addLine(to: q(0.17, 0.76)); body.addLine(to: q(0, 0.5)); body.closeSubpath()
-        body.move(to: q(0, 0.5)); body.addLine(to: q(0.15, 0.26)); body.addLine(to: q(-0.15, 0.26)); body.closeSubpath()
-        c.fill(body, with: .color(white))
-        c.fill(Path(ellipseIn: CGRect(origin: q(-0.085, 0.97), size: CGSize(width: 0.17 * s, height: 0.17 * s))), with: .color(white))
-        var limbs = Path()
-        limbs.move(to: q(-0.1, 0.26)); limbs.addLine(to: q(-0.16, 0.12)); limbs.addLine(to: q(-0.12, 0))
-        limbs.move(to: q(0.1, 0.26)); limbs.addLine(to: q(0.18, 0.13)); limbs.addLine(to: q(0.16, 0))
-        switch arms {
-        case .linked:
-            limbs.move(to: q(-0.16, 0.74)); limbs.addLine(to: q(-0.32, 0.6)); limbs.addLine(to: q(-0.42, 0.66))
-            limbs.move(to: q(0.16, 0.74)); limbs.addLine(to: q(0.32, 0.6)); limbs.addLine(to: q(0.42, 0.66))
-        case .playing:
-            limbs.move(to: q(-0.16, 0.74)); limbs.addLine(to: q(-0.1, 0.6)); limbs.addLine(to: q(0.12, 0.66))
-            limbs.move(to: q(0.16, 0.74)); limbs.addLine(to: q(0.26, 0.62)); limbs.addLine(to: q(0.18, 0.66))
-            // The tarpa, a long horn held up and out.
-            var horn = Path()
-            horn.move(to: q(0.05, 0.8)); horn.addQuadCurve(to: q(0.5, 1.05), control: q(0.3, 0.8))
-            c.stroke(horn, with: .color(white), style: StrokeStyle(lineWidth: max(1.2, s * 0.05), lineCap: .round))
-            c.fill(Path(ellipseIn: CGRect(origin: q(0.42, 1.14), size: CGSize(width: 0.18 * s, height: 0.18 * s))), with: .color(white))
-        case .carrying:
-            limbs.move(to: q(-0.16, 0.74)); limbs.addLine(to: q(-0.2, 0.92)); limbs.addLine(to: q(-0.08, 1.06))
-            limbs.move(to: q(0.16, 0.74)); limbs.addLine(to: q(0.24, 0.55)); limbs.addLine(to: q(0.22, 0.42))
-            // A pot on the head.
-            c.fill(Path(ellipseIn: CGRect(origin: q(-0.1, 1.2), size: CGSize(width: 0.2 * s, height: 0.16 * s))), with: .color(white))
-        case .waving:
-            limbs.move(to: q(-0.16, 0.74)); limbs.addLine(to: q(-0.3, 0.9)); limbs.addLine(to: q(-0.28, 1.08))
-            limbs.move(to: q(0.16, 0.74)); limbs.addLine(to: q(0.3, 0.6)); limbs.addLine(to: q(0.36, 0.44))
-        }
-        c.stroke(limbs, with: .color(white), style: StrokeStyle(lineWidth: max(1.1, s * 0.045), lineCap: .round, lineJoin: .round))
-    }
-
-    func hut(_ foot: CGPoint, size s: CGFloat, alpha: Double) {
-        let white = t.ink.colour(alpha)
-        var walls = Path()
-        walls.addRect(CGRect(x: foot.x - s * 0.5, y: foot.y - s * 0.6, width: s, height: s * 0.6))
-        var roof = Path()
-        roof.move(to: CGPoint(x: foot.x - s * 0.72, y: foot.y - s * 0.6)); roof.addLine(to: CGPoint(x: foot.x, y: foot.y - s * 1.12))
-        roof.addLine(to: CGPoint(x: foot.x + s * 0.72, y: foot.y - s * 0.6)); roof.closeSubpath()
-        g.stroke(walls, with: .color(white), lineWidth: 1.4)
-        g.fill(roof, with: .color(white))
-        g.fill(Path(CGRect(x: foot.x - s * 0.12, y: foot.y - s * 0.34, width: s * 0.24, height: s * 0.34)), with: .color(white))
-        // Dots round the walls, as painted.
-        var k: CGFloat = 0
-        while k <= 1 {
-            g.fill(ellipse(CGPoint(x: foot.x - s * 0.5 + k * s, y: foot.y - s * 0.66), 1.2, 1.2), with: .color(white))
-            k += 0.1
-        }
-    }
-
-    func tree(_ foot: CGPoint, size s: CGFloat, alpha: Double) {
-        let white = t.ink.colour(alpha)
-        var trunk = Path()
-        trunk.move(to: foot); trunk.addLine(to: CGPoint(x: foot.x, y: foot.y - s))
-        for k in 0..<6 {
-            let y = foot.y - s * (0.35 + CGFloat(k) * 0.11)
-            let reach = s * (0.42 - CGFloat(k) * 0.05)
-            trunk.move(to: CGPoint(x: foot.x, y: y)); trunk.addLine(to: CGPoint(x: foot.x - reach, y: y - reach * 0.55))
-            trunk.move(to: CGPoint(x: foot.x, y: y)); trunk.addLine(to: CGPoint(x: foot.x + reach, y: y - reach * 0.55))
-            for side: CGFloat in [-1, 1] {
-                var j: CGFloat = 0.3
-                while j <= 1 {
-                    let leaf = CGPoint(x: foot.x + side * reach * j, y: y - reach * 0.55 * j - s * 0.03)
-                    g.fill(ellipse(leaf, s * 0.018, s * 0.03), with: .color(white))
-                    j += 0.23
+        ground.addLines(left + right.reversed())
+        ground.closeSubpath()
+        c.fill(ground, with: .color(p.vane))
+        let rows = 11, eyes = [1, 2, 2, 3, 2, 3, 2, 3, 2, 3, 2, 1]
+        for r in stride(from: rows, through: 0, by: -1) {
+            let t = 0.17 + 0.83 * CGFloat(r) / CGFloat(rows), a = on(t), d = way(t)
+            let turn = atan2(d.y, d.x) * 180 / .pi - 90
+            let m = eyes[r], s = 5.2 + 6.2 * min(1, t / 0.7)
+            for j in 0..<m {
+                let mid = CGFloat(m - 1) / 2
+                let off = m > 1 ? (CGFloat(j) - mid) / max(1, mid) * wide(t) * 0.62 : 0
+                let e = placed(c, a.x - d.y * off, a.y + d.x * off, turn: turn - off / wide(t) * 22)
+                var stem = Path()
+                stem.line(pt(0, -s * 3.2), .zero)
+                e.stroke(stem, with: .color(p.stem.opacity(0.7)), lineWidth: 0.7)
+                var fringe = Path()
+                for q in -11..<12 {
+                    let v = CGFloat(q) * 0.13
+                    fringe.bend(pt(0, -s * 0.4), pt(sin(v) * s * 1.1, cos(v) * s * 0.8), pt(sin(v) * s * 1.72, cos(v) * s * 1.9))
                 }
+                e.stroke(fringe, with: .color(p.fringe), style: Self.round(0.6))
+                let up = placed(e, 0, 0, turn: 180)
+                up.fill(drop(s * 0.92, s * 1.16), with: .color(p.r1))
+                up.fill(drop(s * 0.72, s * 0.94), with: .color(p.r2))
+                up.fill(drop(s * 0.60, s * 0.80), with: .color(p.r3))
+                up.fill(drop(s * 0.42, s * 0.55), with: .color(p.r4))
+                up.fill(heart(s * 0.27, s * 0.33), with: .color(p.r5))
             }
         }
-        g.stroke(trunk, with: .color(white), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
+
+        // The body, the head and its crest.
+        c.fill(Path(svg: "M-60 -147C-63 -126 -64 -110 -60 -92C-54 -60 -38 -36 -8 -25C14 -18 36 -24 54 -38C42 -66 18 -80 -6 -92C-27 -103 -37 -120 -39 -149C-40 -160 -48 -166 -56 -163C-62 -160 -62 -153 -60 -147Z"), with: .color(p.body))
+        c.fill(Path(svg: "M-60 -157L-78 -150L-59 -148Z"), with: .color(p.gold))
+        c.fill(Path(svg: "M-59 -157C-54 -161 -47 -160 -44 -155C-49 -151 -55 -151 -59 -157Z"), with: .color(p.cheek))
+        dot(c, -52, -156, 1.8, p.ink)
+        for (i, degrees) in [CGFloat(-30), -12, 6, 24, 42].enumerated() {
+            let r = degrees * .pi / 180, x0 = -51 + CGFloat(i) * 1.4, y0: CGFloat = -163
+            let tip = pt(x0 + sin(r) * 20, y0 - cos(r) * 20)
+            var quill = Path()
+            quill.line(pt(x0, y0 + 2), tip)
+            c.stroke(quill, with: .color(p.gold), lineWidth: 1)
+            dot(c, tip.x, tip.y, 2.4, p.crest)
+        }
+        // The folded wing.
+        c.fill(Path(svg: "M-26 -76C-6 -86 34 -68 66 -30C38 -26 4 -32 -14 -50C-22 -58 -26 -66 -26 -76Z"), with: .color(p.wing))
+        var quills = Path()
+        for n in 0..<5 {
+            let i = CGFloat(n)
+            quills.move(to: pt(-16 + i * 9, -72 + i * 4.6))
+            quills.addCurve(to: pt(30 + i * 6, -34 + i * 0.6), control1: pt(-4 + i * 9, -62 + i * 4), control2: pt(12 + i * 8, -46 + i * 2.4))
+        }
+        c.stroke(quills, with: .color(p.wingLine), style: Self.round(1))
     }
 
-    // MARK: Ajrakh: block print, edge to edge, with its borders
+    // MARK: Warli: a village on a red-earth wall
 
-    func ajrakh() {
-        let s = u * 0.12
-        let madder = t.accent, white = t.ink
-        var row = 0
-        var y: CGFloat = -s * 0.5
-        while y < h + s {
-            var x: CGFloat = row % 2 == 0 ? 0 : s / 2
-            while x < w + s {
-                rosette(CGPoint(x: x, y: y), size: s * 0.42, red: madder, white: white)
-                // A small four-petalled flower between.
-                let between = CGPoint(x: x + s / 2, y: y)
-                for k in 0..<4 {
-                    placed(between, CGFloat(k) * .pi / 2).fill(petal(s * 0.12, s * 0.05), with: .color(white.colour(0.14)))
-                }
-                x += s
+    /// What is filled, what is drawn as a line, and the round heads.
+    private struct Chalk {
+        var fill = Path(), line = Path(), round = Path()
+        mutating func add(_ o: Chalk) { fill.addPath(o.fill); line.addPath(o.line); round.addPath(o.round) }
+    }
+
+    /// One dancer: two triangles meeting at the waist, a head, bent legs.
+    private func dancer(_ p: CGPoint, _ n: CGPoint, _ t: CGPoint, _ h: CGFloat, flip: CGFloat = 1, woman: Bool = false) -> Chalk {
+        func q(_ u: CGFloat, _ v: CGFloat) -> CGPoint { pt(p.x + t.x * u * h + n.x * v * h, p.y + t.y * u * h + n.y * v * h) }
+        var c = Chalk()
+        c.fill.shape(q(-0.15, 0.24), q(0.15, 0.24), q(0, 0))
+        c.fill.shape(q(0, 0.02), q(-0.12, -0.18), q(0.12, -0.18))
+        let head = q(0, 0.40)
+        c.line.line(q(0, 0.24), head)
+        for sg in [CGFloat(-1), 1] {
+            c.line.line(q(sg * 0.07, -0.17), q(sg * 0.07 + flip * 0.12, -0.33), q(sg * 0.10, -0.50), q(sg * 0.10 + flip * 0.08, -0.50))
+        }
+        c.round.circle(head.x, head.y, h * 0.085)
+        if woman { let bun = q(-flip * 0.10, 0.46); c.round.circle(bun.x, bun.y, h * 0.045) }
+        return c
+    }
+
+    /// The tarpa dance: hand in hand along a spiral, evenly spaced.
+    private func spiral(_ cx: CGFloat, _ cy: CGFloat, _ r0: CGFloat, _ r1: CGFloat, _ turns: CGFloat, _ h: CGFloat) -> Chalk {
+        var c = Chalk(), th: CGFloat = 0, i = 0
+        let total = turns * 2 * .pi, step = h * 0.40
+        var before: (hand: CGPoint, n: CGPoint, h: CGFloat)?
+        while th < total {
+            let r = r0 + (r1 - r0) * th / total, a = th - .pi / 2
+            let n = pt(cos(a), sin(a)), t = pt(-sin(a), cos(a)), p = pt(cx + n.x * r, cy + n.y * r)
+            let tall = h * (0.82 + 0.18 * th / total)
+            c.add(dancer(p, n, t, tall, woman: i % 2 == 0))
+            func shoulder(_ s: CGFloat) -> CGPoint {
+                pt(p.x + t.x * s * 0.15 * tall + n.x * 0.24 * tall, p.y + t.y * s * 0.15 * tall + n.y * 0.24 * tall)
             }
-            y += s / 2
-            row += 1
-        }
-        hushMiddle(1)
-        // The borders, top and foot: bands of red with a white zigzag.
-        for top in [true, false] {
-            let band = CGRect(x: 0, y: top ? 0 : h - s * 0.55, width: w, height: s * 0.55)
-            g.fill(Path(band), with: .color(madder.colour(0.32)))
-            var zig = Path()
-            var bx: CGFloat = 0
-            zig.move(to: CGPoint(x: 0, y: band.midY))
-            while bx < w {
-                zig.addLine(to: CGPoint(x: bx + s * 0.1, y: band.midY - s * 0.1))
-                zig.addLine(to: CGPoint(x: bx + s * 0.2, y: band.midY + s * 0.1))
-                bx += s * 0.2
+            if let before {
+                let to = shoulder(-1)
+                let joined = pt((before.hand.x + to.x) / 2 - before.n.x * 0.13 * before.h, (before.hand.y + to.y) / 2 - before.n.y * 0.13 * before.h)
+                c.line.line(before.hand, joined, to)
             }
-            g.stroke(zig, with: .color(white.colour(0.45)), lineWidth: 1.4)
-            var rule = Path()
-            rule.move(to: CGPoint(x: 0, y: top ? band.maxY : band.minY)); rule.addLine(to: CGPoint(x: w, y: top ? band.maxY : band.minY))
-            g.stroke(rule, with: .color(white.colour(0.4)), lineWidth: 1)
-        }
-    }
-
-    func rosette(_ c: CGPoint, size s: CGFloat, red: ArtTone, white: ArtTone) {
-        let here = placed(c)
-        var star = Path()
-        for k in 0..<16 {
-            let a = CGFloat(k) / 16 * .pi * 2
-            let reach = k % 2 == 0 ? s : s * 0.62
-            let q = CGPoint(x: cos(a) * reach, y: sin(a) * reach)
-            k == 0 ? star.move(to: q) : star.addLine(to: q)
-        }
-        star.closeSubpath()
-        here.fill(star, with: .color(red.colour(0.2)))
-        here.stroke(star, with: .color(white.colour(0.16)), lineWidth: 1)
-        here.fill(ellipse(.zero, s * 0.34, s * 0.34), with: .color(white.colour(0.13)))
-        here.fill(ellipse(.zero, s * 0.14, s * 0.14), with: .color(red.colour(0.4)))
-    }
-
-    // MARK: Monsoon: rain on the glass
-
-    func monsoon() {
-        // Clouds along the top.
-        for i in 0..<12 {
-            let c = p(CGFloat(i) / 11 + r(-0.03...0.03), r(-0.02...0.06))
-            g.fill(ellipse(c, u * r(0.08...0.15), u * r(0.05...0.08)), with: .color(t.accent.colour(t.dark ? 0.12 : 0.1)))
-        }
-        // Streaks of rain, slanting.
-        var rain = Path()
-        for _ in 0..<160 {
-            let c = p(r(0...1), r(0...1))
-            if quiet(c) && chance(0.85) { continue }
-            let l = u * r(0.02...0.06)
-            rain.move(to: c); rain.addLine(to: CGPoint(x: c.x - l * 0.25, y: c.y + l))
-        }
-        g.stroke(rain, with: .color(t.accent.colour(0.24)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
-        // Drops on the glass, with a trail and a glint.
-        for _ in 0..<70 {
-            let c = p(r(0...1), r(0...1))
-            if quiet(c, margin: u * 0.02) { continue }
-            let s = u * r(0.004...0.014)
-            if chance(0.4) {
-                var trail = Path()
-                trail.move(to: CGPoint(x: c.x, y: c.y - s)); trail.addLine(to: CGPoint(x: c.x + r(-2...2), y: c.y - s * r(4...10)))
-                g.stroke(trail, with: .linearGradient(Gradient(colors: [t.accent.colour(0.16), t.accent.colour(0)]),
-                                                      startPoint: CGPoint(x: c.x, y: c.y - s), endPoint: CGPoint(x: c.x, y: c.y - s * 10)),
-                         style: StrokeStyle(lineWidth: s * 0.5, lineCap: .round))
-            }
-            g.fill(ellipse(c, s, s * 1.15), with: .color(t.accent.colour(0.2)))
-            g.stroke(ellipse(c, s, s * 1.15), with: .color(t.accent.colour(0.35)), lineWidth: 0.8)
-            g.fill(ellipse(CGPoint(x: c.x - s * 0.35, y: c.y - s * 0.4), s * 0.25, s * 0.25), with: .color(ArtTone.white.colour(t.dark ? 0.35 : 0.8)))
-        }
-        // Puddles at the foot, ringing.
-        for _ in 0..<7 {
-            let c = p(r(0.02...0.98), r(0.9...0.98))
-            for ring in 0..<3 {
-                let k = 1 + CGFloat(ring) * 0.5
-                g.stroke(ellipse(c, u * 0.03 * k, u * 0.007 * k), with: .color(t.accent.colour(0.3 - Double(ring) * 0.08)), lineWidth: 1)
-            }
-        }
-    }
-
-    // MARK: Chai: an evening cup, its steam, the kettle
-
-    func chai() {
-        let tea = t.accent, clay = t.accent.mixed(ArtTone(0.55, 0.3, 0.18), 0.4)
-        // The evening sun behind, low.
-        g.fill(ellipse(p(0.82, 0.78), u * 0.26, u * 0.26), with: .radialGradient(
-            Gradient(colors: [tea.colour(0.18), tea.colour(0)]), center: p(0.82, 0.78), startRadius: 0, endRadius: u * 0.26))
-        // A table's edge.
-        g.fill(Path(CGRect(x: 0, y: h * 0.93, width: w, height: h * 0.07)), with: .color(tea.colour(0.12)))
-        var edge = Path()
-        edge.move(to: p(0, 0.93)); edge.addLine(to: p(1, 0.93))
-        g.stroke(edge, with: .color(tea.colour(0.3)), lineWidth: 1)
-        // Two cutting-chai glasses, and their steam.
-        for (x, k) in [(CGFloat(0.8), CGFloat(1)), (0.88, 0.85)] {
-            let foot = p(x, 0.93)
-            let s = u * 0.07 * k
-            var glass = Path()
-            glass.move(to: CGPoint(x: foot.x - s * 0.36, y: foot.y)); glass.addLine(to: CGPoint(x: foot.x - s * 0.5, y: foot.y - s * 1.2))
-            glass.addLine(to: CGPoint(x: foot.x + s * 0.5, y: foot.y - s * 1.2)); glass.addLine(to: CGPoint(x: foot.x + s * 0.36, y: foot.y)); glass.closeSubpath()
-            var full = Path()
-            full.move(to: CGPoint(x: foot.x - s * 0.36, y: foot.y)); full.addLine(to: CGPoint(x: foot.x - s * 0.46, y: foot.y - s * 0.9))
-            full.addLine(to: CGPoint(x: foot.x + s * 0.46, y: foot.y - s * 0.9)); full.addLine(to: CGPoint(x: foot.x + s * 0.36, y: foot.y)); full.closeSubpath()
-            g.fill(full, with: .color(tea.colour(0.55)))
-            g.stroke(glass, with: .color(t.ink.colour(0.4)), lineWidth: 1.2)
-            var ribs = Path()
-            for j in 1..<6 {
-                let fx = CGFloat(j) / 6
-                ribs.move(to: CGPoint(x: foot.x - s * 0.36 + fx * s * 0.72, y: foot.y))
-                ribs.addLine(to: CGPoint(x: foot.x - s * 0.5 + fx * s, y: foot.y - s * 1.2))
-            }
-            g.stroke(ribs, with: .color(t.ink.colour(0.14)), lineWidth: 1)
-            steam(from: CGPoint(x: foot.x, y: foot.y - s * 1.3), height: s * 2.6)
-        }
-        // The kettle, on the left.
-        let k = p(0.12, 0.93)
-        let s = u * 0.12
-        var pot = Path()
-        pot.move(to: CGPoint(x: k.x - s * 0.5, y: k.y))
-        pot.addCurve(to: CGPoint(x: k.x - s * 0.36, y: k.y - s * 0.72), control1: CGPoint(x: k.x - s * 0.62, y: k.y - s * 0.3), control2: CGPoint(x: k.x - s * 0.6, y: k.y - s * 0.6))
-        pot.addLine(to: CGPoint(x: k.x + s * 0.36, y: k.y - s * 0.72))
-        pot.addCurve(to: CGPoint(x: k.x + s * 0.5, y: k.y), control1: CGPoint(x: k.x + s * 0.6, y: k.y - s * 0.6), control2: CGPoint(x: k.x + s * 0.62, y: k.y - s * 0.3))
-        pot.closeSubpath()
-        g.fill(pot, with: .color(clay.colour(0.5)))
-        var spout = Path()
-        spout.move(to: CGPoint(x: k.x + s * 0.45, y: k.y - s * 0.3)); spout.addQuadCurve(to: CGPoint(x: k.x + s * 0.85, y: k.y - s * 0.75), control: CGPoint(x: k.x + s * 0.8, y: k.y - s * 0.3))
-        g.stroke(spout, with: .color(clay.colour(0.5)), style: StrokeStyle(lineWidth: s * 0.08, lineCap: .round))
-        var handle = Path()
-        handle.addArc(center: CGPoint(x: k.x, y: k.y - s * 0.78), radius: s * 0.32, startAngle: .degrees(200), endAngle: .degrees(340), clockwise: false)
-        g.stroke(handle, with: .color(clay.colour(0.5)), lineWidth: s * 0.04)
-        steam(from: CGPoint(x: k.x + s * 0.88, y: k.y - s * 0.8), height: s * 1.6)
-        // Cardamom and a few leaves scattered on the table.
-        for _ in 0..<9 {
-            let c = p(r(0.25...0.7), r(0.95...0.99))
-            placed(c, r(0...3.14)).fill(ellipse(.zero, u * 0.008, u * 0.004), with: .color(ArtTone(0.45, 0.55, 0.3).colour(0.55)))
-        }
-    }
-
-    func steam(from base: CGPoint, height s: CGFloat) {
-        for k in 0..<3 {
-            var curl = Path()
-            let off = CGFloat(k - 1) * s * 0.12
-            curl.move(to: CGPoint(x: base.x + off, y: base.y))
-            curl.addCurve(to: CGPoint(x: base.x + off + s * 0.05, y: base.y - s),
-                          control1: CGPoint(x: base.x + off + s * 0.2, y: base.y - s * 0.3),
-                          control2: CGPoint(x: base.x + off - s * 0.2, y: base.y - s * 0.65))
-            g.stroke(curl, with: .linearGradient(Gradient(colors: [t.ink.colour(0.32), t.ink.colour(0)]),
-                                                 startPoint: base, endPoint: CGPoint(x: base.x, y: base.y - s)),
-                     style: StrokeStyle(lineWidth: 2, lineCap: .round))
-        }
-    }
-
-    // MARK: Neem: branches of leaflets from two corners
-
-    func neem() {
-        branch(from: p(-0.02, -0.02), toward: p(0.3, 0.16), size: u * 0.4, flip: false)
-        branch(from: p(-0.03, 0.12), toward: p(0.18, 0.4), size: u * 0.3, flip: true)
-        branch(from: p(1.02, 1.02), toward: p(0.7, 0.82), size: u * 0.42, flip: true)
-        branch(from: p(1.03, 0.86), toward: p(0.84, 0.6), size: u * 0.28, flip: false)
-        // A few fallen leaflets.
-        for _ in 0..<10 {
-            let c = p(r(0...1), r(0.9...0.99))
-            placed(c, r(-1.5...1.5)).fill(petal(u * 0.03, u * 0.007, lean: u * 0.004), with: .color(t.accent.colour(0.25)))
-        }
-    }
-
-    func branch(from base: CGPoint, toward end: CGPoint, size s: CGFloat, flip: Bool) {
-        let along = minus(end, base)
-        let normal = unit(CGPoint(x: -along.y, y: along.x))
-        let control = plus(plus(base, times(along, 0.5)), times(normal, (flip ? -1 : 1) * length(along) * 0.15))
-        var stem = Path()
-        stem.move(to: base); stem.addQuadCurve(to: end, control: control)
-        g.stroke(stem, with: .color(t.accent.mixed(ArtTone(0.4, 0.3, 0.2), 0.4).colour(0.45)), style: StrokeStyle(lineWidth: max(1.5, s * 0.012), lineCap: .round))
-        func at(_ k: CGFloat) -> CGPoint {
-            plus(plus(times(base, (1 - k) * (1 - k)), times(control, 2 * (1 - k) * k)), times(end, k * k))
-        }
-        // Compound leaves along it, each a rachis with paired leaflets.
-        var k: CGFloat = 0.2
-        var side: CGFloat = 1
-        while k <= 1.0001 {
-            let q = at(k)
-            let d = unit(minus(at(min(k + 0.02, 1)), at(max(k - 0.02, 0))))
-            let out = turned(d, side * 0.8)
-            leaf(from: q, direction: out, size: s * 0.42 * (1.1 - k * 0.4))
-            side = -side
-            k += 0.16
-        }
-        leaf(from: end, direction: unit(along), size: s * 0.4)
-    }
-
-    func leaf(from base: CGPoint, direction d: CGPoint, size s: CGFloat) {
-        let tip = plus(base, times(d, s))
-        var rachis = Path()
-        rachis.move(to: base); rachis.addLine(to: tip)
-        g.stroke(rachis, with: .color(t.accent.colour(0.4)), lineWidth: 1)
-        let angle = atan2(d.y, d.x) + .pi / 2
-        var k: CGFloat = 0.18
-        var i = 0
-        while k <= 0.95 {
-            let q = plus(base, times(d, s * k))
-            let shade = i % 3 == 0 ? t.accent.mixed(t.ground, 0.25) : t.accent
-            for side: CGFloat in [-1, 1] {
-                let leaflet = placed(q, angle + side * 1.05)
-                leaflet.fill(petal(s * 0.24, s * 0.05, lean: side * s * 0.03), with: .color(shade.colour(t.dark ? 0.42 : 0.38)))
-            }
-            k += 0.11
+            before = (shoulder(1), n, tall)
+            th += step / r
             i += 1
         }
-        placed(tip, angle).fill(petal(s * 0.22, s * 0.05), with: .color(t.accent.colour(0.4)))
+        return c
     }
 
-    // MARK: Holi: clouds of colour and its splashes
+    private func person(_ x: CGFloat, _ y: CGFloat, _ h: CGFloat, _ arms: [(CGFloat, CGFloat, CGFloat, CGFloat)],
+                        flip: CGFloat = 1, woman: Bool = false, pot: Bool = false) -> Chalk {
+        var c = dancer(pt(x, y - h * 0.5), pt(0, -1), pt(1, 0), h, flip: flip, woman: woman)
+        for (sg, a) in zip([CGFloat(-1), 1], arms) {
+            c.line.line(pt(x + sg * 0.15 * h, y - 0.74 * h), pt(x + a.0 * h, y - a.1 * h), pt(x + a.2 * h, y - a.3 * h))
+        }
+        if pot {
+            let l = x - 0.11 * h, top = y - 1.08 * h
+            c.fill.move(to: pt(l, top))
+            c.fill.addQuadCurve(to: pt(l + 0.22 * h, top), control: pt(l + 0.11 * h, top + 0.14 * h))
+            c.fill.addQuadCurve(to: pt(l + 0.17 * h, top - 0.14 * h), control: pt(l + 0.24 * h, top - 0.13 * h))
+            c.fill.addLine(to: pt(l + 0.05 * h, top - 0.14 * h))
+            c.fill.addQuadCurve(to: pt(l, top), control: pt(l - 0.02 * h, top - 0.12 * h))
+            c.fill.closeSubpath()
+        }
+        return c
+    }
 
-    func holi() {
-        let colours = [t.accent, ArtTone(0.98, 0.78, 0.2), ArtTone(0.2, 0.7, 0.85), ArtTone(0.45, 0.78, 0.35),
-                       ArtTone(0.98, 0.5, 0.2), ArtTone(0.55, 0.35, 0.85)]
-        let clouds: [(CGPoint, CGFloat, Int)] = [
-            (p(0.02, 0.06), 0.3, 0), (p(0.2, -0.02), 0.2, 1), (p(-0.02, 0.36), 0.18, 2),
-            (p(0.98, 0.94), 0.32, 3), (p(0.78, 1.02), 0.2, 5), (p(1.02, 0.62), 0.18, 4),
-            (p(0.04, 0.98), 0.2, 2), (p(0.96, 0.04), 0.18, 1),
-        ]
-        for (c, size, i) in clouds {
-            let tone = colours[i % colours.count]
-            for _ in 0..<5 {
-                let q = plus(c, CGPoint(x: u * r(-0.08...0.08), y: u * r(-0.08...0.08)))
-                let rr = u * size * r(0.6...1)
-                g.fill(ellipse(q, rr, rr * 0.85), with: .radialGradient(Gradient(colors: [tone.colour(0.3), tone.colour(0)]),
-                                                                        center: q, startRadius: 0, endRadius: rr))
+    private func tree(_ x: CGFloat, _ y: CGFloat, _ h: CGFloat) -> Chalk {
+        var c = Chalk()
+        c.line.line(pt(x - h * 0.012, y), pt(x, y - h))
+        c.line.line(pt(x + h * 0.012, y), pt(x, y - h))
+        for i in 0..<9 {
+            let v = 0.30 + 0.66 * CGFloat(i) / 9, reach = h * 0.36 * pow(1 - (v - 0.3) / 0.78, 0.8)
+            for sg in [CGFloat(-1), 1] {
+                c.line.line(pt(x, y - h * v), pt(x + sg * reach, y - h * v - reach * 0.55))
+                let m = max(3, Int(reach / 5.2)), s = h * 0.022
+                for j in 1...m {
+                    let q = CGFloat(j) / CGFloat(m), px = x + sg * reach * q, py = y - h * v - reach * 0.55 * q
+                    for up in [CGFloat(-1), 1] {
+                        let tip = pt(px + sg * s * 1.6, py - up * s * 1.7)
+                        c.fill.move(to: pt(px, py))
+                        c.fill.addQuadCurve(to: tip, control: pt(px + sg * s * 0.2 - up * s * 0.5, py - up * s * 1.5))
+                        c.fill.addQuadCurve(to: pt(px, py), control: pt(tip.x - sg * s * 0.3, tip.y + up * s * 1.1))
+                        c.fill.closeSubpath()
+                    }
+                }
             }
-            // The splash: dots thrown outward.
-            for _ in 0..<26 {
-                let a = r(0...6.28)
-                let reach = u * size * r(0.6...1.5)
-                let q = plus(c, CGPoint(x: cos(a) * reach, y: sin(a) * reach))
-                if quiet(q, margin: u * 0.03) { continue }
-                let s = u * r(0.002...0.008)
-                g.fill(ellipse(q, s, s), with: .color(tone.colour(0.55)))
+        }
+        return c
+    }
+
+    private func hut(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat) -> Chalk {
+        let h = w * 0.62
+        var c = Chalk()
+        c.fill.shape(pt(x - w * 0.62, y - h * 0.62), pt(x + w * 0.62, y - h * 0.62), pt(x, y - h * 1.28))
+        c.line.line(pt(x - w * 0.48, y), pt(x - w * 0.48, y - h * 0.62))
+        c.line.line(pt(x + w * 0.48, y), pt(x + w * 0.48, y - h * 0.62))
+        c.line.line(pt(x - w * 0.12, y), pt(x - w * 0.12, y - h * 0.42), pt(x + w * 0.12, y - h * 0.42), pt(x + w * 0.12, y))
+        for sg in [CGFloat(-1), 1] {
+            let a = sg * 0.14 * w, b = sg * 0.46 * w, d = (b - a) / 8
+            for i in 0..<4 {
+                let u = a + (b - a) * (CGFloat(i) + 0.5) / 4
+                c.line.line(pt(x + u - d, y - 2), pt(x + u + d, y - h * 0.56))
+                c.line.line(pt(x + u + d, y - 2), pt(x + u - d, y - h * 0.56))
             }
+        }
+        return c
+    }
+
+    private func bull(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat) -> Chalk {
+        func q(_ u: CGFloat, _ v: CGFloat) -> CGPoint { pt(x + u * s, y - v * s) }
+        var c = Chalk()
+        c.fill.shape(q(0, 0.52), q(0, 0.86), q(0.42, 0.66))
+        c.fill.shape(q(0.42, 0.66), q(0.86, 0.96), q(0.86, 0.5))
+        c.fill.shape(q(0.86, 0.96), q(1.16, 1.0), q(1.0, 0.74))
+        c.line.line(q(0.04, 0.54), q(0, 0)); c.line.line(q(0.14, 0.6), q(0.18, 0))
+        c.line.line(q(0.72, 0.56), q(0.68, 0)); c.line.line(q(0.84, 0.54), q(0.88, 0))
+        c.line.bend(q(0, 0.84), q(-0.16, 0.7), q(-0.12, 0.36))
+        c.line.bend(q(1.02, 1.0), q(1.0, 1.26), q(1.2, 1.3))
+        c.line.bend(q(0.94, 1.0), q(0.84, 1.22), q(0.98, 1.36))
+        return c
+    }
+
+    private func bird(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat, _ d: CGFloat) -> Chalk {
+        func q(_ u: CGFloat, _ v: CGFloat) -> CGPoint { pt(x + d * u * s, y - v * s) }
+        var c = Chalk()
+        c.fill.shape(q(0, 0.3), q(0.1, 0.72), q(0.42, 0.42))
+        c.line.bend(q(0.36, 0.5), q(0.52, 0.7), q(0.46, 1.0))
+        c.line.line(q(0.14, 0.36), q(0.1, 0)); c.line.line(q(0.24, 0.38), q(0.24, 0))
+        for i in 0..<7 {
+            let a = -0.5 + CGFloat(i) * 0.17, ex = -1.25 + 0.1 * CGFloat(abs(i - 3)), ey = 0.45 + a * 0.62
+            c.line.bend(q(0.04, 0.5), q(-0.6, 0.6 + a * 0.2), q(ex, ey))
+            let e = q(ex, ey)
+            c.round.circle(e.x, e.y, s * 0.05)
+        }
+        c.round.circle(x + d * 0.46 * s, y - 1.05 * s, s * 0.075)
+        c.line.line(q(0.52, 1.05), q(0.66, 1.0)); c.line.line(q(0.44, 1.12), q(0.38, 1.26))
+        c.line.line(q(0.46, 1.12), q(0.46, 1.28)); c.line.line(q(0.48, 1.12), q(0.54, 1.26))
+        return c
+    }
+
+    private func band(_ y: CGFloat) -> Chalk {
+        var c = Chalk()
+        let n = max(1, Int(w / 22)), each = w / CGFloat(n)
+        for i in 0..<n {
+            let x = CGFloat(i) * each
+            c.fill.shape(pt(x + 2, y), pt(x + each - 2, y), pt(x + each / 2, y + 13))
+            c.round.circle(x + each / 2, y + 25, 1.7)
+        }
+        c.line.line(pt(0, y - 4.2), pt(w, y - 4.2))
+        c.line.line(pt(0, y + 19), pt(w, y + 19))
+        return c
+    }
+
+    func warli(_ tone: ArtTone, border: Bool) {
+        let ink = tone.colour(), gy = h - 46
+        // The wall's own grain.
+        var rng = Seeded(7)
+        for _ in 0..<520 {
+            let x = CGFloat.random(in: 0...1, using: &rng) * w, y = CGFloat.random(in: 0...1, using: &rng) * h
+            let light = Double.random(in: 0...1, using: &rng) < 0.45, alpha = Double.random(in: 0.05...0.16, using: &rng)
+            dot(g, x, y, [0.6, 0.8, 1.1][Int.random(in: 0...2, using: &rng)], light ? tone.colour(alpha) : hex("#2a0f06", alpha))
+        }
+        // Hills, behind.
+        var hills = Path()
+        for (x, across, up) in [(CGFloat(-60), CGFloat(330), CGFloat(150)), (150, 300, 110), (330, 240, 80), (w - 300, 340, 120)] {
+            for n in 0..<3 {
+                let k = CGFloat(n) * 13
+                hills.line(pt(x + k, gy), pt(x + across / 2, gy - up + k), pt(x + across - k, gy))
+            }
+        }
+        g.stroke(hills, with: .color(tone.colour(0.22)), lineWidth: 1.1)
+        // The two trees, a step back.
+        var far = Chalk()
+        far.add(tree(62, gy, 208)); far.add(tree(376, gy, 150))
+        var faded = g
+        faded.opacity = 0.62
+        faded.drawLayer { l in
+            l.fill(far.fill, with: .color(ink))
+            l.stroke(far.line, with: .color(ink), style: Self.round(1.6))
+        }
+        // The sun and birds.
+        let sx: CGFloat = 132, sy: CGFloat = 112
+        dot(g, sx, sy, 30, ink)
+        var ring = Path(); ring.circle(sx, sy, 38)
+        g.stroke(ring, with: .color(ink), lineWidth: 1.8)
+        var rays = Path()
+        for i in 0..<24 {
+            let a = 2 * CGFloat.pi * CGFloat(i) / 24, out: CGFloat = i % 2 == 1 ? 62 : 54
+            rays.shape(pt(sx + cos(a - 0.075) * 44, sy + sin(a - 0.075) * 44), pt(sx + cos(a + 0.075) * 44, sy + sin(a + 0.075) * 44),
+                       pt(sx + cos(a) * out, sy + sin(a) * out))
+        }
+        g.fill(rays, with: .color(ink))
+        var birds = Path()
+        for (x, y) in [(CGFloat(250), CGFloat(96)), (282, 80), (312, 98), (346, 74), (w - 330, 88), (w - 300, 104), (w - 268, 84), (w - 232, 102)] {
+            birds.bend(pt(x - 9, y - 4), pt(x - 4, y - 6), pt(x, y))
+            birds.addQuadCurve(to: pt(x + 9, y - 4), control: pt(x + 4, y - 6))
+        }
+        g.stroke(birds, with: .color(tone.colour(0.8)), style: Self.round(1.7))
+        // The ground, and rows of planted rice.
+        var ground = Path(); ground.line(pt(0, gy), pt(w, gy))
+        g.stroke(ground, with: .color(ink), lineWidth: 1.8)
+        var rice = Path()
+        for r in 0..<3 {
+            for i in 0...Int(w / 15) {
+                let x = CGFloat(i * 15 + (r % 2) * 7), y = gy + 13 + CGFloat(r) * 12
+                rice.line(pt(x, y), pt(x - 3, y - 6)); rice.line(pt(x, y), pt(x, y - 7)); rice.line(pt(x, y), pt(x + 3, y - 6))
+            }
+        }
+        g.stroke(rice, with: .color(tone.colour(0.5)), style: Self.round(1.2))
+
+        // Daily life: carrying water, pounding rice, taking the bull out.
+        var c = Chalk()
+        if border { c.add(band(9)) }
+        c.add(hut(168, gy, 92)); c.add(hut(290, gy, 74))
+        c.add(person(234, gy, 50, [(-0.3, 0.62, -0.12, 0.9), (0.3, 0.62, 0.12, 0.9)], woman: true, pot: true))
+        c.add(person(428, gy, 56, [(-0.25, 0.55, -0.02, 0.62), (0.3, 0.5, 0.34, 0.62)], woman: true))
+        c.add(person(470, gy, 56, [(-0.3, 0.5, -0.34, 0.62), (0.25, 0.55, 0.02, 0.62)], flip: -1, woman: true))
+        c.line.line(pt(449, gy - 44), pt(449, gy - 6)); c.line.line(pt(435, gy - 26), pt(463, gy - 26))
+        c.fill.shape(pt(436, gy), pt(462, gy), pt(456, gy - 14), pt(442, gy - 14))
+        c.add(bull(516, gy, 40))
+        c.add(person(596, gy, 54, [(-0.3, 0.62, -0.42, 0.5), (0.3, 0.8, 0.36, 1.0)], flip: -1))
+        if w > 1080 { c.add(bird(716, gy, 42, -1)) }
+        // The dance, round the tarpa player.
+        let cx = w - 168, cy = h - 196
+        c.add(spiral(cx, cy, 66, 142, 1.72, 46))
+        c.add(person(cx - 6, cy + 34, 62, [(0.02, 0.6, 0.16, 0.62), (0.3, 0.62, 0.26, 0.56)]))
+        c.fill.move(to: pt(cx + 4, cy - 7))
+        c.fill.addQuadCurve(to: pt(cx + 26, cy + 24), control: pt(cx + 20, cy + 2))
+        c.fill.addLine(to: pt(cx + 42, cy + 20))
+        c.fill.addQuadCurve(to: pt(cx + 4, cy - 11), control: pt(cx + 30, cy - 8))
+        c.fill.closeSubpath()
+        g.fill(c.fill, with: .color(ink))
+        g.stroke(c.fill, with: .color(ink), style: Self.round(0.6))
+        g.stroke(c.line, with: .color(ink), style: Self.round(1.7))
+        g.fill(c.round, with: .color(ink))
+    }
+
+    // MARK: Hasya: joy
+
+    private func marigold(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ a: String, _ b: String, _ c: String) {
+        var outer = Path(), inner = Path()
+        for i in 0..<11 { let t = 2 * CGFloat.pi * CGFloat(i) / 11; outer.circle(x + cos(t) * r * 0.74, y + sin(t) * r * 0.74, r * 0.34) }
+        outer.circle(x, y, r * 0.78)
+        for i in 0..<8 { let t = 2 * CGFloat.pi * CGFloat(i) / 8 + 0.3; inner.circle(x + cos(t) * r * 0.42, y + sin(t) * r * 0.42, r * 0.27) }
+        g.fill(outer, with: .color(hex(a)))
+        g.fill(inner, with: .color(hex(b)))
+        dot(g, x, y, r * 0.3, hex(c))
+    }
+
+    private func mango(_ x: CGFloat, _ y: CGFloat, _ l: CGFloat, _ turn: CGFloat, _ colour: String = "#2f8f5b") {
+        let c = placed(g, x, y, turn: turn)
+        var leaf = Path()
+        leaf.move(to: .zero)
+        leaf.addCurve(to: pt(0, l), control1: pt(l * 0.26, l * 0.2), control2: pt(l * 0.24, l * 0.66))
+        leaf.addCurve(to: .zero, control1: pt(-l * 0.24, l * 0.66), control2: pt(-l * 0.26, l * 0.2))
+        c.fill(leaf, with: .color(hex(colour)))
+        var vein = Path(); vein.line(pt(0, l * 0.08), pt(0, l * 0.84))
+        c.stroke(vein, with: .color(hex("#1f6d43", 0.7)), lineWidth: 1)
+    }
+
+    /// The marigold garland over the door.
+    private func toran() {
+        let n = 8, each = w / CGFloat(n), sag: CGFloat = 34
+        for i in 0..<n {
+            for k in [CGFloat(0.18), 0.34, 0.5, 0.66, 0.82] {
+                mango(CGFloat(i) * each + each * k, 6 + sag * 4 * k * (1 - k), 30, (k - 0.5) * -16, Int(k * 50) % 2 == 1 ? "#3a9a62" : "#2f8557")
+            }
+        }
+        for i in 0..<n {
+            for j in 0...11 {
+                let k = CGFloat(j) / 11, x = CGFloat(i) * each + each * k, y = 2 + sag * 4 * k * (1 - k)
+                if j % 2 == 1 { marigold(x, y, 7.6, "#f59a13", "#ffc23a", "#d97706") } else { marigold(x, y, 7.6, "#ec5a2a", "#ff8a4c", "#c43d12") }
+            }
+        }
+        for i in 0...n {
+            let x = CGFloat(i) * each, long: CGFloat = i % 2 == 0 ? 64 : 44
+            for j in 0..<Int(long / 13) {
+                let y = 10 + CGFloat(j) * 13
+                if j % 2 == 1 { marigold(x, y, 6.6, "#ffc23a", "#ffe08a", "#f59a13") } else { marigold(x, y, 6.6, "#f59a13", "#ffc23a", "#d97706") }
+            }
+            mango(x - 1, 2 + long, 20, 14); mango(x + 1, 2 + long, 20, -14); mango(x, 2 + long, 25, 0, "#3a9a62")
         }
     }
 
-    // MARK: Midnight: a moon, the stars, hills asleep
+    private func kite(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat, _ turn: CGFloat, _ a: String, _ b: String, _ c: String, to end: CGPoint, striped: Bool) {
+        let e = turn * .pi / 180, m = pt(x - 0.2 * sin(e) * s, y + 0.2 * cos(e) * s)
+        var string = Path()
+        string.bend(m, pt((m.x + end.x) / 2 + 14, (m.y + end.y) / 2 + 60), end)
+        g.stroke(string, with: .color(hex("#6b4a1e", 0.45)), lineWidth: 0.9)
+        let k = placed(g, x, y, turn: turn, scale: s)
+        k.fill(Path(svg: "M0 -1L.86 0L0 1.02L-.86 0Z"), with: .color(hex(a)))
+        if striped {
+            k.fill(Path(svg: "M0 -1L.86 0L0 1.02Z"), with: .color(hex(b)))
+            k.fill(Path(svg: "M0 -.42L.3 0L0 .42L-.3 0Z"), with: .color(hex(c)))
+        } else {
+            k.fill(Path(svg: "M0 -1L.86 0H-.86Z"), with: .color(hex(b)))
+            dot(k, 0, -0.32, 0.2, hex(c))
+        }
+        k.stroke(Path(svg: "M0 -1V1.02M-.86 0Q0 -.62 .86 0"), with: .color(hex("#5a3510", 0.6)), lineWidth: 0.028)
+        k.fill(Path(svg: "M0 .92L.24 1.34H-.24Z"), with: .color(hex(c)))
+    }
 
-    func midnight() {
-        for _ in 0..<170 {
-            let c = p(r(0...1), r(0...0.8))
-            if quiet(c) && chance(0.75) { continue }
-            let s = r(0.4...1.3)
-            g.fill(ellipse(c, s, s), with: .color(t.ink.colour(Double(r(0.2...0.7)))))
-        }
-        for _ in 0..<6 {
-            let c = p(r(0...1), r(0...0.5))
-            if quiet(c, margin: u * 0.05) { continue }
-            var twinkle = Path()
-            let s = u * r(0.008...0.014)
-            twinkle.move(to: CGPoint(x: c.x - s, y: c.y)); twinkle.addLine(to: CGPoint(x: c.x + s, y: c.y))
-            twinkle.move(to: CGPoint(x: c.x, y: c.y - s)); twinkle.addLine(to: CGPoint(x: c.x, y: c.y + s))
-            g.stroke(twinkle, with: .color(t.ink.colour(0.6)), lineWidth: 1)
-        }
-        let moon = p(0.84, 0.16)
-        g.fill(ellipse(moon, u * 0.16, u * 0.16), with: .radialGradient(Gradient(colors: [t.accent.colour(0.16), t.accent.colour(0)]),
-                                                                       center: moon, startRadius: 0, endRadius: u * 0.16))
-        crescent(moon, size: u * 0.055, bite: CGPoint(x: -0.44, y: -0.26), tone: t.ink, alpha: 0.85)
-        // Hills, two layers, darker than the night.
-        for i in 0..<2 {
-            var hill = Path()
-            hill.move(to: p(0, 1))
-            var x: CGFloat = 0
-            while x <= 1.02 {
-                let y = 0.86 + CGFloat(i) * 0.05 - (sin(x * (3.2 + CGFloat(i)) + CGFloat(i) * 2) * 0.04 + 0.02)
-                hill.addLine(to: p(x, y))
-                x += 0.02
+    private func smilingSun(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
+        for i in 0..<28 {
+            let a = 2 * CGFloat.pi * CGFloat(i) / 28, u = pt(cos(a), sin(a)), t = pt(-sin(a), cos(a))
+            var ray = Path()
+            if i % 2 == 1 {
+                ray.shape(pt(x + cos(a - 0.1) * r * 1.09, y + sin(a - 0.1) * r * 1.09), pt(x + cos(a + 0.1) * r * 1.09, y + sin(a + 0.1) * r * 1.09),
+                          pt(x + u.x * r * 1.62, y + u.y * r * 1.62))
+                g.fill(ray, with: .color(hex("#f59a13")))
+            } else {
+                func z(_ k: CGFloat, _ s: CGFloat) -> CGPoint { pt(x + u.x * r * k + t.x * r * s, y + u.y * r * k + t.y * r * s) }
+                ray.move(to: z(1.09, -0.08))
+                ray.addCurve(to: z(1.46, -0.02), control1: z(1.24, -0.2), control2: z(1.3, 0.1))
+                ray.addCurve(to: z(1.09, 0.08), control1: z(1.34, 0.2), control2: z(1.24, 0.02))
+                ray.closeSubpath()
+                g.fill(ray, with: .color(hex("#ec5a2a")))
             }
-            hill.addLine(to: p(1, 1)); hill.closeSubpath()
-            g.fill(hill, with: .color(t.window.mixed(.black, 0.25 + Double(i) * 0.2).colour(0.8)))
         }
-        // A few windows lit in the hills.
-        for _ in 0..<6 {
-            let c = p(r(0.05...0.95), r(0.93...0.97))
-            g.fill(Path(CGRect(x: c.x, y: c.y, width: 3, height: 3)), with: .color(ArtTone(1, 0.8, 0.45).colour(0.7)))
+        dot(g, x, y, r * 1.1, hex("#ffd978")); dot(g, x, y, r, hex("#ffc23a"))
+        var beads = Path()
+        for i in 0..<40 { let a = 2 * CGFloat.pi * CGFloat(i) / 40; beads.circle(x + cos(a) * r * 1.05, y + sin(a) * r * 1.05, r * 0.018) }
+        g.fill(beads, with: .color(hex("#c2570c")))
+        let f = placed(g, x, y, scale: r / 100), brown = hex("#6b2d0b")
+        for sg in [CGFloat(-1), 1] {
+            var eye = Path(), brow = Path()
+            eye.bend(pt(sg * 52, -14), pt(sg * 34, -38), pt(sg * 14, -14))
+            brow.bend(pt(sg * 58, -38), pt(sg * 36, -60), pt(sg * 12, -42))
+            f.stroke(eye, with: .color(brown), style: Self.round(5))
+            f.stroke(brow, with: .color(brown), style: Self.round(3.4))
+            dot(f, sg * 54, 16, 13, hex("#ff8a4c", 0.75))
+        }
+        f.stroke(Path(svg: "M0 -22Q-9 8 -4 12Q0 15 5 11"), with: .color(hex("#a34a10")), style: Self.round(3))
+        f.fill(Path(svg: "M-40 26Q0 76 40 26Q0 44 -40 26Z"), with: .color(hex("#b3261e")))
+        f.fill(Path(svg: "M-31 31Q0 48 31 31Q0 42 -31 31Z"), with: .color(hex("#fff6e0")))
+        f.fill(Path(svg: "M0 -74C7 -62 6 -52 0 -48C-6 -52 -7 -62 0 -74Z"), with: .color(hex("#d42a5b")))
+    }
+
+    private func house(_ x: CGFloat, _ wide: CGFloat, _ tall: CGFloat, _ wall: String, _ window: String, dome: Bool = false) {
+        let top = h - tall, colour = hex(wall)
+        var p = Path(CGRect(x: x, y: top, width: wide, height: tall))
+        p.addRect(CGRect(x: x - 3, y: top - 5, width: wide + 6, height: 5))
+        for i in 0...Int(wide / 9) { p.addRect(CGRect(x: x + CGFloat(i) * 9, y: top - 12, width: 5, height: 7)) }
+        g.fill(p, with: .color(colour))
+        var lit = Path()
+        for i in 0..<max(0, Int((wide - 14) / 24)) {
+            for j in 0..<max(0, Int((tall - 16) / 36)) {
+                let a = x + 13 + CGFloat(i) * 24, b = top + 18 + CGFloat(j) * 36
+                lit.move(to: pt(a, b + 18)); lit.addLine(to: pt(a, b + 6))
+                lit.addQuadCurve(to: pt(a + 12, b + 6), control: pt(a + 6, b - 5))
+                lit.addLine(to: pt(a + 12, b + 18)); lit.closeSubpath()
+            }
+        }
+        g.fill(lit, with: .color(hex(window)))
+        guard dome else { return }
+        let c = x + wide / 2
+        var d = Path()
+        d.move(to: pt(c - 24, top - 10))
+        d.addCurve(to: pt(c, top - 60), control1: pt(c - 32, top - 36), control2: pt(c - 10, top - 46))
+        d.addCurve(to: pt(c + 24, top - 10), control1: pt(c + 10, top - 46), control2: pt(c + 32, top - 36))
+        d.closeSubpath()
+        g.fill(d, with: .color(colour))
+        var spire = Path(); spire.line(pt(c, top - 58), pt(c, top - 70))
+        g.stroke(spire, with: .color(colour), lineWidth: 2.4)
+        dot(g, c, top - 72, 3, colour)
+    }
+
+    private func child(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat, _ shirt: String, _ legs: String, _ arms: [(CGFloat, CGFloat)]) {
+        dot(g, x, y - s * 0.98, s * 0.13, hex("#5a2f16"))
+        var body = Path(), leg = Path()
+        body.shape(pt(x - s * 0.16, y - s * 0.32), pt(x - s * 0.1, y - s * 0.84), pt(x + s * 0.1, y - s * 0.84), pt(x + s * 0.18, y - s * 0.32))
+        g.fill(body, with: .color(hex(shirt)))
+        leg.line(pt(x - s * 0.07, y - s * 0.34), pt(x - s * 0.1, y)); leg.line(pt(x + s * 0.08, y - s * 0.34), pt(x + s * 0.12, y))
+        g.stroke(leg, with: .color(hex(legs)), style: Self.round(s * 0.1))
+        for (ex, ey) in arms {
+            var arm = Path(); arm.line(pt(x, y - s * 0.78), pt(x + ex * s, y - ey * s))
+            g.stroke(arm, with: .color(hex("#5a2f16")), style: Self.round(s * 0.075))
         }
     }
 
-    // MARK: Neon: a grid to the horizon, a sun cut in bands
-
-    func neon() {
-        let pink = t.accent, cyan = ArtTone(0.2, 0.9, 1)
-        let horizon = h * 0.74
-        // The sun on the horizon, banded.
-        let sun = CGPoint(x: w * 0.5, y: horizon)
-        let rr = u * 0.17
-        g.drawLayer { layer in
-            layer.clip(to: Path(CGRect(x: 0, y: 0, width: w, height: horizon)))
-            layer.fill(ellipse(sun, rr, rr), with: .linearGradient(Gradient(colors: [ArtTone(1, 0.8, 0.3).colour(0.7), pink.colour(0.7)]),
-                                                                   startPoint: CGPoint(x: sun.x, y: sun.y - rr), endPoint: sun))
-            var k: CGFloat = 0.25
-            while k < 1 {
-                let y = sun.y - rr * (1 - k)
-                layer.fill(Path(CGRect(x: sun.x - rr, y: y, width: rr * 2, height: rr * 0.035 * (1 + k * 2))), with: .color(t.ground.colour(1)))
-                k += 0.12
-            }
+    func hasya(garland: Bool) {
+        smilingSun(w - 150, h - 128, 104)
+        kite(150, 250, 58, -14, "#d42a5b", "#f27a9c", "#ffc23a", to: pt(103, h - 118), striped: false)
+        kite(300, 168, 36, 12, "#1f8a86", "#7fd0c4", "#f59a13", to: pt(270, h - 138), striped: true)
+        kite(92, 392, 28, 10, "#f59a13", "#ffd978", "#d42a5b", to: pt(103, h - 122), striped: true)
+        kite(w - 250, 190, 50, 16, "#2b6fb3", "#9cc9f0", "#ffc23a", to: pt(w + 60, h - 250), striped: false)
+        kite(w - 84, 330, 30, -12, "#ec5a2a", "#ffc23a", "#1f8a86", to: pt(w + 60, h - 200), striped: true)
+        var birds = Path()
+        for (x, y) in [(w - 452, CGFloat(118)), (w - 426, 106), (w - 398, 120)] {
+            birds.bend(pt(x - 9, y - 3), pt(x - 4, y - 7), pt(x, y))
+            birds.addQuadCurve(to: pt(x + 9, y - 3), control: pt(x + 4, y - 7))
         }
-        // The grid, glowing.
-        var grid = Path()
-        for i in -16...16 {
-            grid.move(to: CGPoint(x: w * 0.5 + CGFloat(i) * w * 0.012, y: horizon))
-            grid.addLine(to: CGPoint(x: w * 0.5 + CGFloat(i) * w * 0.12, y: h))
+        g.stroke(birds, with: .color(hex("#a8743a", 0.6)), style: Self.round(1.8))
+        // Rooftops, three deep, and children on them with the strings.
+        for (x, wide, tall, dome) in [(CGFloat(0), CGFloat(96), CGFloat(150), false), (92, 70, 186, true), (236, 80, 132, false),
+                                      (300, 88, 166, true), (430, 90, 104, false), (560, 76, 86, false)] {
+            house(x, wide, tall, "#f6d9a8", "#fbe9c9", dome: dome)
         }
-        var k: CGFloat = 0
-        while k < 1 {
-            let y = horizon + (h - horizon) * k * k
-            grid.move(to: CGPoint(x: 0, y: y)); grid.addLine(to: CGPoint(x: w, y: y))
-            k += 0.09
+        for (x, wide, tall) in [(CGFloat(-20), CGFloat(110), CGFloat(96)), (118, 104, 122), (338, 84, 84), (470, 110, 66), (640, 90, 50)] {
+            house(x, wide, tall, "#f0b98a", "#fbdcb8")
         }
-        g.drawLayer { layer in
-            layer.addFilter(.blur(radius: 6))
-            layer.stroke(grid, with: .color(pink.colour(0.5)), lineWidth: 3)
-        }
-        g.stroke(grid, with: .color(pink.colour(0.7)), lineWidth: 1)
-        var line = Path()
-        line.move(to: CGPoint(x: 0, y: horizon)); line.addLine(to: CGPoint(x: w, y: horizon))
-        g.drawLayer { layer in
-            layer.addFilter(.blur(radius: 8))
-            layer.stroke(line, with: .color(cyan.colour(0.8)), lineWidth: 4)
-        }
-        g.stroke(line, with: .color(cyan.colour(0.9)), lineWidth: 1.2)
-        // Stars above, and two outlines of hills either side.
-        for _ in 0..<60 {
-            let c = CGPoint(x: r(0...w), y: r(0...(horizon * 0.95)))
-            if quiet(c) { continue }
-            g.fill(ellipse(c, 1, 1), with: .color(t.ink.colour(Double(r(0.3...0.8)))))
-        }
-        for left in [true, false] {
-            var ridge = Path()
-            let points: [CGFloat] = [0, 0.06, 0.1, 0.16, 0.22, 0.3]
-            let heights: [CGFloat] = [0.1, 0.16, 0.08, 0.13, 0.05, 0]
-            for (i, x) in points.enumerated() {
-                let q = CGPoint(x: left ? x * w : w - x * w, y: horizon - heights[i] * h)
-                i == 0 ? ridge.move(to: q) : ridge.addLine(to: q)
-            }
-            g.drawLayer { layer in
-                layer.addFilter(.blur(radius: 5))
-                layer.stroke(ridge, with: .color(cyan.colour(0.6)), lineWidth: 3)
-            }
-            g.stroke(ridge, with: .color(cyan.colour(0.8)), lineWidth: 1)
-        }
+        for (x, wide, tall) in [(CGFloat(40), CGFloat(120), CGFloat(62)), (206, 150, 78), (388, 96, 44)] { house(x, wide, tall, "#e8875f", "#ffd7a8") }
+        let y1 = h - 74, y2 = h - 90
+        child(84, y1, 44, "#d42a5b", "#1f6f8b", [(0.34, 1.12), (0.44, 0.96)]); child(120, y1, 36, "#1f8a86", "#6b2d0b", [(-0.3, 1.2), (0.3, 1.2)])
+        child(262, y2, 46, "#1f6f8b", "#6b2d0b", [(0.2, 1.2), (0.42, 1.0)]); child(302, y2, 38, "#f59a13", "#d42a5b", [(-0.32, 1.16), (0.34, 1.1)])
+        if garland { toran() }
     }
 }

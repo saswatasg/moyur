@@ -39,7 +39,7 @@ style.lineHeightMultiple = 0.95
 headline.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: headline.length))
 headline.draw(in: NSRect(x: 72, y: size.height - 300, width: 560, height: 160))
 
-let small = NSAttributedString(string: "Free and open source · for the Mac · moyur.saswatasg.com", attributes: [
+let small = NSAttributedString(string: "Free · for the Mac · moyur.saswatasg.com", attributes: [
     .font: NSFont.systemFont(ofSize: 20, weight: .medium), .foregroundColor: NSColor(white: 0.98, alpha: 0.7)])
 small.draw(at: NSPoint(x: 72, y: 72))
 

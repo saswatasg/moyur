@@ -9,7 +9,7 @@ onto a screen (Windows.show leaves them be while the app is hidden), and
 every window is checked to be off screen after each step.
 
 With the last window closed, Moyur keeps running (#327) and its menus act
-on that window's browser, closed. ⇧⌘N made a private tab there, and ⌘T a
+on that window's browser, closed. New Private Tab made one there, and ⌘T a
 tab, where nobody could see them, until a click on the Dock icon brought
 the window back with the tab in it. Now each brings the window back first,
 as ⌘N does.
@@ -45,7 +45,7 @@ def main():
         sv.page("a")
         # ⌘T can't be pressed on a hidden probe with no window (the key
         # reaches no menu): Browser.launch shares the same first step.
-        for verb, label in (("private", "⇧⌘N, New Private Tab"),):
+        for verb, label in (("private", "New Private Tab"),):
             ws = close_all()
             t.ok(f"[{label}] every window closed", ws and not any(w["open"] for w in ws), ws)
             before = sv.sp("state")["tabs"]

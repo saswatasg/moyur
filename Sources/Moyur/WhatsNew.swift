@@ -55,7 +55,7 @@ enum WhatsNew {
     /// again.
     static let toggles: [Toggle] = [
         // Leading, in this order (see the top of this file).
-        Toggle(title: "Sync with iCloud", detail: "Your tabs, pins and spaces on your iPhone and your other Macs, end-to-end encrypted.",
+        Toggle(title: "Sync with iCloud", detail: "Your tabs, pins, bookmarks and history on your other Macs, end-to-end encrypted.",
                since: fromTheStart, get: { _ in ICloudSync.shared.on },
                set: { _, on in on ? ICloudSync.shared.turnOnOrWait() : ICloudSync.shared.turnOff() },
                // Never beside the folder sync: the two would undo each other.
@@ -94,10 +94,8 @@ enum WhatsNew {
 
         Toggle(title: "Touch ID before filling a password", detail: "Touch ID, or your Mac's password, before a saved password goes into a page.",
                since: fromTheStart, get: { $0.asksBeforeFilling }, set: { $0.asksBeforeFilling = $1 }),
-        Toggle(title: "Sidebar button", detail: "Beside the window's buttons, it hides the sidebar as ⌘S does.",
+        Toggle(title: "Sidebar button", detail: "Beside the window's buttons, it hides the sidebar as ⌃⌘S does.",
                since: fromTheStart, get: { $0.foldButton }, set: { $0.foldButton = $1 }),
-        Toggle(title: "Narrow to icons", detail: "Pull the sidebar narrower and it becomes a strip of site icons.",
-               since: fromTheStart, get: { $0.narrowsToIcons }, set: { $0.narrowsToIcons = $1 }),
 
         Toggle(title: "⌘T finds your open tabs", detail: "As you type in ⌘T's field, a matching open tab or pin comes first.",
                since: fromTheStart, get: { $0.arcTabPopup }, set: { $0.arcTabPopup = $1 },
@@ -108,14 +106,10 @@ enum WhatsNew {
 
         Toggle(title: "Always show the address bar", detail: "The page's full address stays in sight, to type in.",
                since: fromTheStart, get: { $0.addressLine }, set: { $0.addressLine = $1 }),
-        Toggle(title: "Glass window", detail: "The column and the window's edge as frosted glass over your desktop.",
+        Toggle(title: "Glass window", detail: "The sidebar and the window's edge as frosted glass over your desktop.",
                since: fromTheStart, get: { $0.glass }, set: { $0.glass = $1 }),
-        Toggle(title: "Buttons at the top", detail: "The column's bottom buttons beside back, forward and reload.",
-               since: fromTheStart, get: { $0.doorsUp }, set: { $0.doorsUp = $1 }),
         Toggle(title: "Ask which space a link opens in", detail: "For links from other apps.",
                since: fromTheStart, get: { $0.asksSpaceForLinks }, set: { $0.asksSpaceForLinks = $1 }),
-        Toggle(title: "Dim sleeping tabs", detail: "A tab put to sleep fades until you come back to it.",
-               since: fromTheStart, get: { $0.dimsSleepingTabs }, set: { $0.dimsSleepingTabs = $1 }),
         Toggle(title: "High contrast tab text", detail: "Tab titles in full black or white.",
                since: fromTheStart, get: { $0.highContrastText }, set: { $0.highContrastText = $1 }),
 
@@ -128,12 +122,7 @@ enum WhatsNew {
                since: fromTheStart, get: { $0.optionClickSplits }, set: { $0.optionClickSplits = $1 }),
         Toggle(title: "Bounce at the top and bottom", detail: "Pages stretch past their ends and spring back, as in Safari.",
                since: fromTheStart, get: { $0.bounces }, set: { $0.bounces = $1 }),
-        Toggle(title: "Slide the column in and out", detail: "An eased slide for ⌘S and the column that hides.",
-               since: fromTheStart, get: { $0.slidesColumn }, set: { $0.slidesColumn = $1 }),
 
-        Toggle(title: "Keep the card in full screen", detail: "The page keeps its room and rounded corners when the window fills the screen.",
-               since: fromTheStart, get: { $0.cardsInFullScreen }, set: { $0.cardsInFullScreen = $1 },
-               shown: { $0.sidebar && $0.cards }),
         Toggle(title: "⌘-click on a pin opens a new tab", detail: "Or takes a page that wandered off into the loose tabs.",
                since: fromTheStart, get: { $0.pinCommandOpensTab }, set: { $0.pinCommandOpensTab = $1 }),
 
@@ -153,7 +142,7 @@ enum WhatsNew {
                since: fromTheStart, get: { $0.confirmsQuit }, set: { $0.confirmsQuit = $1 }),
         Toggle(title: "Tab numbers while ⌘ is held", detail: "See which tab ⌘1–⌘9 goes to.",
                since: fromTheStart, get: { $0.showsTabShortcuts }, set: { $0.showsTabShortcuts = $1 }),
-        Toggle(title: "A column of icons only", detail: "The tabs as icons down the side, nothing that grows under the pointer.",
+        Toggle(title: "A sidebar of icons only", detail: "The tabs as icons down the side, nothing that grows under the pointer.",
                since: fromTheStart, get: { $0.sideIcons }, set: { $0.sideIcons = $1 }),
         Toggle(title: "Escape twice to leave full screen", detail: "One Escape stays with the page, a second leaves full screen.",
                since: fromTheStart, get: { $0.escapeTwice }, set: { $0.escapeTwice = $1 }),
@@ -204,6 +193,7 @@ enum WhatsNew {
     ]
 
     static let releases: [Release] = [
+        Release(version: "1.10.0"),
         Release(version: "1.9.0"),
         Release(version: "1.8.1"),
         Release(version: "1.8.0"),
@@ -255,19 +245,24 @@ enum WhatsNew {
 
     private static let seenKey = "whatsnew.seen"
 
-    /// At launch, once: whether the card is due. Not on a fresh install (the
-    /// welcome is up, and this version counts as seen), nor in a test world
-    /// unless the bench asks; otherwise once per version that has a card.
+    /// At launch, once: whether the card is due, by what was seen last. Not
+    /// on a fresh install (the welcome is up, and this version counts as
+    /// seen); otherwise once per version that has a card. Where an update
+    /// brings a new welcome, the card comes after it (WelcomePanel.finish):
+    /// the welcome says nothing of what changed.
+    static func due(seen: String?, version: String, welcoming: Bool, welcomed: Bool) -> (due: Bool, seen: Bool) {
+        if welcoming { return (false, !welcomed) }
+        return seen == version ? (false, false) : (true, true)
+    }
+
+    /// The same for this Mac, written down. Never in a test world unless the
+    /// bench asks.
     @MainActor static func due(prefs: Preferences, welcoming: Bool) -> Bool {
         let store = Store.settings
         guard let current, !Store.testing else { return false }
-        if welcoming {
-            store.set(current.version, forKey: seenKey)
-            return false
-        }
-        guard store.string(forKey: seenKey) != current.version else { return false }
-        store.set(current.version, forKey: seenKey)
-        return true
+        let answer = due(seen: store.string(forKey: seenKey), version: current.version, welcoming: welcoming, welcomed: prefs.welcomed)
+        if answer.seen { store.set(current.version, forKey: seenKey) }
+        return answer.due
     }
 
     /// Moyur › What's New… and the About window's button (idea 968): this
@@ -293,6 +288,41 @@ enum WhatsNew {
 
     /// Newest first.
     static let notes: [Notes] = [
+        Notes(
+            version: "1.10.0", date: "2 January 2027",
+            headline: "A new look: tabs that open into the page, nineteen new themes, and a private window.",
+            new: [
+                "The open tab flows into the page and takes its colour, along the top or down the side. Both layouts now have the same buttons, names and menus.",
+                "The page\u{2019}s address is always in sight, in its own row under the tabs or above them in the sidebar, and tabs keep their titles. A more compact look is in Settings \u{203A} Search \u{203A} Address bar.",
+                "The everyday tools are in one \u{22EE} menu, in the same place in both layouts, beside Ask Moyur, your extensions and downloads. The dial that chose how much Moyur shows is gone.",
+                "Split View is one page cut in two, three or four. Carry a tab over the page and it opens where the tab will go before you let go.",
+                "Nineteen themes, drawn for Moyur, in three groups. Art: Moyur Classic, Warli, Pattachitra, Madhubani, Kalamkari, Shatranj, Maya and Hasya. Cities: Kolkata, Delhi, Mumbai, Bengaluru, Chennai, Hyderabad, Ahmedabad and Pune. Plain: Light, Dark and Black.",
+                "Private windows, with \u{21E7}\u{2318}N. No extensions, no history, no AI and no iCloud in them, and everything is forgotten when the window closes. They lock after five minutes away.",
+                "Page Check looks at a page\u{2019}s speed, accessibility, good practice and search readiness, on your Mac and with no AI, and says how to fix what it finds.",
+                "Settings \u{203A} Advanced holds the developer tools and the rare controls, with a way back to normal, or to reset every setting.",
+                "A warning when a password you save or fill in is known from a leak. The password never leaves your Mac.",
+                "Moyur\u{2019}s own warning before a site known to be dangerous, a reading list in your bookmarks, Secure DNS, and a preview when you point at a tab.",
+                "Site Settings, beside the address, shows the quality a video is really playing at.",
+                "A new welcome, which says hello in every language Moyur speaks.",
+            ],
+            better: [
+                "Shortcuts you may know from Chrome: \u{2318}D bookmarks the page, \u{2318}S saves it, \u{21E7}\u{2318}B shows the bookmarks bar, and \u{2325}\u{2318}\u{2190} and \u{2325}\u{2318}\u{2192} change tabs. Hiding the tabs is now \u{2303}\u{2318}S. Duplicate Tab is in a tab\u{2019}s right-click menu, with no shortcut until you give it one. Any shortcut you set yourself is kept.",
+                "Two fingers sideways go back and forward, links from other apps open as ordinary tabs, and downloads list by their button.",
+                "A tab\u{2019}s right-click menu is half as long, with the rest under More.",
+                "Closing tabs one after another keeps the cross under the pointer.",
+                "Pinned folders work with the tabs along the top too, as buttons that open their list.",
+                "Ask Moyur, a button for Moyur\u{2019}s AI.",
+                "The + stands clear of the last tab, and you can have several empty new tabs.",
+                "The earlier themes gave way to the new ones, and yours moves to the closest. Themes you made yourself are kept, though new ones can\u{2019}t be made.",
+            ],
+            fixed: [
+                "On a video call, changing tabs could freeze your picture for the others.",
+                "A download cut short by quitting left a file that looked finished.",
+                "After you went on past a certificate warning, the address didn\u{2019}t say Not secure.",
+                "Pinning your first tab by dragging it could drop the tab halfway.",
+                "In a narrow sidebar, the buttons at the bottom ran past its edge.",
+            ]
+        ),
         Notes(
             version: "1.9.0", date: "25 December 2026",
             headline: "Settings you can find your way around, and a shorter welcome.",
@@ -771,7 +801,7 @@ struct WhatsNewCard: View {
                     .buttonStyle(.plain)
                     .underline()
                     .foregroundStyle(Palette.ink)
-                    Text("· Off in Settings › Privacy and passwords.")
+                    Text("· Off in Settings › Privacy and security.")
                         .foregroundStyle(Palette.muted)
                 }
                 .font(.system(size: 11.5))

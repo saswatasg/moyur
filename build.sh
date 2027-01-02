@@ -534,13 +534,15 @@ echo "built: $APP as $SHOWN ($VERSION, $ARCH, build $BUILD)"
 # laid out by Installer/dmg.py through dmgbuild, which writes the Finder's
 # layout file itself, so no Finder is scripted and no window opens mid-build.
 # dmgbuild is installed into .build the first time, and needs Python 3 and a
-# network then; without it the image is the plain one it always was.
+# network then; without it the image is the plain one it always was. 1.6.5 is
+# the newest for the Python 3.9 that comes with Xcode: a newer pin installed
+# nothing, and every image up to 1.9.0 went out plain.
 DMG="$OUT/$NAME.dmg"
 ART="build/installer"
 rm -rf "$ART" "$DMG"
 DMGBUILD=".build/dmgbuild/bin/dmgbuild"
 if [ ! -x "$DMGBUILD" ]; then
-  { python3 -m venv .build/dmgbuild && .build/dmgbuild/bin/pip install --quiet "dmgbuild==1.6.7"; } >/dev/null 2>&1 || true
+  { python3 -m venv .build/dmgbuild && .build/dmgbuild/bin/pip install --quiet "dmgbuild==1.6.5"; } >/dev/null 2>&1 || true
 fi
 if [ -x "$DMGBUILD" ] \
   && swift Installer/background.swift "$ART" >/dev/null \

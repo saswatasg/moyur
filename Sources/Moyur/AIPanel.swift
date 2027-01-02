@@ -24,7 +24,7 @@ struct PanelSwitch: View {
         } label: {
             HStack(spacing: 5) {
                 Text(title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold)).foregroundStyle(Palette.muted)
@@ -32,7 +32,7 @@ struct PanelSwitch: View {
             .foregroundStyle(Palette.ink)
             .padding(.horizontal, 7)
             .frame(height: 26)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(hovering ? Palette.hover : .clear))
+            .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous).fill(hovering ? Palette.hover : .clear))
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
@@ -108,9 +108,9 @@ struct ChatPanel: View {
 
     private var off: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Moyur's AI is off").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.ink)
+            Text("Moyur's AI is off").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink)
             Text("Turn it on to ask here. Your choice of where answers come from is still kept.")
-                .font(.system(size: 12.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             Pill("Turn On", filled: true) { browser.prefs.ai = true }
         }
         .padding(16)
@@ -155,7 +155,7 @@ struct ChatPanel: View {
             Text("Ask Moyur").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.ink)
             Text(browser.prefs.aiDoes && !chat.held ? "Ask anything, or say what you want done, like “find a quiet café near Park Street that's open on Sunday”."
                  : "Ask anything.")
-                .font(.system(size: 12.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             if chat.page != nil, !chat.held {
                 VStack(alignment: .leading, spacing: 6) {
                     ChatStarter(icon: "text.alignleft", title: "Summarize this page") { chat.summarize() }
@@ -174,7 +174,7 @@ struct ChatPanel: View {
 
     private func noticeCard(_ notice: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(chat.starting ? "Before Moyur does this" : "Before the first question").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Palette.ink)
+            Text(chat.starting ? "Before Moyur does this" : "Before the first question").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink)
             Text(verbatim: notice)
                 .font(.system(size: 12)).foregroundStyle(Palette.muted).lineSpacing(1.5)
                 .fixedSize(horizontal: false, vertical: true)
@@ -185,7 +185,7 @@ struct ChatPanel: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.wash.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Palette.wash.opacity(0.6), in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
     }
 
     // MARK: asking
@@ -193,7 +193,7 @@ struct ChatPanel: View {
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let trouble = chat.trouble ?? (chat.held ? "In a private tab, only an AI on this Mac can answer." : nil) {
-                Text(verbatim: trouble).font(.system(size: 11.5)).foregroundStyle(Palette.unsafe)
+                Text(verbatim: trouble).font(.system(size: 12)).foregroundStyle(Palette.unsafe)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -218,10 +218,10 @@ struct ChatPanel: View {
                 }
             }
             .padding(10)
-            .background(Palette.wash.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+            .background(Palette.wash.opacity(0.55), in: RoundedRectangle(cornerRadius: Round.box, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Round.box, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
             Text("AI can be wrong · \(chat.place)")
-                .font(.system(size: 10.5)).foregroundStyle(Palette.muted)
+                .font(.system(size: 11)).foregroundStyle(Palette.muted)
                 .lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity)
         }
@@ -242,13 +242,13 @@ private struct ChatStarter: View {
         Button(action: act) {
             HStack(spacing: 8) {
                 Image(systemName: icon).font(.system(size: 11)).foregroundStyle(Palette.accent).frame(width: 16)
-                Text(title).font(.system(size: 12.5)).foregroundStyle(Palette.ink)
+                Text(title).font(.system(size: 13)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
             .frame(height: 32)
-            .background(hovering ? Palette.hover : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+            .background(hovering ? Palette.hover : .clear, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Round.button, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -268,7 +268,7 @@ private struct PageChip: View {
                     .font(.system(size: 11)).foregroundStyle(on ? Palette.accent : Palette.muted)
                 (Text(on ? "With this page: " : "Include this page: ").foregroundStyle(on ? Palette.ink : Palette.muted)
                     + Text(verbatim: title).foregroundStyle(Palette.muted))
-                    .font(.system(size: 11.5)).lineLimit(1).truncationMode(.tail)
+                    .font(.system(size: 12)).lineLimit(1).truncationMode(.tail)
             }
             .contentShape(Rectangle())
         }
@@ -326,7 +326,7 @@ private struct ChatTurn: View {
             }
             .padding(.horizontal, 11)
             .padding(.vertical, 8)
-            .background(Palette.wash, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.box, style: .continuous))
             .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.leading, 28)
 
@@ -336,7 +336,7 @@ private struct ChatTurn: View {
             } else if turn.answer.isEmpty, !turn.done, !turn.does {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.mini)
-                    Text("Thinking…").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+                    Text("Thinking…").font(.system(size: 13)).foregroundStyle(Palette.muted)
                 }
             }
             if turn.steered {
@@ -370,11 +370,11 @@ private struct ChatTurn: View {
     private func caution(_ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Image(systemName: "exclamationmark.triangle").font(.system(size: 10, weight: .medium))
-            Text(verbatim: text).font(.system(size: 11.5)).fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: text).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Palette.muted)
         .padding(8)
-        .background(Palette.wash, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
     }
 }
 
@@ -407,7 +407,7 @@ private struct ChatSteps: View {
                 ForEach(steps) { step in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Image(systemName: step.failed ? "exclamationmark.circle" : step.icon)
-                            .font(.system(size: 10.5)).foregroundStyle(Palette.muted).frame(width: 14)
+                            .font(.system(size: 11)).foregroundStyle(Palette.muted).frame(width: 14)
                         Text(verbatim: step.words)
                             .font(.system(size: 12)).foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -430,13 +430,13 @@ private struct ChatWork: View {
             HStack(spacing: 6) {
                 if agents.paused {
                     Image(systemName: "pause.fill").font(.system(size: 9)).foregroundStyle(Palette.muted)
-                    Text("Paused").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+                    Text("Paused").font(.system(size: 13)).foregroundStyle(Palette.muted)
                 } else if chat.session?.pending != nil {
                     Image(systemName: "hand.raised").font(.system(size: 10)).foregroundStyle(Palette.muted)
-                    Text("Waiting for you").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+                    Text("Waiting for you").font(.system(size: 13)).foregroundStyle(Palette.muted)
                 } else {
                     ProgressView().controlSize(.mini)
-                    Text(verbatim: doing.isEmpty ? "Starting…" : doing).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(verbatim: doing.isEmpty ? "Starting…" : doing).font(.system(size: 13)).foregroundStyle(Palette.muted).lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if chat.workTab != nil { Pill("Show Tab") { chat.showWork() } }
@@ -474,7 +474,7 @@ private struct ChatWords: View {
                             .textSelection(.enabled)
                             .padding(10)
                     }
-                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
                 }
             }
         }
@@ -571,7 +571,7 @@ struct AISetup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Where should answers come from?")
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.ink)
+                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink)
                 .padding(.bottom, 4)
             way(.mac, "laptopcomputer", "On this Mac", "Private and free. A model runs in Ollama or LM Studio, and nothing leaves your Mac.") { mac }
             way(.free, "gift", "Free account", "A free key of your own from Google Gemini, Groq or Mistral.") { hosted(.free) }
@@ -588,10 +588,10 @@ struct AISetup: View {
         return VStack(alignment: .leading, spacing: 0) {
             Button { withAnimation(Motion.quick) { open(on ? nil : route, nil) } } label: {
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: icon).font(.system(size: 14)).foregroundStyle(Palette.accent).frame(width: 20, height: 18)
+                    Image(systemName: icon).font(.system(size: 13)).foregroundStyle(Palette.accent).frame(width: 20, height: 18)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.ink)
-                        Text(detail).font(.system(size: 11.5)).foregroundStyle(Palette.muted)
+                        Text(detail).font(.system(size: 12)).foregroundStyle(Palette.muted)
                             .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
@@ -608,7 +608,7 @@ struct AISetup: View {
                 inside().padding(12)
             }
         }
-        .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(on ? Palette.muted.opacity(0.6) : Palette.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: Round.box, style: .continuous).strokeBorder(on ? Palette.muted.opacity(0.6) : Palette.hairline, lineWidth: 1))
     }
 
     private func open(_ route: AIRoute?, _ provider: AIProvider?) {
@@ -634,7 +634,7 @@ struct AISetup: View {
     private func inUse(_ provider: AIProvider) -> Bool { prefs.aiProvider == provider && prefs.ai }
 
     private func small(_ text: String) -> some View {
-        Text(verbatim: text).font(.system(size: 11.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+        Text(verbatim: text).font(.system(size: 12)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: on this Mac
@@ -645,7 +645,7 @@ struct AISetup: View {
             ForEach([AIProvider.ollama, .lmStudio]) { app in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 8) {
-                        Text(app.name).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Palette.ink)
+                        Text(app.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.ink)
                         Spacer(minLength: 0)
                         if let found = models[app], !found.isEmpty {
                             Picker("", selection: Binding(get: { inUse(app) ? prefs.aiModel(for: app) : "" }, set: { model in
@@ -677,7 +677,7 @@ struct AISetup: View {
         let size = ByteCountFormatter.string(fromByteCount: engine.downloadSize, countStyle: .file)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text("Moyur's own").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Palette.ink)
+                Text("Moyur's own").font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
                 switch engine.state {
                 case .absent: Pill("Download", filled: true) { engine.install() }
@@ -755,7 +755,7 @@ struct AISetup: View {
                 }
             }
         }
-        if let problem { Text(verbatim: problem).font(.system(size: 11.5)).foregroundStyle(Palette.unsafe).fixedSize(horizontal: false, vertical: true) }
+        if let problem { Text(verbatim: problem).font(.system(size: 12)).foregroundStyle(Palette.unsafe).fixedSize(horizontal: false, vertical: true) }
     }
 
     /// What each asks of you, and gives, in a line.
@@ -869,7 +869,7 @@ private struct FieldFace: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, 9).padding(.vertical, 6)
-            .background(Palette.wash, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
     }
 }
 
@@ -887,8 +887,8 @@ private struct Choice: View {
                 .foregroundStyle(on ? Palette.ink : Palette.muted)
                 .frame(maxWidth: .infinity)
                 .frame(height: 28)
-                .background(on ? Palette.wash : hovering ? Palette.hover : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(on ? Palette.muted.opacity(0.6) : Palette.hairline, lineWidth: 1))
+                .background(on ? Palette.wash : hovering ? Palette.hover : .clear, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Round.button, style: .continuous).strokeBorder(on ? Palette.muted.opacity(0.6) : Palette.hairline, lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -923,6 +923,11 @@ struct AISettings: View {
                         ForEach(PanelSites.offered, id: \.name) { Text($0.name).tag($0.name) }
                     }
                     .labelsHidden().pickerStyle(.menu).fixedSize()
+                }
+            }
+            Card {
+                Line("Ask Moyur button", "Beside the address, or under the sidebar. Off, it is still in View › Side Panel") {
+                    Switch(on: Binding(get: { !prefs.hidesAskDoor }, set: { on in withAnimation(Motion.glide) { prefs.hidesAskDoor = !on } }))
                 }
             }
             if prefs.ai {

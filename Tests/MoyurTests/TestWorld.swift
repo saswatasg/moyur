@@ -44,17 +44,17 @@ enum TestWorld {
         // column's New tab (Browser.placeForFront): NewTabTopTests and
         // Tests/new_tab_end.py check that.
         UserDefaults(suiteName: "com.pavo.browser.test.unit-\(getpid())")?.set("end", forKey: "tabs.newPlace")
-        // And with four tools in the column's foot, as before Todo and Notes
-        // joined them (0.2.0): the layouts here were measured that way, in
-        // windows 500 points tall. Tests/moyur_desk.py checks the new default.
-        UserDefaults(suiteName: "com.pavo.browser.test.unit-\(getpid())")?.set("history,focus,theme,shortcuts", forKey: "moyur.tools")
-        UserDefaults(suiteName: "com.pavo.browser.test.unit-\(getpid())")?.set(true, forKey: "moyur.tools.deskOffered")
+        // And compact, the address on the tab you're on: the column's rows and
+        // squares here were measured with nothing over them. The probes in
+        // Tests/ run with the address in its line, as a new Moyur has it.
+        UserDefaults(suiteName: "com.pavo.browser.test.unit-\(getpid())")?.set(false, forKey: "address.shown")
         precondition(Store.testing && Store.folder.resolvingSymlinksInPath().path
                         .hasPrefix(home.resolvingSymlinksInPath().path + "/"),
                      "the unit tests' world must be in \(home.path), not \(Store.folder.path)")
         MainActor.assumeIsolated {
             // Bottom, as above, on the settings already read too.
             Shared.prefs.newTabPlace = .end
+            Shared.prefs.addressLine = false
             // A clean windows.json, and last launch's windows brought back —
             // none — so saving writes the windows open and nothing more.
             try? FileManager.default.removeItem(at: Store.file("windows.json"))
@@ -84,4 +84,14 @@ enum TestWorld {
             }
         }
     }
+}
+
+/// Where the rows of the column with titles start, down from its window's
+/// top: under the page's address and the Tabs heading (SideBar).
+@MainActor enum ColumnRows {
+    static var top: CGFloat {
+        Metrics.strip + (Shared.prefs.addressLine ? Shared.prefs.sideRow + 12 : 0) + TabsHeading.height + TabsHeading.under
+    }
+    /// What one row of squares takes above them.
+    static let squares: CGFloat = 44
 }

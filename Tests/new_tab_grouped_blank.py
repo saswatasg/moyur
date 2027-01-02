@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""⌘T never reuses an empty tab that sits in a group (#1151).
+"""⌘T always makes one more tab, in no group, however many are empty (#1151).
 
 Build first (`./build.sh`), then `python3 Tests/new_tab_grouped_blank.py`. It
 uses the split suite's harness: started hidden in a world of its own, no
 window shown or brought forward, everything removed afterwards.
 
-⌘T takes an empty tab it finds rather than make a second one. An empty tab
-left in a group was taken too, so the page typed next opened in that group,
-from a tab in no group. Now ⌘T's tab is in no group, and an empty tab in no
-group is still reused.
+⌘T once took an empty tab it found rather than make a second one, one left in
+a group too, so the page typed next opened in that group, from a tab in no
+group. Each press makes a tab of its own now, and words half typed on an empty
+tab wait there.
 """
 import sys
 import time
@@ -50,10 +50,17 @@ def main():
         t.ok("…its tab is in no group", gid(s, made) == "", s["groupIDs"])
         t.ok("…the grouped empty tab stays where it was", gid(s, blank) == gid(s, a), s["groupIDs"])
 
-        # And an empty tab in no group is still reused.
+        # And another beside an empty tab in no group.
         sv.sp("select", id=b); time.sleep(0.4)
         again = sv.sp("newTab")["activeID"]
-        t.ok("a second ⌘T reuses the empty tab in no group", again == made, (again, made))
+        t.ok("a second ⌘T makes a second empty tab", again != made and sum(x["blank"] for x in st()["tabs"]) >= 3, (again, made))
+
+        # Words half typed on one stay with it.
+        sv.cmd({"do": "field", "text": "half a thought"}); time.sleep(0.3)
+        third = sv.sp("newTab")["activeID"]; time.sleep(0.3)
+        t.ok("the next one's field is empty", third != again and sv.cmd({"do": "suggest"})["typed"] == "", sv.cmd({"do": "suggest"})["typed"])
+        sv.sp("select", id=again); time.sleep(0.3)
+        t.ok("…and the words are still on the one before", sv.cmd({"do": "suggest"})["typed"] == "half a thought", sv.cmd({"do": "suggest"})["typed"])
     finally:
         t.done(); sv.finish()
     sys.exit(1 if t.failed else 0)

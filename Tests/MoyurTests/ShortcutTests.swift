@@ -54,6 +54,73 @@ final class ShortcutTests: XCTestCase {
         XCTAssertFalse(store.anyChanged)
     }
 
+    /// Keys saved by an earlier version, read by this one: its defaults moved
+    /// (⌘S saves, ⌘D bookmarks, ⌃⌘S hides the tabs, ⇧⌘B is the bookmarks bar).
+    private func updated(_ saved: [String: KeyCombo?]) throws -> ShortcutStore {
+        struct Line: Codable { var key: KeyCombo? }
+        Store.settings.set(try JSONEncoder().encode(saved.mapValues(Line.init)), forKey: "shortcuts")
+        Store.settings.removeObject(forKey: "shortcuts.moved")
+        return ShortcutStore()
+    }
+
+    /// No key is two commands': yours keeps it, and the command it is the
+    /// default of now goes without.
+    private func assertOneEach(_ store: ShortcutStore, _ label: String) {
+        let keys = Dictionary(grouping: Command.all.filter { store.key(for: $0.id) != nil }, by: { store.key(for: $0.id)! })
+        for (key, commands) in keys where commands.count > 1 {
+            XCTFail("\(label): \(key.display) is \(commands.map(\.title))")
+        }
+    }
+
+    func testYourKeysOutliveNewDefaults() throws {
+        for (key, was, now) in [(KeyCombo("s"), "view.fold", "file.savePage"), (KeyCombo("d"), "tabs.duplicate", "bookmarks.add"),
+                                (KeyCombo("b", shift: true), "bookmarks.add", "bookmarks.bar")] {
+            let store = try updated(["tabs.closeOthers": key, was: nil])
+            XCTAssertEqual(store.key(for: "tabs.closeOthers"), key)
+            XCTAssertNil(store.key(for: now), "\(key.display) is yours, not \(now)'s")
+            assertOneEach(store, was)
+        }
+        let fold = try updated(["tabs.closeOthers": KeyCombo("s", control: true)])
+        XCTAssertNil(fold.key(for: "view.fold"))
+        XCTAssertEqual(fold.key(for: "tabs.closeOthers"), KeyCombo("s", control: true))
+    }
+
+    /// Chrome's keys, given by hand before they were the defaults: what was
+    /// left without a key for it has its new one.
+    func testChromeKeysSetByHandLeaveNothingWithoutAKey() throws {
+        let store = try updated(["file.savePage": KeyCombo("s"), "view.fold": nil, "bookmarks.bar": KeyCombo("b", shift: true), "bookmarks.add": nil])
+        XCTAssertEqual(store.key(for: "view.fold"), KeyCombo("s", control: true))
+        XCTAssertEqual(store.key(for: "bookmarks.add"), KeyCombo("d"))
+        XCTAssertFalse(store.anyChanged, "the defaults, all of them")
+        assertOneEach(store, "by hand")
+        // And at the next launch, read from what this one wrote.
+        let next = ShortcutStore()
+        XCTAssertEqual(next.key(for: "view.fold"), KeyCombo("s", control: true))
+        XCTAssertEqual(next.key(for: "bookmarks.add"), KeyCombo("d"))
+        XCTAssertFalse(next.anyChanged)
+    }
+
+    /// A key given to an extension that has been removed since is nobody's.
+    func testARemovedExtensionsKeyIsFree() throws {
+        let store = try updated(["ext:abcdefghijklmnopabcdefghijklmnop:go": KeyCombo("d"), "tabs.duplicate": nil])
+        XCTAssertEqual(store.key(for: "bookmarks.add"), KeyCombo("d"))
+        store.assign(KeyCombo("9", shift: true), to: "ext:abcdefghijklmnopabcdefghijklmnop:go")
+        store.forget(extension: "abcdefghijklmnopabcdefghijklmnop")
+        XCTAssertNil(ShortcutStore().key(for: "ext:abcdefghijklmnopabcdefghijklmnop:go"))
+    }
+
+    /// Cleared with nothing in its place, a command stays without; and one
+    /// cleared since the update isn't given its key back at the next launch.
+    func testAClearedKeyStaysCleared() throws {
+        XCTAssertNil(try updated(["view.fold": nil]).key(for: "view.fold"))
+        let store = try updated([:])
+        store.assign(KeyCombo("s"), to: "tabs.closeOthers")
+        store.clear("view.fold")
+        XCTAssertNil(ShortcutStore().key(for: "view.fold"))
+        XCTAssertEqual(ShortcutStore().key(for: "tabs.closeOthers"), KeyCombo("s"))
+        assertOneEach(ShortcutStore(), "cleared")
+    }
+
     /// ⌘1–⌘9 switch spaces and ⌃1–⌃9 pick tabs once the switch is on, as
     /// in Arc — only while spaces are on; a space's own key stays yours.
     func testSpacesOnCommandSwapsTheNumberKeys() {

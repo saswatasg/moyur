@@ -53,13 +53,4 @@ final class NewTabTopTests: XCTestCase {
         restore?()
         XCTAssertEqual(browser(sidebar: false, place: .top).placeForFront(), 0)
     }
-
-    func testTheToolRowsHeight() {
-        let prefs = Shared.prefs
-        let n = ColumnTools.count(prefs)
-        XCTAssertEqual(n, (prefs.bookmarksDoorShown ? 1 : 0) + DockStore.shared.toolsWithTabs(prefs).count)
-        if n > 0 {
-            XCTAssertEqual(ColumnTools.height(prefs), CGFloat(n) * prefs.sideRow + CGFloat(n - 1) * 2 + ColumnTools.under)
-        }
-    }
 }

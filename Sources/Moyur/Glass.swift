@@ -27,7 +27,7 @@ import SwiftUI
 
 extension Browser {
     /// Whether this window is glass right now.
-    var glassy: Bool { prefs.glass && !fullScreen }
+    var glassy: Bool { prefs.glass && !fullScreen && !isPrivate }
 
     /// Whether the column lies on the glass, and so leaves out a ground of
     /// its own: not while it is folded, when it is out over the page
@@ -44,7 +44,7 @@ extension Browser {
             window.backgroundColor = .clear
         } else {
             window.isOpaque = true
-            window.backgroundColor = asCards ? Palette.NS.frame : Palette.NS.ground
+            window.backgroundColor = asCards ? frameTone : pageTone
         }
     }
 }

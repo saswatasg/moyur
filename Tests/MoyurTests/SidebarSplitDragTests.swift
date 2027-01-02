@@ -58,15 +58,17 @@ final class SidebarSplitDragTests: XCTestCase {
         XCTAssertEqual(browser.activeID, t[2].id, "the carried tab has the keys, as with any drop onto a page")
     }
 
-    func testCarriedOntoTheMiddleChangesOnlyThePage() async throws {
+    /// Anywhere over the page opens it, on the half under the hand: there is
+    /// no middle where nothing happens.
+    func testCarriedOntoThePageSplitsOnTheHalfUnderTheHand() async throws {
         let (browser, t, window) = try await setUp()
-        try await carry(row: 2, toPage: 0.5, in: window)
+        try await carry(row: 2, toPage: 0.4, in: window)
         try await rest()
-        XCTAssertNil(TabDrag.shared.preview, "no split shown over the middle")
-        try await send(.leftMouseUp, at: pagePoint(0.5, in: window), in: window)
+        XCTAssertEqual(TabDrag.shared.preview?.side, .left)
+        try await send(.leftMouseUp, at: pagePoint(0.4, in: window), in: window)
         try await settle()
-        XCTAssertTrue(browser.splits.isEmpty, "no pair")
-        XCTAssertEqual(browser.activeID, t[0].id, "the page from before stays, as when tabs opened on letting go")
+        let pair = try XCTUnwrap(browser.split(for: t[2]), "a pair")
+        XCTAssertEqual(pair.tabs, [t[2].id, t[0].id], "the carried tab on the left")
     }
 
     func testCarriedAlongTheColumnStillOpensAndReorders() async throws {
@@ -184,8 +186,8 @@ final class SidebarSplitDragTests: XCTestCase {
     }
 
     private func rowPoint(_ index: Int, in window: NSWindow) -> NSPoint {
-        // Under New tab, at the top of the column with titles (SideBar).
-        NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - 14 - CGFloat(index) * 28)
+        // Under the Tabs heading (SideBar).
+        NSPoint(x: 70, y: window.frame.height - ColumnRows.top - 14 - CGFloat(index) * 28)
     }
 
     private func pagePoint(_ share: CGFloat, in window: NSWindow) -> NSPoint {

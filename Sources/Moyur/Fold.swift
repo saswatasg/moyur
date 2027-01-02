@@ -1,7 +1,7 @@
 import SwiftUI
 import WebKit
 
-// The column of tabs, folded away with ⌘S.
+// The column of tabs, folded away with ⌃⌘S.
 //
 // The column is two hundred and some points the page never gets back, even
 // while all you do is read. Folded, the page takes the whole window. The tabs
@@ -23,11 +23,11 @@ import WebKit
 //
 // Unless that is the reason: Settings can keep the column folded for good,
 // Arc's way, and then the fold is where it rests, at launch and after every
-// change of layout. ⌘S still brings it out to stay, and puts it away again.
+// change of layout. ⌃⌘S still brings it out to stay, and puts it away again.
 // Folded like that, the edge is met far more often by a hand on its way
 // somewhere else — the Dock, the window beside — than by one reaching for
 // the tabs, so the column waits for the pointer to settle there a moment
-// before it comes. Folded by hand with ⌘S, it comes at once, as it always did.
+// before it comes. Folded by hand with ⌃⌘S, it comes at once, as it always did.
 //
 // The edge isn't only where the pointer stops. A hand flung at it, with the
 // window away from the screen's own edge, sails past it off the window, and
@@ -51,8 +51,11 @@ import WebKit
 // menu bar just above, so the strip always waits for the pointer to settle.
 
 extension Browser {
-    /// ⌘S. The column, or the strip across the top, out of the way, or back.
+    /// ⌃⌘S. The column, or the strip across the top, out of the way, or back.
     func toggleFold() {
+        // An address half typed in the row goes with it: left open, the
+        // keys went on into a field out of sight.
+        if editingInline { dismiss() }
         UsageReports.note("fold")
         Primer.shared.tick(.fold)
         // Asked to keep the tabs in sight: the column goes to icons only and
@@ -60,8 +63,6 @@ extension Browser {
         // not folded away. One folded before the switch was turned on comes
         // out first, as it always did.
         if prefs.shrinks, !folded {
-            // Narrowed to the strip by its edge: the titles come back, as
-            // pulling the edge out would bring them.
             // The other spaces' rows, kept out of sight for a swipe, out of
             // the column while its width glides: laid out again with it,
             // with three spaces of 25 tabs the column moved on every other
@@ -72,7 +73,7 @@ extension Browser {
             let ticket = turnTicket
             if !columnTurning { columnTurning = true }
             withAnimation(Motion.glide) {
-                if prefs.narrowStrip { prefs.narrowed = false } else { prefs.sideIcons.toggle() }
+                prefs.sideIcons.toggle()
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                 guard let self, ticket == self.turnTicket else { return }
@@ -115,10 +116,9 @@ extension Browser {
         // then goes at once: gone before the page was drawn, its place was
         // a flat band of the page's ground until WebKit caught up (idea
         // 1254). It now goes the moment the page is there, still in a
-        // single step. Not when it fades instead (Motion.fadesColumn),
-        // which gives the page its room at once and fades over it.
+        // single step.
         let pages = shownPages
-        if !folded, prefs.sidebar, !Motion.fadesColumn, !pages.isEmpty {
+        if !folded, prefs.sidebar, !pages.isEmpty {
             let ticket = foldTicket
             foldingAway = true
             Browser.drawn(pages, within: 0.12) { [weak self] in
@@ -135,44 +135,13 @@ extension Browser {
 
     /// `change`, which brings the column out (`out`) or puts it away, on
     /// the column's motion: its slide (Motion.folding), nothing under
-    /// Reduce Motion, or with Slide the column in and out on under Reduce
-    /// Motion a fade where it stands (Motion.fadesColumn). Fading, the
-    /// column is held in its place (`fadeHeld`) while its opacity goes, and
-    /// only then sent off the window's edge, where it waits for the next
-    /// time; coming back, it is put in its place, still clear, a turn
-    /// before it fades in.
-    ///
-    /// `card`: the column held is the card the pointer at the edge brings
-    /// out over the page (peek); otherwise it is the column beside the page,
-    /// put away or brought back, and holds that shape while it fades.
-    func moveColumn(out: Bool, card: Bool = false, _ change: @escaping () -> Void) {
-        guard prefs.sidebar, Motion.fadesColumn else {
-            if Store.testing {
-                Motion.lastFolding = Motion.reduced ? nil
-                    : Motion.slide(out: out).map { ["kind": "eased", "duration": $0, "timing": out ? "easeOut" : "easeIn"] }
-                    ?? ["kind": "spring", "duration": Motion.fold(out: out).response, "timing": ""]
-            }
-            withAnimation(Motion.folding(out: out)) { change() }
-            return
+    /// Reduce Motion.
+    func moveColumn(out: Bool, _ change: @escaping () -> Void) {
+        if Store.testing {
+            Motion.lastFolding = Motion.reduced ? nil
+                : ["kind": "spring", "duration": Motion.fold(out: out).response, "timing": ""]
         }
-        fadeTicket += 1
-        let ticket = fadeTicket
-        var still = Transaction()
-        still.disablesAnimations = true
-        fadeDocked = !card
-        withTransaction(still) { fadeHeld = true }
-        // Nothing else moves, as under Reduce Motion: the page takes or
-        // gives its room at once. Only the column's opacity is animated, by
-        // its own modifier (see Fold).
-        if out {
-            DispatchQueue.main.async { withTransaction(Transaction()) { change() } }
-        } else {
-            withTransaction(Transaction()) { change() }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + Motion.fade + 0.05) { [weak self] in
-            guard let self, ticket == self.fadeTicket else { return }
-            withTransaction(still) { self.fadeHeld = false }
-        }
+        withAnimation(Motion.folding(out: out)) { change() }
     }
 
     /// The pages on screen beside the column: the one in front, and its
@@ -305,7 +274,7 @@ extension Browser {
 
     /// The folded column out over the page, or back in.
     func peek(_ out: Bool) {
-        moveColumn(out: out, card: true) { self.peeking = out }
+        moveColumn(out: out) { self.peeking = out }
     }
 
     /// A page filling the screen in front of this window. With
@@ -333,16 +302,18 @@ extension Browser {
         if peekInFront, let peek = peekTab, peek.built !== page { return true }
         // The address field raised over the page in front, by ⌘L or by ⌘T's
         // floating field, dims all of that page and only that page: with
-        // Split View on, the other pane is still there to point at.
-        if editing, let active, !active.isBlank, active.built === page { return true }
+        // Split View on, the other pane is still there to point at. In its
+        // own row it dims nothing: only its list lies over the page.
+        if editing, !editingInline, let active, !active.isBlank, active.built === page { return true }
         // What comes over the whole window: the ⌃Tab switcher, the hidden
         // elements' list and a site's style (a click beside either puts it
         // away), Welcome and What's New.
         if tabSwitcher.visible || reviewing || styling != nil || welcoming || newsShowing { return true }
-        // The Find bar is a pill over one corner of the page: whatever a
-        // click there would land on decides. Asking the window costs far more
-        // than the flags above, so only while the bar is open.
-        if finding, let frame = window.contentView?.superview,
+        // The Find bar is a pill over one corner of the page, and the
+        // address row's list hangs over its top: whatever a click there would
+        // land on decides. Asking the window costs far more than the flags
+        // above, so only while one of them is open.
+        if finding || editingInline, let frame = window.contentView?.superview,
            let hit = frame.hitTest(frame.convert(point, from: nil)),
            hit !== page, !hit.isDescendant(of: page) {
             return true
@@ -479,10 +450,10 @@ struct Fold: View {
             ZStack(alignment: onRight ? .trailing : .leading) {
                 Color.clear.frame(width: 0)
                 if prefs.sidebar {
-                    // The one column, beside the page or folded away: ⌘S
+                    // The one column, beside the page or folded away: ⌃⌘S
                     // slides it rather than trading it for another. Two
                     // columns, one beside the page and one here for the fold,
-                    // had every row built four times over on each ⌘S, 130 to
+                    // had every row built four times over on each ⌃⌘S, 130 to
                     // 165ms of the main thread with 30 tabs before the slide's
                     // first frame, against a slide of 150ms (measured
                     // 2026-11-06, bench foldtime).
@@ -523,11 +494,6 @@ struct Fold: View {
                         // clear of the window's edges, its corners round.
                         .padding(onRight ? .trailing : .leading, floating ? Metrics.cardGap : 0)
                         .padding(.vertical, floating ? Metrics.cardGap : 0)
-                        // Faded rather than slid under Reduce Motion with
-                        // Slide the column in and out on (Browser.moveColumn).
-                        .animation(Motion.fadesColumn ? .easeInOut(duration: Motion.fade) : nil) { column in
-                            column.opacity(lightsOff && Motion.fadesColumn ? 0 : 1)
-                        }
                         .modifier(PixelOffset(offset: CGSize(width: columnOffset, height: 0), scale: displayScale))
                         // The window's buttons ride the column's own frames:
                         // on an animation of Core Animation's they ran ahead
@@ -582,7 +548,7 @@ struct Fold: View {
         // unless Settings says it rests folded.
         .onChange(of: prefs.sidebar) { _, _ in
             resetPending()
-            browser.folded = prefs.sidebar && prefs.sideHides
+            browser.folded = prefs.sideHides
             browser.peeking = false
         }
         .onChange(of: prefs.sidePosition) { _, _ in
@@ -602,7 +568,6 @@ struct Fold: View {
         }
         .onChange(of: prefs.sideHides) { _, hides in
             resetPending()
-            guard prefs.sidebar else { return }
             browser.peeking = false
             browser.moveColumn(out: !hides) { browser.folded = hides }
         }
@@ -639,16 +604,16 @@ struct Fold: View {
     /// The column out over the page as a floating card (see body). Not
     /// while it fades away from beside the page or back to it, held where
     /// it stands: made a card at once, it hopped the card's gap in and down
-    /// as it began to fade (slide_column.py). Off the edge once faded, it
+    /// as it began to fade. Off the edge once faded, it
     /// becomes one there.
     private var floating: Bool {
-        folding && browser.asCards && !(browser.fadeHeld && browser.fadeDocked)
+        folding && browser.asCards
     }
 
     /// How far the column is slid off the window's edge: all of it, the
     /// floating card's gap included.
     private var columnOffset: CGFloat {
-        guard lightsOff, !browser.fadeHeld else { return 0 }
+        guard lightsOff else { return 0 }
         return columnAway
     }
 
@@ -661,7 +626,7 @@ struct Fold: View {
     /// The lights slide with the column, frame by frame (LightsRide): with
     /// the column down the side, out of full screen, where it slides.
     private var ridesLights: Bool {
-        prefs.sidebar && !Motion.fadesColumn && !inFullScreen
+        prefs.sidebar && !inFullScreen
     }
 
     private var inFullScreen: Bool {
@@ -698,7 +663,7 @@ struct Fold: View {
     private func follow() {
         guard folding, let window = pointer.window, window.isVisible else { return pass() }
         // Moyur: the edge brings nothing out unless gestures are on; Show
-        // Tabs and ⌘S do. A column already out still goes when left.
+        // Tabs and ⌃⌘S do. A column already out still goes when left.
         guard Gestures.on || browser.peeking else { return pass() }
         let screen = NSEvent.mouseLocation
         let point = window.convertPoint(fromScreen: screen)
@@ -902,12 +867,8 @@ struct Fold: View {
             return
         }
         if prefs.sidebar {
-            // Ridden frame by frame with the column (LightsRide), unless it fades.
-            if Motion.fadesColumn {
-                Fold.slide(bar, off: lightsOff, by: prefs.columnWidth, right: onRight)
-            } else {
-                LightsRide.place(bar, offset: columnOffset, hidden: lightsOff)
-            }
+            // Ridden frame by frame with the column (LightsRide).
+            LightsRide.place(bar, offset: columnOffset, hidden: lightsOff)
         } else {
             Fold.slide(bar, off: lightsOff, by: Metrics.strip, up: true)
         }
@@ -944,29 +905,6 @@ struct Fold: View {
             bar.isHidden = off
             return
         }
-        // Faded in place with the column (Browser.moveColumn).
-        if !up, Motion.fadesColumn {
-            layer.removeAnimation(forKey: "fold")
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = bar.isHidden ? 0 : (layer.presentation()?.opacity ?? 1)
-            fade.toValue = off ? 0 : 1
-            fade.duration = Motion.fade
-            fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            fade.fillMode = .forwards
-            fade.isRemovedOnCompletion = false
-            bar.isHidden = false
-            CATransaction.begin()
-            CATransaction.setCompletionBlock {
-                MainActor.assumeIsolated {
-                    guard turn == slides else { return }
-                    layer.removeAnimation(forKey: "fold")
-                    bar.isHidden = off
-                }
-            }
-            layer.add(fade, forKey: "fold")
-            CATransaction.commit()
-            return
-        }
         // With Reduce Motion on, the column comes and goes at once, and the
         // lights with it.
         if Motion.reduced {
@@ -995,21 +933,12 @@ struct Fold: View {
             bar.isHidden = off
             return
         }
-        let spring: CABasicAnimation
-        if let slide = Motion.slide(out: !off) {
-            // The column's eased slide (Slide the column in and out).
-            spring = CABasicAnimation(keyPath: path)
-            spring.timingFunction = CAMediaTimingFunction(name: off ? .easeIn : .easeOut)
-            spring.duration = slide
-        } else {
-            let fold = Motion.fold(out: !off)
-            let bounce = CASpringAnimation(keyPath: path)
-            bounce.mass = 1
-            bounce.stiffness = pow(2 * .pi / fold.response, 2)
-            bounce.damping = 4 * .pi * fold.damping / fold.response
-            bounce.duration = bounce.settlingDuration
-            spring = bounce
-        }
+        let fold = Motion.fold(out: !off)
+        let spring = CASpringAnimation(keyPath: path)
+        spring.mass = 1
+        spring.stiffness = pow(2 * .pi / fold.response, 2)
+        spring.damping = 4 * .pi * fold.damping / fold.response
+        spring.duration = spring.settlingDuration
         spring.fromValue = from
         spring.toValue = to
         spring.fillMode = .forwards
@@ -1179,7 +1108,7 @@ private final class Pointer {
 /// What a page has yet to draw while it grows (see Browser.cover): its
 /// own colour, never in the way of the pointer.
 final class FoldCover: NSView {
-    /// Pages about to grow with ⌘S, whose new room a cover is coming for:
+    /// Pages about to grow with ⌃⌘S, whose new room a cover is coming for:
     /// the stage doesn't clear their ground for it as well (see
     /// PaneStage.backPages).
     @MainActor static let coming = NSHashTable<WKWebView>.weakObjects()
@@ -1282,7 +1211,7 @@ struct TabLoadingLine: View {
     @ObservedObject var tab: Tab
 
     var body: some View {
-        LoadingLine(web: tab.isWeb ? tab.built : nil)
+        LoadingLine(web: tab.isWeb && tab.failure != DangerousSites.failure ? tab.built : nil)
             .frame(height: 2)
             .allowsHitTesting(false)
     }

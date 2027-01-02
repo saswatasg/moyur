@@ -219,10 +219,12 @@ def main():
         time.sleep(1)
         with LOCK:
             LOG.clear()
-        STATE["pace"] = 0.003
+        # Slow until it is seen going on: a quick Mac had it done before.
+        STATE["pace"] = 0.05
         sv.launch()
         r = wait(lambda r: r["jobs"] and r["jobs"][0]["state"] == "running", within=20)
         t.ok("quit: back after opening again, and going on by itself", r["jobs"] and r["jobs"][0]["state"] == "running", r)
+        STATE["pace"] = 0.003
         r = wait(lambda r: not r["jobs"], within=90)
         with LOCK:
             asked = [x for x in LOG if x["path"] == "/big.bin"]

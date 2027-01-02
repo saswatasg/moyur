@@ -103,12 +103,12 @@ private struct Lifted: View {
             .padding(.horizontal, 9)
             .frame(width: Lifted.width, height: Lifted.line, alignment: .leading)
             .background(Palette.ground)
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                     .strokeBorder(Palette.hairline, lineWidth: 1)
             }
-            .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
+            .depth(.card)
         }
     }
 }

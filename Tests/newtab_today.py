@@ -115,7 +115,7 @@ def main():
         t.ok("the Chrome Web Store first, with nothing kept", store_at(r) == 0, r["sites"])
         hosts = [s["url"] for s in own(r)]
         t.ok("the sites, most visited first, one each", len(hosts) == 2 and "localhost" in hosts[0] and "127.0.0.1" in hosts[1], hosts)
-        t.ok("each by its name", names(r)[:1] == ["Site localhost"] or names(r)[0] in ("localhost", "Site localhost"), names(r))
+        t.ok("each by its name, an address with no word in it whole", names(r) == ["Localhost", "127.0.0.1"], names(r))
 
         # Edit sites: hide, then pin.
         r = today(action="hide", site="127.0.0.1")

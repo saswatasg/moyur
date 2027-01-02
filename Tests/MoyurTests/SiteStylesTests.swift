@@ -124,13 +124,12 @@ final class SiteStylesTests: XCTestCase {
         _ = NSApplication.shared
         let browser = Browser(record: WindowRecord())
         let prefs = browser.prefs
-        let saved = (prefs.sitesStyles, prefs.commandBar)
+        let saved = prefs.sitesStyles
         defer {
             browser.styling = nil
-            (prefs.sitesStyles, prefs.commandBar) = saved
+            prefs.sitesStyles = saved
             browser.closeAll()
         }
-        prefs.commandBar = true
         let tab = try XCTUnwrap(browser.tabs.last)
         tab.restore(url: try XCTUnwrap(URL(string: "https://www.example.com/page")), title: "Example")
         browser.select(tab)

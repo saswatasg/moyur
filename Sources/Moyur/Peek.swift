@@ -13,45 +13,8 @@ import WebKit
 // it there, with nothing loaded twice.
 
 extension Browser {
-    /// Shown. With Settings › Advanced › Peek stays with its tab on,
-    /// only while the tab it was opened from is on screen: another tab
-    /// hides it, and coming back shows it again. Off, another tab puts it
-    /// away (see select), so a peek is always in front.
-    var peekInFront: Bool {
-        guard peekTab != nil else { return false }
-        guard prefs.peekStays, let peekFrom else { return true }
-        return visibleTabIDs.contains(peekFrom)
-    }
-
-    /// A peek hidden behind another tab (see peekInFront) is out of sight,
-    /// so it plays and hears nothing: its video and sound wait, its camera
-    /// and microphone are muted, and all of it goes on when it is in front
-    /// again, with any question it asked meanwhile (see ask(from:)). A
-    /// camera or microphone question already up for it is answered no:
-    /// left over the tab in front, it would pass for that tab's. Told
-    /// whenever the tab in front, the pairs, Split View or the setting
-    /// changes.
-    func followPeek() {
-        guard let page = peekTab else { return }
-        let shown = peekInFront
-        if let web = page.built {
-            web.setAllMediaPlaybackSuspended(!shown) {}
-            // A view out of its window goes on capturing (see Tab.close).
-            // Moyur mutes capture nowhere else, so unmuting gives back
-            // only what this took.
-            let from: WKMediaCaptureState = shown ? .muted : .active
-            let to: WKMediaCaptureState = shown ? .active : .muted
-            if web.cameraCaptureState == from { web.setCameraCaptureState(to) {} }
-            if web.microphoneCaptureState == from { web.setMicrophoneCaptureState(to) {} }
-        }
-        if !shown {
-            settleCapture(for: page)
-            if let web = page.built { cancelDisplay(for: web) }
-        }
-        if shown, let held = heldDialogs.removeValue(forKey: page.id) {
-            DispatchQueue.main.async { held.forEach { $0.present() } }
-        }
-    }
+    /// A peek is always in front: another tab puts it away (see select).
+    var peekInFront: Bool { peekTab != nil }
 
     /// A modified click on a link, from a tab in the row.
     func peek(_ url: URL, from tab: Tab) {
@@ -62,7 +25,7 @@ extension Browser {
         // same sign-ins as the tab it came from rather than the front
         // window's; a private tab's peek is private, with a store of its own.
         let page = Tab(shy: tab.shy,
-                       configuration: tab.shy ? Web.configuration(shy: true) : Web.configuration(space: spaceID))
+                       configuration: tab.shy ? Web.configuration(shy: true, store: PrivateWindow.holding(tab.store)?.store) : Web.configuration(space: spaceID))
         prepare(page)
         page.go(to: url)
         // Not in the row, so extensions are told of it here (see openedAside).
@@ -259,7 +222,7 @@ struct PeekPanel: View {
                             RoundedRectangle(cornerRadius: corner, style: .continuous)
                                 .strokeBorder(Palette.hairline, lineWidth: 1)
                         )
-                        .shadow(color: .black.opacity(0.25), radius: 30, y: 10)
+                        .depth(.window)
                     if !browser.peekFill { VStack(spacing: 8) {
                         Knob("xmark", help: "Close (esc)") { browser.closePeek() }
                         // ⌥ on it keeps the page beside this one, with Split
@@ -392,7 +355,7 @@ struct PeekSkeleton: View {
                     bar(120, 8)
                 }
                 .padding(.bottom, 26)
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                     .frame(width: width, height: width * 0.36)
                     .padding(.bottom, 28)
                 ForEach(Array([1, 0.97, 0.93, 0.98, 0.62].enumerated()), id: \.offset) { _, part in

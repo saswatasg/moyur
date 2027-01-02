@@ -18,9 +18,20 @@ struct SplitStage: View {
     @State private var frames: [Tab.ID: CGRect] = [:]
     /// The page under the pointer, with two up.
     @State private var hovered: Tab.ID?
-    /// The pointer is on a page's controls (SplitControls.swift): they stay
-    /// up even where the stage no longer says it is over that page.
-    @State private var onControls: Tab.ID?
+    @ObservedObject private var ink: JoinedInk
+
+    init(browser: Browser, corner: CGFloat = 0, immersed: Tab.ID? = nil) {
+        self.browser = browser
+        self.corner = corner
+        self.immersed = immersed
+        ink = browser.joinedInk
+    }
+
+    /// The tab or link held over a page here, for the page to make room.
+    private var carry: PaneStage.Carry? {
+        guard let preview = drag.preview, preview.browserID == ObjectIdentifier(browser) else { return nil }
+        return .init(page: preview.targetID, side: preview.side, window: preview.window, leaves: preview.leaves)
+    }
 
     var body: some View {
         // The page of a space on its way in, already (Browser.pageAhead).
@@ -41,9 +52,14 @@ struct SplitStage: View {
             commit: { id, sizes in browser.setSplitSizes(id, sizes) },
             focus: { tab in browser.focusPane(tab) },
             frames: { frames = $0 },
-            action: { action in
+            action: { action, index in
                 switch action {
-                case .swap: browser.swapSplit()
+                // Of three or four, the two either side of that cut.
+                case .swap:
+                    if let pair = browser.activeSplit, pair.tabs.count > 2, pair.tabs.indices.contains(index),
+                       let left = browser.tabs.first(where: { $0.id == pair.tabs[index] }) {
+                        browser.moveInSplit(left, by: 1)
+                    } else { browser.swapSplit() }
                 case .even: browser.evenSplit()
                 case .separate: if let tab = browser.active { browser.detachSplit(tab) }
                 case .closeBoth: browser.closeSplit()
@@ -54,7 +70,9 @@ struct SplitStage: View {
             accounts: browser.suggesting.map { (browser, $0) },
             pairing: browser.applePairing.map { (browser, $0) },
             corner: corner,
-            immersed: immersed
+            immersed: immersed,
+            carry: carry,
+            foot: browser.prefs.sidebar ? nil : ink.foot
         )
         .overlay(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
@@ -66,39 +84,14 @@ struct SplitStage: View {
                             .offset(x: frame.minX, y: frame.minY)
                     }
                 }
-                // Move, take out or close the page under the pointer, with
-                // Settings › Advanced › Controls over a page in Split
-                // View on. Not while a tab is carried over the pages.
-                if browser.prefs.splitControls, split != nil, shown.count > 1, drag.preview == nil {
-                    ZStack(alignment: .topLeading) {
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { index, tab in
-                            if let frame = frames[tab.id], hovered == tab.id || onControls == tab.id {
-                                SplitPaneControls(browser: browser, tab: tab, index: index, count: shown.count)
-                                    .onHover { on in onControls = on ? tab.id : (onControls == tab.id ? nil : onControls) }
-                                    .frame(width: frame.width)
-                                    .padding(.top, 8)
-                                    .offset(x: frame.minX, y: frame.minY)
-                                    .transition(.opacity)
-                            }
-                        }
-                    }
-                    .animation(Motion.quick, value: hovered)
-                }
                 // Over a page it could split, before the hand is at an edge
                 // or has stopped: where letting go would split it. Gone once
                 // the split itself is shown.
-                if drag.preview == nil, let over = drag.over, over.browserID == ObjectIdentifier(browser),
+                if drag.preview == nil, drag.carrying, let over = drag.over, over.browserID == ObjectIdentifier(browser),
                    let frame = frames[over.targetID] {
                     SplitDropHint(width: frame.width)
                         .frame(width: frame.width, height: frame.height)
                         .offset(x: frame.minX, y: frame.minY)
-                        .transition(.opacity)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-                if let preview = drag.preview, preview.browserID == ObjectIdentifier(browser) {
-                    SplitDropPreview(preview: preview, tabs: browser.tabs,
-                                     split: browser.tabs.first { $0.id == preview.targetID }.flatMap(browser.split(for:)))
                         .transition(.opacity)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -129,9 +122,9 @@ private struct SplitDropHint: View {
 
     private var edge: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .fill(Palette.ground.opacity(0.35))
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .strokeBorder(Palette.ink.opacity(0.18), lineWidth: 1)
             Image(systemName: "rectangle.split.2x1")
                 .font(.system(size: 15))
@@ -155,26 +148,6 @@ private struct PaneLayers: View {
 
     private var focused: Bool { browser.activeID == tab.id }
 
-    /// Whose page the other one is, said on the page itself: under the
-    /// pointer, or all the time while the tabs are folded away and nothing
-    /// else on screen says so.
-    @ViewBuilder
-    private var whose: some View {
-        if paired, !focused, hovered || browser.folded, let host = tab.address?.host(), !tab.isBlank {
-            Text(host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
-                .font(.system(size: 11.5))
-                .foregroundStyle(Palette.muted)
-                .lineLimit(1)
-                .padding(.horizontal, 10)
-                .frame(height: 22)
-                .background(Palette.ground, in: Capsule())
-                .overlay(Capsule().strokeBorder(Palette.hairline, lineWidth: 1))
-                .padding(10)
-                .allowsHitTesting(false)
-                .transition(.opacity)
-        }
-    }
-
     var body: some View {
         ZStack {
             // The page's own layers — its cover, the floating video's line,
@@ -185,8 +158,10 @@ private struct PaneLayers: View {
             if focused {
                 if tab.isBlank {
                     // Moyur: the greeting over the field (MoyurMore.swift).
-                    MoyurGreeting(browser: browser)
-                    HomeGrid(browser: browser)
+                    if browser.isPrivate { PrivateHome(browser: browser) } else {
+                        MoyurGreeting(browser: browser)
+                        HomeGrid(browser: browser)
+                    }
                 }
                 // Over a page with the field on the window, the window's.
                 if !(browser.fieldOnWindow && !tab.isBlank) {
@@ -215,18 +190,12 @@ private struct PaneLayers: View {
         .overlay {
             // Over the page the link is on, focused or not.
             if browser.prefs.showsLinks {
-                // Beside the downloads tab at the window's edge, not under
-                // it (DownloadFlight.swift).
-                let room = browser.downloadsEdge ? DownloadFlight.edgeRoom : 0
-                let right = browser.prefs.sidebar && browser.prefs.sidePosition == .right
-                LinkBubble(status: browser.linkStatus, page: paired ? tab.built : nil,
-                           leadingRoom: right ? 0 : room, trailingRoom: right ? room : 0)
+                LinkBubble(status: browser.linkStatus, page: paired ? tab.built : nil)
             }
         }
         // The accounts under a sign-in box are the stage's (PaneStage.showAccounts):
         // drawn here, they were under the page. So is Apple Passwords' code card
         // (PaneStage.showPairing).
-        .overlay(alignment: .topTrailing) { whose }
         .animation(Motion.quick, value: hovered)
         .background { SplitDropZone(browser: browser, tab: tab, kind: .stage) }
         .accessibilityElement(children: .contain)
@@ -236,56 +205,6 @@ private struct PaneLayers: View {
             if paired { browser.focusPane(tab) }
         }
         .clipped()
-    }
-}
-
-private struct SplitDropPreview: View {
-    let preview: TabDrag.Preview
-    let tabs: [Tab]
-    /// The split the page under the hand is in, which the carried tab
-    /// joins: its pages are shown with the carried one among them.
-    var split: TabSplit? = nil
-
-    private var carried: String {
-        let label = tabs.first { $0.id == preview.sourceID }?.label ?? ""
-        return label.isEmpty ? "New Tab" : label
-    }
-
-    /// Each page as it would stand, the carried one marked: of a page
-    /// alone, the two halves there always were.
-    private var places: [(id: String, title: String, proposed: Bool)] {
-        let label: (Tab.ID) -> String = { id in tabs.first { $0.id == id }?.label ?? "Page" }
-        var row = (split?.tabs ?? [preview.targetID]).filter { $0 != preview.sourceID }
-            .map { (id: $0.uuidString, title: label($0), proposed: false) }
-        let at = row.firstIndex { $0.id == preview.targetID.uuidString }.map { preview.side == .left ? $0 : $0 + 1 } ?? row.count
-        row.insert((id: "carried", title: carried, proposed: true), at: min(at, row.count))
-        return row
-    }
-
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(places, id: \.id) { place in
-                half(title: place.title, proposed: place.proposed)
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.ground.opacity(0.12))
-    }
-
-    private func half(title: String, proposed: Bool) -> some View {
-        ZStack {
-            Rectangle().fill(proposed ? Palette.ink.opacity(0.06) : Palette.ground.opacity(0.42))
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(proposed ? Palette.ink.opacity(0.3) : Palette.ink.opacity(0.12), lineWidth: 1)
-                .padding(6)
-            Text(title.isEmpty ? "New Tab" : title)
-                .font(.system(size: 13, weight: proposed ? .medium : .regular))
-                .foregroundStyle(Palette.ink.opacity(proposed ? 0.78 : 0.48))
-                .lineLimit(1)
-                .padding(.horizontal, 20)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -327,7 +246,7 @@ private struct OpenTabs: View {
     private var below: CGFloat {
         guard browser.activeID == blank.id else { return 0 }
         let grid = HomeGrid.height(browser)
-        return grid > 0 ? grid + 20 : 0
+        return grid > 0 ? grid + 24 : 0
     }
 
     var body: some View {
@@ -336,7 +255,7 @@ private struct OpenTabs: View {
             if !list.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Or bring in an open tab")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .padding(.horizontal, 10)
                         .padding(.bottom, 4)
@@ -348,9 +267,9 @@ private struct OpenTabs: View {
                 .padding(.horizontal, 12)
                 .frame(width: min(Metrics.fieldWidth, max(0, geo.size.width - 28)), alignment: .leading)
                 .frame(maxWidth: .infinity)
-                // Under the field, which stands 60 points above the middle,
-                // and under the Home grid when it stands there (#1381).
-                .offset(y: geo.size.height / 2 + 10 + below)
+                // Under the field, and under the Home grid when it stands
+                // there (#1381).
+                .offset(y: Omnibox.below(geo.size.height) + below)
             }
         }
     }
@@ -366,7 +285,7 @@ private struct OpenTabRow: View {
             Mark(icon: tab.icon, letter: tab.monogram, size: 15)
                 .frame(width: 15, height: 15)
             Text(tab.label.isEmpty ? "New Tab" : tab.label)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .foregroundStyle(hovering ? Palette.ink : Palette.ink.opacity(0.75))
@@ -374,7 +293,7 @@ private struct OpenTabRow: View {
         }
         .padding(.horizontal, 10)
         .frame(height: 28)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? Palette.hover : .clear))
+        .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.hover : .clear))
         .contentShape(Rectangle())
         .onTapGesture(perform: bring)
         .onHover { hovering = $0 }
@@ -442,9 +361,9 @@ private struct PaneQuestionCard: View {
             }
             .padding(18)
             .frame(width: min(380, max(0, width - 32)))
-            .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-            .shadow(color: .black.opacity(0.14), radius: 18, y: 6)
+            .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Round.card, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+            .depth(.menu)
             .simultaneousGesture(TapGesture().onEnded { browser.focusPane(tab) })
             .padding(.top, 56)
         }
@@ -464,7 +383,7 @@ private struct PaneQuestionCard: View {
     private func choice(_ title: String, strong: Bool, act: @escaping () -> Void) -> some View {
         Button(action: act) {
             Text(title)
-                .font(.system(size: 12.5, weight: strong ? .medium : .regular))
+                .font(.system(size: 13, weight: strong ? .medium : .regular))
                 .foregroundStyle(strong ? Palette.ground : Palette.ink)
                 .padding(.horizontal, 14)
                 .frame(height: 26)

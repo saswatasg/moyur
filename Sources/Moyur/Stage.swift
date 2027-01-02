@@ -99,8 +99,19 @@ struct Page: View {
                     .transition(.opacity)
             }
 
-            if let failure = tab.failure {
-                Trouble(message: failure, vpn: VPN.shared.isFailure(failure)) { tab.reload() }
+            if tab.failure == DangerousSites.failure {
+                DangerPage(host: (tab.failedAt ?? tab.address)?.host(), hasBack: tab.canLeaveDanger,
+                           leave: { [weak browser, weak tab] in tab.map { DangerousSites.leave($0, in: browser) } },
+                           anyway: { [weak tab] in tab.map(DangerousSites.openAnyway) })
+                    .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+                    .transition(.opacity)
+            } else if let failure = tab.failure {
+                Trouble(message: failure, vpn: VPN.shared.isFailure(failure), ground: Color(nsColor: tab.emptyTone),
+                        back: tab.canGoBack ? { [weak tab] in tab?.back() } : nil,
+                        anyway: failure == PrivateWindow.notSecure ? { [weak browser, weak tab] in
+                            if let tab { browser?.secret?.openAnyway(tab) }
+                        } : nil) { tab.reload() }
+                    .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
                     .transition(.opacity)
             }
 
@@ -189,7 +200,7 @@ private struct Disc: View {
                 .foregroundStyle(Palette.ink.opacity(0.4 + 0.6 * grown))
         }
         .frame(width: 52, height: 52)
-        .shadow(color: .black.opacity(0.12), radius: 16, y: 6)
+        .depth(.menu)
         .scaleEffect(scale)
         .opacity(pull.going ? 0 : 1)
         // Whole from the first point, a little way in from the edge, drawn
@@ -223,7 +234,7 @@ private struct HistoryList: View {
                     icon(stop.url)
                         .frame(width: 14, height: 14)
                     Text(stop.title.isEmpty ? (stop.url.host() ?? stop.url.absoluteString) : stop.title)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(index == pull.picked ? Palette.ink : Palette.ink.opacity(0.75))
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -232,16 +243,16 @@ private struct HistoryList: View {
                 .padding(.horizontal, 9)
                 .frame(height: 28)
                 .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
                         .fill(Palette.ink.opacity(index == pull.picked ? 0.10 : 0))
                 )
             }
         }
         .padding(5)
         .frame(width: 240)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.box, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.box, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .depth(.menu)
         .scaleEffect(pull.going ? 0.96 : 1)
         .opacity(pull.going ? 0 : 1)
         .offset(x: (pull.back ? 1 : -1) * (10 + reach * 0.2), y: slide)
@@ -366,6 +377,10 @@ final class StageView: NSView {
     func letGo(_ page: NSView) {
         guard parting === page else { return }
         parting = nil
+        // Nothing of it to float, and on a call: it stays, unseen, as any
+        // call does (see calls). Every call plays a video, so each was asked
+        // after as one to float, and taken out of the window here.
+        if page.superview === self, page !== wanted, Self.onCall(page) { return hold(page) }
         if page.superview === self, page !== wanted { page.removeFromSuperview() }
         page.alphaValue = 1
     }
@@ -391,7 +406,7 @@ final class StageView: NSView {
     }
 
     /// The window's page card, once the window drives it (ContentView's
-    /// CardClip): the card can be smaller than the page while ⌘S moves the
+    /// CardClip): the card can be smaller than the page while ⌃⌘S moves the
     /// column, the page laid out once at its new size and the card closing
     /// in or opening out over it, and a clip of SwiftUI's never reached the
     /// web view, which ran past the window's edge with its round corners.
@@ -405,6 +420,9 @@ final class StageView: NSView {
     /// How much smaller than this view the card is, across and down.
     private var cardShort = CGSize.zero
     private var cardCorner: CGFloat = 0
+    /// Which of its corners are round: of a page beside a cut, those at the cut.
+    private var cardCorners = StageView.everyCorner
+    static let everyCorner: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
     /// Made once and kept: no layer is made while the card moves.
     private lazy var cardMask: CALayer = {
         let mask = CALayer()
@@ -425,8 +443,9 @@ final class StageView: NSView {
     }
 
     /// Cut by a stage of two pages, which works out each page's share.
-    func clip(short: CGSize, corner: CGFloat) {
+    func clip(short: CGSize, corner: CGFloat, corners: CACornerMask = StageView.everyCorner) {
         cardDriven = true
+        cardCorners = corners
         cardSize = nil
         cardShort = short
         cardCorner = corner
@@ -445,6 +464,7 @@ final class StageView: NSView {
         if cardShort.width < 0.25, cardShort.height < 0.25 {
             if layer.mask != nil { layer.mask = nil }
             layer.cornerRadius = cardCorner
+            layer.maskedCorners = cardCorners
             layer.cornerCurve = .continuous
             layer.masksToBounds = cardCorner > 0
         } else {
@@ -452,6 +472,7 @@ final class StageView: NSView {
             layer.masksToBounds = false
             let size = CGSize(width: max(0, bounds.width - cardShort.width), height: max(0, bounds.height - cardShort.height))
             cardMask.cornerRadius = cardCorner
+            cardMask.maskedCorners = cardCorners
             cardMask.frame = CGRect(x: 0, y: isFlipped ? 0 : bounds.height - size.height, width: size.width, height: size.height)
             if layer.mask !== cardMask { layer.mask = cardMask }
         }
@@ -758,6 +779,11 @@ struct Trouble: View {
     let message: String
     /// The VPN's page: Reconnect and Turn VPN Off in place of Try again.
     var vpn = false
+    var ground = Palette.ground
+    /// To the page before, where there is one.
+    var back: (() -> Void)?
+    /// The private window's: a site without HTTPS, opened all the same.
+    var anyway: (() -> Void)?
     let retry: () -> Void
 
     var body: some View {
@@ -765,7 +791,7 @@ struct Trouble: View {
         VStack(spacing: 10) {
             VStack(spacing: 4) {
                 Text(lines.first ?? message)
-                    .font(.system(size: 14))
+                    .font(.system(size: 13))
                     .foregroundStyle(Palette.ink)
                 if lines.count > 1 {
                     Text(lines[1])
@@ -778,6 +804,11 @@ struct Trouble: View {
                     Pill(L.t("vpn.reconnect"), filled: true) { VPN.shared.reconnect() }
                     Pill(L.t("vpn.turnOffVPN")) { VPN.shared.turnOff() }
                 }
+            } else if let anyway {
+                HStack(spacing: 10) {
+                    if let back { Pill("Go Back", filled: true, ground: ground, action: back) }
+                    Pill("Open Anyway", ground: ground, action: anyway)
+                }
             } else {
                 Button("Try again", action: retry)
                     .buttonStyle(.plain)
@@ -786,7 +817,7 @@ struct Trouble: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.ground)
+        .background(ground)
     }
 }
 
@@ -847,6 +878,8 @@ struct DragStrip: NSViewRepresentable {
     /// points in a 52-point strip, and the 12 above and below each were the
     /// one stretch of the top of the window nothing could take hold of.
     var band: CGFloat? = nil
+    /// How far under the strip's middle they stand (Metrics.stripDrop).
+    var drop: CGFloat = 0
     /// Stands in for the title bar's own double-click, in a strip that is
     /// empty tab-row rather than title bar: the empty space below or after
     /// the tabs, where a double-click opens a new tab instead of zooming the
@@ -889,6 +922,7 @@ struct DragStrip: NSViewRepresentable {
         view.below = below
         view.trailing = trailing
         view.band = band
+        view.drop = drop
         view.onDoubleClick = onDoubleClick
         view.rightMenu = menu
         view.overPage = overPage
@@ -899,13 +933,14 @@ struct DragStrip: NSViewRepresentable {
         var below: CGFloat = 0 { didSet { if below != oldValue { aimCursor() } } }
         var trailing: CGFloat = 0 { didSet { if trailing != oldValue { aimCursor() } } }
         var band: CGFloat? { didSet { if band != oldValue { aimCursor() } } }
+        var drop: CGFloat = 0 { didSet { if drop != oldValue { aimCursor() } } }
 
         /// Whether `inside` (the strip's own, from the bottom) is in a
         /// reserved run's band: theirs, not the strip's.
         private func reservedAt(_ inside: NSPoint) -> Bool {
             guard inside.x < reserved || inside.x > bounds.width - trailing else { return false }
             guard let band else { return true }
-            return abs(inside.y - bounds.height / 2) <= band / 2
+            return abs(inside.y - (bounds.height / 2 - drop)) <= band / 2
         }
         var onDoubleClick: (() -> Void)?
         var rightMenu: (() -> NSMenu?)?
@@ -1232,10 +1267,9 @@ struct DragStrip: NSViewRepresentable {
             for run in runs where run.width > 0 && run.height > 0 { addCursorRect(run, cursor: .arrow) }
             // Above and below the reserved runs' band, the whole width.
             guard let band, below == 0 else { return }
-            let edge = max(0, (bounds.height - band) / 2)
-            guard edge > 0 else { return }
-            addCursorRect(NSRect(x: 0, y: 0, width: bounds.width, height: edge), cursor: .arrow)
-            addCursorRect(NSRect(x: 0, y: bounds.height - edge, width: bounds.width, height: edge), cursor: .arrow)
+            let under = max(0, (bounds.height - band) / 2 - drop), over = max(0, (bounds.height - band) / 2 + drop)
+            if under > 0 { addCursorRect(NSRect(x: 0, y: 0, width: bounds.width, height: under), cursor: .arrow) }
+            if over > 0 { addCursorRect(NSRect(x: 0, y: bounds.height - over, width: bounds.width, height: over), cursor: .arrow) }
         }
 
         private func aimCursor() { window?.invalidateCursorRects(for: self) }

@@ -67,11 +67,16 @@ final class TabDrag: ObservableObject {
         let side: Side
         /// The tab being carried, to name it in the half it would take.
         var sourceID: Tab.ID? = nil
+        /// Over New Window, at the page's foot; and whether it is offered.
+        var window = false
+        var leaves = false
     }
 
     enum Drop {
         case stage(Tab, onLeft: Bool)
         case strip(Tab?)
+        /// Into a window of its own.
+        case window(Tab)
         case outside
         case cancelled
     }
@@ -103,7 +108,7 @@ final class TabDrag: ObservableObject {
     /// The page a carried tab is over, anywhere on it, when that page could
     /// be split with it: its edges are shown as the places that split it
     /// (see SplitDropHint), before the hand has reached one or stopped.
-    /// Over the middle nothing splits, and nothing used to say where would.
+    /// Let go anywhere on it, the nearer side takes the tab (`preview`).
     @Published private(set) var over: Over?
 
     struct Over: Equatable {
@@ -133,13 +138,17 @@ final class TabDrag: ObservableObject {
     private var putAway: Tab.ID?
     private var escapeMonitor: Any?
 
-    /// Only a page's edges split it, a band of either side about a quarter
-    /// of its width, and no narrower than this: carried across the middle
-    /// of a page on its way elsewhere, a tab splits nothing.
+    /// The edges of a page that split it for a carried link, which the page
+    /// itself may want anywhere else on it. A tab splits it wherever it is:
+    /// the half under the hand is the half it takes.
     static let band: CGFloat = 120
     static let bandShare: CGFloat = 0.24
-    /// How far out of the band the pointer goes before a shown split lets go.
-    static let slack: CGFloat = 20
+    /// How far past the middle the pointer goes before the side shown changes.
+    static let slack: CGFloat = 30
+    /// Over a page this long, the split shows though the hand never rested.
+    nonisolated static let lingers: TimeInterval = 0.22
+    /// The page under the hand, and since when.
+    private var lingering: (page: Tab.ID, since: TimeInterval)?
     /// The pointer at rest in a band — moved less than this in `still` — is
     /// what shows the split. No fixed wait, and no flicker from a tab
     /// carried straight across.
@@ -201,14 +210,28 @@ final class TabDrag: ObservableObject {
             return false
         }
         if separation != nil { showSeparation(nil) }
+        let leaves = sourceTab.pin == nil && !sourceTab.bench && !browser.isPrivate && browser.tabs.count > 1
+        if case .window(let page) = matched, let shown = preview, shown.targetID == page.id {
+            let wanted = Preview(browserID: shown.browserID, targetID: page.id, side: shown.side, sourceID: sourceTab.id, window: true, leaves: leaves)
+            if preview != wanted {
+                preview = wanted
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            }
+            return true
+        }
         guard case .stage(let page, let onLeft) = matched else {
             recheck?.cancel()
+            lingering = nil
             if preview != nil { preview = nil }
             return false
         }
-        let wanted = Preview(browserID: ObjectIdentifier(browser), targetID: page.id, side: onLeft ? .left : .right, sourceID: sourceTab.id)
+        let since = ProcessInfo.processInfo.systemUptime
+        if lingering?.page != page.id { lingering = (page.id, since) }
+        let lingered = lingering.map { since - $0.since >= TabDrag.lingers } ?? false
+        let wanted = Preview(browserID: ObjectIdentifier(browser), targetID: page.id, side: onLeft ? .left : .right, sourceID: sourceTab.id, leaves: leaves)
         if preview == wanted { return true }
-        guard settled(at: point) else {
+        // Shown already, it only changes sides: at once.
+        guard preview?.targetID == page.id || lingered || settled(at: point) else {
             // Look again once it may have stopped: a hand at rest sends
             // nothing more to look at.
             recheck?.cancel()
@@ -275,9 +298,11 @@ final class TabDrag: ObservableObject {
             result = match(browser: browser, source: source, at: point)
             // A split only where one was shown.
             if case .stage(let page, let onLeft) = result,
-               preview != Preview(browserID: ObjectIdentifier(browser), targetID: page.id, side: onLeft ? .left : .right, sourceID: sourceTab?.id) {
+               preview.map({ $0.browserID == ObjectIdentifier(browser) && $0.targetID == page.id
+                   && $0.side == (onLeft ? .left : .right) && !$0.window }) != true {
                 result = .outside
             }
+            if case .window(let page) = result, preview.map({ $0.window && $0.targetID == page.id }) != true { result = .outside }
             // A pair apart only where that was shown.
             if case .strip(let place) = result,
                separation.map({ $0.leaving == source.id && $0.before == place?.id }) != true {
@@ -288,6 +313,17 @@ final class TabDrag: ObservableObject {
         }
         clear()
         return (source, result, point)
+    }
+
+    /// A tab let go over a page: beside it, or in a window of its own, as the
+    /// page showed.
+    static func land(_ finished: (source: Tab, drop: Drop, point: NSPoint), in browser: Browser) {
+        switch finished.drop {
+        case .stage(let target, let onLeft): browser.pair(finished.source, with: target, onLeft: onLeft)
+        // Once the gesture is over: its row goes with the tab.
+        case .window: DispatchQueue.main.async { browser.moveToWindow(finished.source, nil, at: finished.point) }
+        default: break
+        }
     }
 
     /// The drag callback is delivered with a window-local NSEvent. Use that
@@ -383,6 +419,7 @@ final class TabDrag: ObservableObject {
         recheck?.cancel()
         recheck = nil
         trail = []
+        lingering = nil
         preview = nil
         over = nil
         showSeparation(nil)
@@ -436,13 +473,13 @@ final class TabDrag: ObservableObject {
             view.kind == .stage && view.tab.map { browser.canJoin(source, beside: $0) } == true
         }), let page = stage.tab {
             let frame = window.convertToScreen(stage.convert(stage.bounds, to: nil))
-            let band = max(TabDrag.band, frame.width * TabDrag.bandShare)
             // The side shown keeps a little more room before it lets go.
             let shown = preview?.targetID == page.id ? preview?.side : nil
-            let left = band + (shown == .left ? TabDrag.slack : 0)
-            let right = band + (shown == .right ? TabDrag.slack : 0)
-            if point.x <= frame.minX + left { return .stage(page, onLeft: true) }
-            if point.x >= frame.maxX - right { return .stage(page, onLeft: false) }
+            if shown != nil, PaneStage.stages.object(forKey: window)?.overNewWindow(window.convertPoint(fromScreen: point)) == true {
+                return .window(page)
+            }
+            let middle = frame.midX + (shown == .left ? TabDrag.slack : shown == .right ? -TabDrag.slack : 0)
+            return .stage(page, onLeft: point.x < middle)
         }
         guard browser.split(for: source) != nil else { return .outside }
         let pair = browser.split(for: source)

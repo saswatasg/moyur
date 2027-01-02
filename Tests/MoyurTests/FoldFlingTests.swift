@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import Moyur
 
-/// The column folded with ⌘S, the window away from the screen's left edge
+/// The column folded with ⌃⌘S, the window away from the screen's left edge
 /// (another app beside it): a hand flung at the edge goes from the page to
 /// well past it between two samples of the pointer, and was seen neither at
 /// the edge nor in the band just past it (idea 1144). The crossing itself

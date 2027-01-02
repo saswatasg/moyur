@@ -4,11 +4,9 @@ import Foundation
 // handful of words that mean "go here in the app" rather than "go here on
 // the web". Only the whole word runs on Return, so a search that starts
 // with one still searches; part of a word is just offered lower in the
-// list. On unless turned off (Settings › Tabs and spaces › Opening and
-// starting › Address bar commands), since 25 Nov 2026: whoever
-// wants "settings" alone sent to their search engine turns it off.
+// list.
 //
-// With it on, every menu command (Shortcuts.swift's Command) is offered
+// Every menu command (Shortcuts.swift's Command) is offered
 // too, as in Arc's Command Bar, found by the words of its name, and every
 // Settings page by its name: under what was typed, so Return still goes
 // where it went, and run through the menu's own action.
@@ -18,6 +16,7 @@ enum AddressCommand: Equatable {
     case settings
     case newTab
     case newPrivateTab
+    case newPrivateWindow
     case newSpace
     case bookmarks
     case history
@@ -31,7 +30,7 @@ enum AddressCommand: Equatable {
 
     /// The words, which run on Return when typed whole.
     static let allCases: [AddressCommand] = [
-        .settings, .newTab, .newPrivateTab, .newSpace, .bookmarks, .history, .downloads, .passwords, .toggleSidebar,
+        .settings, .newTab, .newPrivateTab, .newPrivateWindow, .newSpace, .bookmarks, .history, .downloads, .passwords, .toggleSidebar,
     ]
 
     /// What you'd type to reach it. The first is what the list shows.
@@ -40,6 +39,7 @@ enum AddressCommand: Equatable {
         case .settings: return ["settings", "preferences"]
         case .newTab: return ["new tab"]
         case .newPrivateTab: return ["new private tab", "private tab"]
+        case .newPrivateWindow: return ["new private window", "private window"]
         case .newSpace: return ["new space"]
         case .bookmarks: return ["bookmarks"]
         case .history: return ["history"]
@@ -64,6 +64,7 @@ enum AddressCommand: Equatable {
         case .settings: return "app.settings"
         case .newTab: return "file.newTab"
         case .newPrivateTab: return "file.newPrivateTab"
+        case .newPrivateWindow: return "file.newPrivateWindow"
         case .bookmarks: return "bookmarks.show"
         case .history: return "history.show"
         case .downloads: return "history.downloads"
@@ -92,6 +93,7 @@ enum AddressCommand: Equatable {
         case .settings: browser.tuning = true
         case .newTab: browser.newTab()
         case .newPrivateTab: browser.newShyTab()
+        case .newPrivateWindow: Browsers.newPrivateWindow()
         case .newSpace: browser.askForSpace()
         case .bookmarks: browser.bookmarking = true
         case .history: browser.recalling = true

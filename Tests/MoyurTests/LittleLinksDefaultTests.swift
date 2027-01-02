@@ -1,8 +1,8 @@
 import XCTest
 @testable import Moyur
 
-/// Small windows for links are on for a new install and stay off for one
-/// from before (Preferences.settleLittleLinks), each in a settings suite of
+/// Links from other apps are ordinary tabs, for a new install and for one
+/// from before (Preferences.settleLittleLinks), unless chosen; each in a settings suite of
 /// its own, removed afterwards.
 final class LittleLinksDefaultTests: XCTestCase {
     private var suite = ""
@@ -22,9 +22,9 @@ final class LittleLinksDefaultTests: XCTestCase {
 
     private var little: Bool? { store.object(forKey: Preferences.littleKey) as? Bool }
 
-    func testANewInstallGetsSmallWindows() {
+    func testANewInstallGetsTabs() {
         Preferences.settleLittleLinks(in: store)
-        XCTAssertEqual(little, true)
+        XCTAssertEqual(little, false)
     }
 
     func testAnInstallFromBeforeKeepsThemOff() {
@@ -36,10 +36,21 @@ final class LittleLinksDefaultTests: XCTestCase {
         }
     }
 
-    func testAChoiceMadeStands() {
-        store.set(true, forKey: "welcomed")
+    /// On, written down by a new install's first launch rather than chosen.
+    func testTheEarlierDefaultIsTakenBackOnce() {
+        store.set(SyncDefault.new, forKey: SyncDefault.key)
         store.set(true, forKey: Preferences.littleKey)
-        Preferences.settleLittleLinks(in: store)
+        Preferences.settleLittleLinks(in: store, testing: false)
+        XCTAssertEqual(little, false)
+        store.set(true, forKey: Preferences.littleKey)
+        Preferences.settleLittleLinks(in: store, testing: false)
+        XCTAssertEqual(little, true, "chosen since")
+    }
+
+    func testAChoiceMadeStands() {
+        store.set(SyncDefault.existing, forKey: SyncDefault.key)
+        store.set(true, forKey: Preferences.littleKey)
+        Preferences.settleLittleLinks(in: store, testing: false)
         XCTAssertEqual(little, true)
 
         store.removePersistentDomain(forName: suite)
@@ -49,11 +60,12 @@ final class LittleLinksDefaultTests: XCTestCase {
     }
 
     /// The second launch of a new install finds the lines the first one
-    /// wrote, and still has small windows on.
+    /// wrote, and leaves a choice made since alone.
     func testSettledOnceForANewInstall() {
         Preferences.settleLittleLinks(in: store)
         store.set(true, forKey: "welcomed")
         store.set(false, forKey: "passkeys.for")
+        store.set(true, forKey: Preferences.littleKey)
         Preferences.settleLittleLinks(in: store)
         XCTAssertEqual(little, true)
     }

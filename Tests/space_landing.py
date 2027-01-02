@@ -65,7 +65,7 @@ def main():
 
         # Point 3: the space coming in, drawn folded.
         space(action="go", index=1); time.sleep(0.8)
-        r = space(action="hold", dx=-30)
+        r = space(action="hold", dx=-24)
         d = r.get("drawn", {}).get("Two", {})
         t.ok("mid-swipe, the space coming in draws its group folded",
              r.get("swipe", 0) != 0 and [(x["name"], x["collapsed"], x["tabs"]) for x in d.get("groups", [])]

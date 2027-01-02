@@ -126,8 +126,8 @@ final class FoldedColumnDragTests: XCTestCase {
     }
 
     private func rowPoint(_ index: Int, in window: NSWindow) -> NSPoint {
-        // Under New tab, at the top of the column with titles (SideBar.newTabTop).
-        NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - 14 - CGFloat(index) * 28)
+        // Under the Tabs heading (SideBar).
+        NSPoint(x: 70, y: window.frame.height - ColumnRows.top - 14 - CGFloat(index) * 28)
     }
 
     private func send(_ type: NSEvent.EventType, at point: NSPoint, in window: NSWindow) async throws {

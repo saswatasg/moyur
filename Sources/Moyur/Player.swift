@@ -73,8 +73,9 @@ extension Browser {
     }
 
     /// Moyur: the tab playing out of sight, in any layout, for the media
-    /// button beside the tabs or in the Dock (MoyurDoors, NowPlayingDoor).
+    /// button (MoyurDoors, NowPlayingDoor).
     var nowPlaying: Tab? {
+        guard prefs.showsPlayer else { return nil }
         let shown = visibleTabIDs
         for id in sounding.reversed() where !shown.contains(id) && id != floating {
             if let tab = tabs.first(where: { $0.id == id }) { return tab }
@@ -109,6 +110,7 @@ struct PlayerRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Mark(icon: tab.icon, letter: tab.monogram, size: prefs.roomyTabs ? 17 : 15)
+                .frame(width: Metrics.sideIcon)
             Text(tab.label)
                 .font(.system(size: prefs.sideTitle))
                 .lineLimit(1)
@@ -123,23 +125,25 @@ struct PlayerRow: View {
             }
             // Moyur: the video out over every app, without going to the tab.
             PlayerButton(symbol: "pip.enter", help: "Float the Video") { browser.floatOut(tab) }
+            // The same buttons as the card across the top (NowPlayingCard).
+            PlayerButton(symbol: tab.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", help: L.t(tab.muted ? "media.unmute" : "media.mute")) { tab.toggleMute() }
             PlayerButton(symbol: tab.stilled ? "play.fill" : "pause.fill", help: tab.stilled ? "Play" : "Pause") {
                 if tab.stilled { tab.playAgain() } else { tab.still() }
             }
         }
-        .padding(.leading, 10)
+        .padding(.leading, Metrics.sideLead)
         .padding(.trailing, 7)
         .frame(height: prefs.sideRow)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .fill(hovering ? greys.hover : .clear)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         // The buttons take their own clicks; the rest of the row is the way
         // to the tab.
         .onTapGesture { browser.select(tab) }
@@ -152,7 +156,7 @@ struct PlayerRow: View {
 
 /// One of the row's buttons, drawn as the tab's speaker is: a symbol, with
 /// the cross's faint disc behind it under the pointer.
-private struct PlayerButton: View {
+struct PlayerButton: View {
     let symbol: String
     let help: String
     let act: () -> Void
@@ -171,6 +175,7 @@ private struct PlayerButton: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help(help)
+        .accessibilityLabel(help)
         .animation(Motion.quick, value: hovering)
     }
 }

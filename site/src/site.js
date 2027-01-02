@@ -358,6 +358,7 @@
     if (!cv.getContext || still) return;
     var marks = ['#ai', '#answers', '#quiet', '#agents', '#themes', '#tour', '#features', '#switching', '#trust', '#questions'].map(function (id) { return document.querySelector(id); }).filter(Boolean);
     var foot = document.querySelector('canvas[data-train]');
+    var spoken = document.querySelector('.drift'), from = 0, to = 0;
     var W = 0, H = 0, fh = 0, fw = 0, rest = 0, dim = 1, tops = [];
     var cur = null, running = false;
     function ease(t) { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); }
@@ -384,12 +385,15 @@
     function measure() {
       var y = window.scrollY;
       tops = marks.map(function (m) { return m.getBoundingClientRect().top + y; });
+      if (spoken) { var r = spoken.getBoundingClientRect(); from = r.top + y; to = from + 260; }
     }
     function aim() {
       var y = window.scrollY, line = y + H * 0.42, turns = 0;
       for (var i = 0; i < tops.length; i++) turns += ease((line - tops[i]) / (H * 0.6) + 0.5);
       var side = -Math.cos(Math.PI * turns);
       var out = { x: W / 2 + side * rest, y: H * 0.42 + Math.sin(y / 230) * H * 0.03, r: side * -12 + Math.sin(y / 170) * 9, a: dim, s: 1 };
+      // The languages cross the whole width, so it steps back behind them.
+      if (spoken) out.a *= 1 - 0.82 * ease((y + H - from) / (H * 0.3)) * ease((to - y) / (H * 0.3));
       // The last stretch: across to the middle and down into the train.
       var max = document.documentElement.scrollHeight - H, end = ease((y - (max - H * 0.7)) / (H * 0.7));
       if (end > 0 && foot) {
@@ -526,8 +530,32 @@
     var button = pill.querySelector('[data-send]');
     if (button) button.addEventListener('click', function () { send(button); });
     pill.hidden = false;
-    // It is there the whole way down: it rises once, as the page opens.
-    window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { pill.classList.add('shown'); }); });
+    // One Download button is in sight the whole way down. Where one of the
+    // page's own is (the first screen's, and the ones at the end), it is
+    // that one; everywhere else it is the pill. The first screen's fades as
+    // it lifts, so it counts as gone before it is, and the two overlap
+    // rather than leave a gap.
+    var floor = document.querySelector('[data-floor]');
+    var own = Array.prototype.slice.call(document.querySelectorAll('.hero .actions .button:not(.quiet), .builds .button'));
+    var words = document.querySelector('.hero .copy'), asked = false, out = null;
+    function look() {
+      asked = false;
+      var tall = window.innerHeight;
+      var near = own.some(function (el) {
+        var r = el.getBoundingClientRect();
+        if (!r.height || r.top < 64 || r.bottom > tall - 8) return false;
+        return !(words && words.contains(el)) || parseFloat(window.getComputedStyle(words).opacity) > 0.6;
+      });
+      if (out === !near) return;
+      out = !near;
+      pill.classList.toggle('shown', out);
+      if (floor) floor.classList.toggle('shown', out);
+    }
+    function soon() { if (!asked) { asked = true; window.requestAnimationFrame(look); } }
+    window.addEventListener('scroll', soon, { passive: true });
+    window.addEventListener('resize', soon);
+    window.addEventListener('load', soon);
+    window.requestAnimationFrame(soon);
   })();
 
   document.querySelectorAll('pre[data-copy]').forEach(function (pre) {

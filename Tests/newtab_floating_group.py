@@ -89,10 +89,9 @@ def main():
         t.ok("…and it is the one in front", name(next(x for x in s["tabs"] if x["id"] == s["activeID"])) == "fresh",
              s["activeID"])
         t.ok("…the group keeps its two tabs", [p for p, g in row(s) if g] == ["a", "b"], row(s))
-        # But for the empty tab the window opened with, which ⌘T with the
-        # setting off takes for its own and the field leaves where it was.
+        # But for the empty tabs, which only ⌘T with the setting off makes.
         pages = [x for x in row(s) if x[0]]
-        t.ok("…and the row is the one the setting off gives", pages == row(plain), (pages, row(plain)))
+        t.ok("…and the row is the one the setting off gives", pages == [x for x in row(plain) if x[0]], (pages, row(plain)))
 
         # Over a tab in no group: beside it, as before.
         s = new_tab(c, "beside")

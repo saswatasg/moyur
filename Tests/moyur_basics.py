@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Moyur's own parts, checked in a hidden probe: gestures off unless asked,
-the lean-to-loaded dial, focus and its quiet sites, the language, and themes
+"""Moyur's own parts, checked in a hidden probe: the swipes,
+the ⋮ menu, focus and its quiet sites, the language, and themes
 someone made, shared as text.
 
 Build first (`./build.sh`), then `python3 Tests/moyur_basics.py`. It uses
@@ -23,39 +23,28 @@ def ui(**f): return sv.cmd({"do": "ui", **f})
 
 
 def case_gestures(t):
-    """swipes and the window's edge are off unless turned on"""
+    """two fingers go back and forward; the other swipes are off unless asked"""
     sv.setup(**{"moyur.gestures": False}); sv.launch()
     p = moyur()
-    t.ok("gestures off by default", p["gestures"] is False, p)
-    t.ok("…so a sideways scroll is never a swipe back", p["followsTheMac"] is False, p)
+    t.ok("the other gestures off by default", p["gestures"] is False, p)
+    t.ok("…the swipe back on, as the Mac has it", p["swipesPages"] is True, p)
     sv.quit(); time.sleep(0.5)
-    sv.setup(**{"moyur.gestures": True}); sv.launch()
-    t.ok("turned on, they stay on after a launch", moyur()["gestures"] is True)
+    sv.setup(**{"moyur.gestures": True, "swipe.pages": False}); sv.launch()
+    p = moyur()
+    t.ok("turned on, they stay on after a launch", p["gestures"] is True)
+    t.ok("…and a swipe back turned off is never one", p["swipesPages"] is False and p["followsTheMac"] is False, p)
 
 
-def case_dial(t):
-    """each stop of the dial sets the tools, their place, the bar and the fold"""
-    sv.setup(); sv.launch()
-    ui(sidebar=True, side="left")
-    ui(dial="page"); time.sleep(1.2)
-    p = moyur()
-    t.ok("Just the Page folds the tabs away", p["folded"] and p["stop"] == "page", p)
-    ui(dial="calm"); time.sleep(1.2)
-    p = moyur()
-    t.ok("Calm brings them back, four tools with the tabs",
-         not p["folded"] and p["position"] == "tabs" and set(p["tools"]) == {"history", "focus", "theme", "shortcuts"}, p)
-    ui(dial="balanced"); time.sleep(0.5)
-    p = moyur()
-    t.ok("Balanced adds reading and read aloud", {"reader", "readAloud"} <= set(p["tools"]), p)
-    ui(dial="power"); time.sleep(0.5)
-    p = moyur()
-    # Every tool includes the VPN (0.3.0), shown once a configuration is
-    # brought in (DockStore.Tool.offered); there is none here.
-    t.ok("Power: every tool, with the tabs",
-         len(p["tools"]) == 10 and {"todo", "notes", "vpn"} <= set(p["tools"]) and p["position"] == "tabs" and not p["bookmarksBar"], p)
-    ui(dial="everything"); time.sleep(0.5)
-    p = moyur()
-    t.ok("Everything: the same, and the bookmarks bar", p["bookmarksBar"] and p["position"] == "tabs", p)
+def case_more(t):
+    """the ⋮ holds every tool, by the same names in both layouts"""
+    sv.setup(sidebar=False); sv.launch(); sv.page("one"); time.sleep(1)
+    lists = []
+    for side in (False, True):
+        ui(sidebar=side); time.sleep(1)
+        lists.append([x.split(" (")[0].rstrip("…") for x in sv.cmd({"do": "moremenu"})["items"]])
+    t.ok("one menu in both layouts", lists[0] == lists[1], lists)
+    want = {"New Private Window", "History", "Bookmarks", "Todo", "Notes", "Focus Timer", "Theme", "Keyboard Shortcuts", "Settings"}
+    t.ok("every tool is in it", want <= {x for x in lists[0]}, want - set(lists[0]))
 
 
 def case_focus(t):
@@ -120,7 +109,7 @@ def case_themes(t):
 
 def main():
     t = sv.T()
-    cases = [case_gestures, case_dial, case_focus, case_language, case_themes]
+    cases = [case_gestures, case_more, case_focus, case_language, case_themes]
     try:
         for case in cases:
             print(case.__doc__)

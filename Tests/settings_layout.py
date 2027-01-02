@@ -29,8 +29,8 @@ BEFORE = {
     "quit.confirm": "quitting", "downloads": "save to", "downloads.ask": "ask where",
     "downloads.button": "downloads button", "look": "dark mode", "pages.dusk": "darken",
     "sidebar": "sidebar", "sidebar.position": "right", "sidebar.hides": "hide the column",
-    "layout.cards": "card", "toolbar.left": "back forward", "sidebar.roomy": "roomier",
-    "glyph": "favicon", "tabs.reading": "how far", "tabs.give": "pressed", "bookmarks.bar": "bookmarks bar",
+    "layout.cards": "card", "sidebar.roomy": "roomier",
+    "glyph": "favicon", "bookmarks.bar": "bookmarks bar",
     "motion.light": "low power", "tabs.newPlace": "new tab position", "tabs.newAfterLast": "last tab",
     "tabs.lazy": "background tabs", "tabs.popupWindows": "pop-ups", "tabs.sleep": "sleep",
     "tabs.sleep.pace": "sleep", "tabs.close.after": "close tabs", "tabs.shortcuts": "numbers",
@@ -40,22 +40,13 @@ BEFORE = {
     "float.leave": "float", "float.away": "switch apps", "media.click": "autoplay",
     "fullscreen.escapeTwice": "esc", "fullscreen.keepsWindow": "desktop", "pageZoom": "zoom", "pages.120.mode": "120", "spaces": "spaces",
     "pins.home": "pins", "pins.peek": "pins", "pins.list": "pinned rows", "newtab.floating": "floating",
-    "commandbar": "commands", "start.fresh": "fresh window", "passwords.save": "save passwords",
+    "start.fresh": "fresh window", "passwords.save": "save passwords",
     "passwords.fill": "fill", "passkeys": "passkeys", "passwords.apple": "apple passwords",
     "shield": "ads", "sites.keep": "tracking", "notifications.ask": "notifications",
     "links.peek": "peek", "links.peekClick": "peek", "autoscroll": "middle button",
-    "swipe.history": "swipe", "auto.install": "updates", "bench": "script",
+    "swipe.pages": "back and forward", "swipe.history": "swipe", "auto.install": "updates", "bench": "script",
     "autocorrect": "spelling",
-    # Always on now: the find field says so.
-    "splitView": "split", "tabs.groups": "groups", "panel.sites": "side panel",
-    "translate.pages": "translate", "tabs.keepAwake": "awake", "search.sites": "site from the address",
-    "pins.shared": "every space", "pins.numberBack": "number again", "switcher.keys": "switcher",
-    "links.show": "where links go", "float.flicks": "flick",
 }
-ALWAYS = {"splitView", "tabs.groups", "panel.sites", "translate.pages", "tabs.keepAwake", "search.sites",
-          "pins.shared", "pins.numberBack", "switcher.keys", "links.show", "float.flicks"}
-
-
 def settings(**f): return sv.cmd({"do": "settings", **f})
 def read(key):
     out = subprocess.run(["defaults", "read", sv.SUITE, key], capture_output=True, text=True)
@@ -78,9 +69,8 @@ def case_reachable(t):
         found = settings(find=words)["found"]
         hit = [i for i in found if key in i["keys"]]
         t.ok(f"“{words}” finds {key}", bool(hit), [i["id"] for i in found])
-        if hit and key in ALWAYS:
-            t.ok(f"…and says {key} is always there", hit[0]["note"] and hit[0]["findOnly"], hit[0])
     t.ok("no key is left out of the rows", set(BEFORE) - {"auto.install"} <= keys, set(BEFORE) - keys)
+    t.ok("no row is only a note that something is always there", not [i for i in items if i["note"] and not i["findOnly"]], [i["id"] for i in items if i["note"]])
     # Every result names its section and group.
     found = settings(find="video")["found"]
     t.ok("results carry section and group", found and all(i["page"] and i["groupTitle"] for i in found), found)
@@ -92,11 +82,11 @@ def case_reachable(t):
     # what the menu bar sets in Settings too (179); to 195 on 8 Dec 2026,
     # when Settings › Agents gave agents a page of seven rows (186).
     t.ok("under two hundred rows in the sections", 105 <= len(shown) <= 195, len(shown))
-    t.ok("fourteen pages", len(every["rooms"]) == 14, [r["id"] for r in every["rooms"]])
-    t.ok("Moyur's own rows are in the index", {"moyur.language", "moyur.theme", "moyur.dial", "moyur.gestures"}
+    t.ok("fifteen pages", len(every["rooms"]) == 15, [r["id"] for r in every["rooms"]])
+    t.ok("Moyur's own rows are in the index", {"moyur.language", "moyur.theme", "swipe.pages", "moyur.gestures"}
          <= {i["id"] for i in items}, sorted(i["id"] for i in items if i["id"].startswith("moyur.")))
-    t.ok("“theme” finds the theme and its maker", {"moyur.theme", "moyur.themeMaker"}
-         <= {i["id"] for i in settings(find="theme")["found"]})
+    found = {i["id"] for i in settings(find="theme")["found"]}
+    t.ok("“theme” finds the theme, and no maker of them", "moyur.theme" in found and "moyur.themeMaker" not in found, sorted(found))
     t.ok("“hindi” finds the language", "moyur.language" in {i["id"] for i in settings(find="hindi")["found"]})
     t.ok("“gesture” finds swipes", "moyur.gestures" in {i["id"] for i in settings(find="gesture")["found"]})
     # Old addresses land in the new sections.

@@ -32,7 +32,7 @@ struct WindowRecord: Codable {
     /// merge, and is tucked only while out of sight (see Browsers.outOfSight).
     var merge: UUID?
     var tucked: Bool?
-    /// Its column, or the strip across the top, folded away with ⌘S (see
+    /// Its column, or the strip across the top, folded away with ⌃⌘S (see
     /// Fold.swift). Nil, as in any line written before it was kept: shown.
     var folded: Bool?
 
@@ -107,7 +107,7 @@ enum Browsers {
     /// under (#204); a test run's own.
     static let sceneID = Store.world.map { "search (\($0))" } ?? "search"
 
-    static var primary: Browser? { all.first }
+    static var primary: Browser? { all.first { !$0.isPrivate } }
     static var front: Browser? { Front.shared.browser ?? all.last }
 
     /// A window of Moyur's own (About, Mark Up) opened while the browser's
@@ -132,7 +132,7 @@ enum Browsers {
         all.append(browser)
         if Front.shared.browser == nil { Front.shared.set(browser) }
         // Extensions see every window (windows.getAll, a tab's windowId).
-        if #available(macOS 15.4, *) { Extensions.shared.attach(browser) }
+        if #available(macOS 15.4, *) { if !browser.isPrivate { Extensions.shared.attach(browser) } }
     }
 
     static func browser(for window: NSWindow?) -> Browser? {
@@ -164,7 +164,7 @@ enum Browsers {
         browser.shut = false
         Front.shared.set(browser)
         Spaces.current = browser.spaceID
-        if #available(macOS 15.4, *) { Extensions.shared.focused(browser) }
+        if #available(macOS 15.4, *) { if !browser.isPrivate { Extensions.shared.focused(browser) } }
     }
 
     // MARK: - opening
@@ -180,7 +180,7 @@ enum Browsers {
         }
         // Folded or not as the window it came from, as in Safari and Arc.
         var fresh = WindowRecord(space: front?.spaceID ?? Space.firstID)
-        if front?.isPopup == false, front?.folded == true { fresh.folded = true }
+        if front?.isSmall == false, front?.folded == true { fresh.folded = true }
         let browser = Browser(record: fresh)
         open(browser, frame: nil)
     }
@@ -281,7 +281,7 @@ enum Browsers {
 
     /// A window around `browser`, made here rather than by SwiftUI.
     static func open(_ browser: Browser, frame: NSRect?) {
-        let popup = browser.isPopup
+        let popup = browser.isSmall
         let host: NSView
         if popup {
             let view = NSHostingView(rootView: PopupWindowView(browser: browser).frame(minWidth: 200, minHeight: 150))
@@ -307,6 +307,10 @@ enum Browsers {
         // A popup has no ContentView.dress() to tie the browser to its window;
         // tied here, before extensions hear of it (#408, lulkebit).
         browser.window = window
+        browser.secret?.watch(window)
+        // The private window is dark whatever the theme, and says only that
+        // it is private in the Window menu and Mission Control.
+        if browser.isPrivate { window.appearance = NSAppearance(named: .darkAqua) }
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
         window.contentView = host
@@ -523,7 +527,7 @@ enum Browsers {
             LittleWindow.rehome(from: browser, to: heir)
             heir.writeSession(now: true)
         }
-        if #available(macOS 15.4, *) { Extensions.shared.detach(browser) }
+        if #available(macOS 15.4, *) { if !browser.isPrivate { Extensions.shared.detach(browser) } }
         browser.closeAll()
         ContentView.forget(browser)
         frames[ObjectIdentifier(browser)] = nil

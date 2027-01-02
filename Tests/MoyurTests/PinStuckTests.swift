@@ -91,7 +91,7 @@ final class PinStuckTests: XCTestCase {
         let room = browser.prefs.sideWidth - 20
         let last = try await carry(from: point(x: 10 + room / 6, y: Metrics.strip + 17, in: window), through: [
             point(x: 10 + room / 6, y: Metrics.strip + 40, in: window),
-            point(x: 80, y: Metrics.strip + 74 + 30 + 30 + 4, in: window),
+            point(x: 80, y: ColumnRows.top + ColumnRows.squares + 30 + 30 + 4, in: window),
         ], in: window)
         iconArrives(t[0], in: browser)
         try await settle()
@@ -103,7 +103,7 @@ final class PinStuckTests: XCTestCase {
         XCTAssertEqual(browser.squarePins.map(\.id), [t[0], t[1]].map(\.id))
         let loose = browser.tabs.filter { $0.pin == nil }
         for row in [1, 2, 0] {
-            try await click(point(x: 160, y: Metrics.strip + 74 + 14 + CGFloat(row) * 30, in: window), in: window)
+            try await click(point(x: 160, y: ColumnRows.top + ColumnRows.squares + 14 + CGFloat(row) * 30, in: window), in: window)
             XCTAssertEqual(browser.activeID, loose[row].id, "row \(row) where it was before the carry")
         }
     }
@@ -118,14 +118,16 @@ final class PinStuckTests: XCTestCase {
         browser.select(t[5])
         let window = makeWindow(browser)
         try await settle()
-        let top = Metrics.strip + 74
+        let top = ColumnRows.top + ColumnRows.squares
         let room = browser.prefs.sideWidth - 20
         let last = try await carry(from: point(x: 70, y: top + 14, in: window), through: [
             point(x: 70, y: Metrics.strip + 30, in: window),
             point(x: 10 + room / 2, y: Metrics.strip + 17, in: window),
         ], in: window)
         XCTAssertEqual(CarryGuard.count, 1, "carried")
-        let empty = point(x: 100, y: 480, in: window)
+        // Clear of the buttons at the column's foot: on ⋯, a real menu
+        // opened and the run waited on it for good.
+        let empty = point(x: 100, y: 400, in: window)
         try await post(.leftMouseDown, at: empty, in: window)
         try await post(.leftMouseUp, at: empty, in: window)
         try await settle()
@@ -151,7 +153,9 @@ final class PinStuckTests: XCTestCase {
         try await settle()
         var ended = 0
         CarryGuard.open(UUID()) { ended += 1 }
-        let empty = point(x: 100, y: 480, in: window)
+        // Clear of the buttons at the column's foot: on ⋯, a real menu
+        // opened and the run waited on it for good.
+        let empty = point(x: 100, y: 400, in: window)
         try await post(.leftMouseDown, at: empty, in: window)
         try await post(.leftMouseUp, at: empty, in: window)
         XCTAssertEqual(ended, 1)

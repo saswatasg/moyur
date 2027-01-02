@@ -95,7 +95,7 @@ final class AIHands {
             guard let ref = refs[on] else { return unknown(on) }
             // Where a link or a redirect left it, asked about before
             // anything is written there.
-            if let here = tab?.address, !(await may(here)) { return refused(here) }
+            if let here = tab?.pageAddress ?? tab?.address, !(await may(here)) { return refused(here) }
             return await carry(["do": "type", "element": ref.element, "text": text, "submit": send], "keyboard",
                              "Typed “\(AIDo.short(text, 50))”" + (ref.name.isEmpty ? "" : " in \(AIDo.short(ref.name, 40))"))
         case .choose(let on, let option):

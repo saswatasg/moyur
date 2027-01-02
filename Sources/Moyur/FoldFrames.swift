@@ -2,7 +2,7 @@ import AppKit
 import QuartzCore
 import WebKit
 
-/// ⌘S pressed over and over in a window that is drawn but never seen, and
+/// ⌃⌘S pressed over and over in a window that is drawn but never seen, and
 /// each slide timed frame by frame (Bench "foldframes", idea 847).
 ///
 /// A hidden probe draws nothing, so its browser window is first staged far
@@ -30,14 +30,13 @@ enum FoldFrames {
         let times = min(40, max(1, request["times"] as? Int ?? 10))
         let span = request["span"] as? Double ?? 0.6
         let rest = request["rest"] as? Double ?? 0.35
-        if let slides = request["slides"] as? Bool { browser.prefs.slidesColumn = slides }
         guard stage(window) else { answer(["error": "the window would have shown"]); return }
         // Half a second for WebKit and the column to draw where they now are.
         later(0.5) {
             var presses: [[String: Any]] = []
             @MainActor func press(_ n: Int) {
                 guard n < times else {
-                    answer(["presses": presses, "slides": browser.prefs.slidesColumn,
+                    answer(["presses": presses,
                             "hz": window.screen?.maximumFramesPerSecond ?? NSScreen.main?.maximumFramesPerSecond ?? 0,
                             "frame": [Int(window.frame.minX), Int(window.frame.minY), Int(window.frame.width), Int(window.frame.height)],
                             "atRest": census(window)])
@@ -86,7 +85,7 @@ enum FoldFrames {
     /// ordered in or moved: for the staged window alone, it is left where
     /// it is put.
     private static var loose: NSWindow?
-    private static func unconstrain(_ window: NSWindow) {
+    static func unconstrain(_ window: NSWindow) {
         loose = window
         let pick = #selector(NSWindow.constrainFrameRect(_:to:))
         guard let cls = object_getClass(window), let method = class_getInstanceMethod(cls, pick) else { return }
@@ -154,7 +153,7 @@ enum FoldFrames {
         }
     }
 
-    /// One ⌘S, timed for `span` seconds.
+    /// One ⌃⌘S, timed for `span` seconds.
     private static func once(_ browser: Browser, _ window: NSWindow, span: Double, track: Bool = false,
                              _ done: @escaping @MainActor ([String: Any]) -> Void) {
         guard let root = window.contentView?.superview else { done([:]); return }

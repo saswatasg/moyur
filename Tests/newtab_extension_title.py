@@ -36,7 +36,8 @@ folder.mkdir()
 def installed(): return sv.cmd({"do": "extensions"})["extensions"]
 def tab(id): return next(x for x in sv.cmd({"do": "tabs"})["tabs"] if x["id"] == id)
 try:
-    sv.setup()
+    # Compact: beside the address in its line, a tab says only its title.
+    sv.setup(**{"address.shown": False})
     sv.launch()
     a = sv.page("a")
     sv.sp("select", id=a); time.sleep(0.3)

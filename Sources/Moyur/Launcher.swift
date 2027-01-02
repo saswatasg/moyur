@@ -537,14 +537,14 @@ private struct LauncherView: View {
             .frame(height: 22)
             .padding(.horizontal, 22)
             .padding(.vertical, 14)
-            .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.card, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.card, style: .continuous)
                     .strokeBorder(refused ? Color.red.opacity(0.35) : Palette.hairline, lineWidth: 1)
                     .allowsHitTesting(false)
             )
             // Deeper than over a page: it stands over another app's window.
-            .shadow(color: .black.opacity(0.16), radius: 24, y: 8)
+            .depth(.menu)
             .modifier(Shake(travel: shake))
             .onChange(of: launcher.refusals) { _, _ in
                 shake = 0
@@ -565,12 +565,12 @@ private struct LauncherView: View {
             }
         }
         .padding(6)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.card, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.card, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.14), radius: 20, y: 6)
+        .depth(.menu)
         .transition(.scale(scale: 0.98, anchor: .top).combined(with: .opacity))
     }
 }
@@ -581,7 +581,7 @@ private struct LauncherView: View {
 private struct LauncherField: NSViewRepresentable {
     @ObservedObject var launcher: Launcher
 
-    private static let font = NSFont.systemFont(ofSize: 15.5)
+    private static let font = NSFont.systemFont(ofSize: 15)
 
     func makeCoordinator() -> Coordinator { Coordinator(launcher: launcher) }
 
@@ -752,9 +752,9 @@ struct LauncherKeyBox: View {
                     .padding(.horizontal, 10)
                     .frame(minWidth: 64, minHeight: 24)
                     .background(listening || hovering ? Palette.hover : Palette.ground,
-                                in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
                     .overlay(
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
                             .strokeBorder(listening ? Palette.ink.opacity(0.4) : Palette.hairline, lineWidth: 1)
                     )
                     .contentShape(Rectangle())

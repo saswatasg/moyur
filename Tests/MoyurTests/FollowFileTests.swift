@@ -23,21 +23,19 @@ final class FollowFileTests: XCTestCase {
         let read = Set(source[start.upperBound..<end.lowerBound].components(separatedBy: "take(\\.").dropFirst()
             .map { String($0.prefix { $0.isLetter || $0.isNumber }) })
         XCTAssertEqual(read, [
-            "look", "navigationLeft", "sidebar", "sidePosition", "sideHides", "roomyTabs", "sideIcons", "sideWidth",
-            "sidePanelWidth", "cards", "glyph", "tabsGive", "showsTabShortcuts", "bookmarksBar", "alwaysShowsDownloads",
-            "foldsToIcons", "instantMotion", "compactStrip",
+            "look", "sidebar", "sidePosition", "sideHides", "roomyTabs", "sideIcons", "sideWidth",
+            "sidePanelWidth", "cards", "glyph", "showsTabShortcuts", "bookmarksBar", "alwaysShowsDownloads",
+            "foldsToIcons", "instantMotion",
             // Look and layout settings added since, each read again as it was
-            // added: the column's slide, buttons at the top, the card in full
-            // screen, the address bar and its width, the scroll bars, the glass window,
+            // added: the address bar, the scroll bars, the glass window,
             // the bounce, and ⌘1–⌘9 for spaces. (Glass's style, transparency and grain,
             // and the Liquid Glass tab, stopped being settings in 1.1.)
-            "slidesColumn", "doorsUp", "cardsInFullScreen", "addressLine", "scrollbarsFade", "addressWidth", "glass",
+            "addressLine", "scrollbarsFade", "glass",
             "bounces", "spacesOnCommand",
             // Themes: the empty tab's background is part of the look.
             "homeTheme", "homeThemeImage",
-            // The column narrowed to icons, and the sidebar button beside the
-            // window's buttons (#1360, #1351).
-            "narrowed", "narrowsToIcons", "foldButton",
+            // The sidebar button (#1351).
+            "foldButton",
             // The bookmarks bar at the top of the sidebar (#1390).
             "bookmarksInSidebar",
             // Clicking the tab you're on: edit its address, or rename it (#1601).

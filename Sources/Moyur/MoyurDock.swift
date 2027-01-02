@@ -2,69 +2,21 @@ import SwiftUI
 import AppKit
 import Observation
 
-// Moyur's tools: History, a focus timer, the theme, Reading Mode, Settings,
-// and what's playing. One home for each, never two buttons for one thing.
-//
-// They join the buttons the tabs already have (the "doors"): a named row
-// each at the foot of the column while it has room, or the far end of the
-// strip with the tabs across the top. No bar of their own, so they cost the
-// page nothing. (A Dock of their own, on any side, went in 1.1: a second
-// column of faint icons beside the page, saying what the first one did.)
+// Moyur's own tools: Todo, Notes, a focus timer, the theme, the VPN, and
+// what's playing. One home for each, never two buttons for one thing: the ⋮
+// menu (MoreMenu.swift), the last button of the row in either layout. One
+// that is doing something (a session running, a page being read out, the VPN
+// on) stands beside the menu as a button of its own until it stops.
 
 @MainActor
 @Observable
 final class DockStore {
     static let shared = DockStore()
 
-    /// Where the tools go: with the tabs, or, for tests laying out the
-    /// tabs alone, nowhere. Not kept, and not a setting.
-    enum Position: String {
-        case tabs, off
-    }
-
-    /// The tools there are. Bookmarks, downloads and extensions are the
-    /// tabs' own buttons, and go with them.
-    enum Tool: String, CaseIterable, Identifiable {
-        case history, todo, notes, focus, theme, reader, readAloud, vpn, shortcuts, settings
-        var id: String { rawValue }
-        /// The tools there are to choose from: the VPN once a
-        /// configuration has been brought in (VPN.swift), not before.
-        @MainActor static var offered: [Tool] { allCases.filter { $0 != .vpn || VPN.shared.profile != nil } }
-        @MainActor var title: String { L.t("tool.\(rawValue)") }
-        var symbol: String {
-            switch self {
-            case .history: return "clock.arrow.circlepath"
-            case .todo: return "checklist"
-            case .notes: return "note.text"
-            case .focus: return "timer"
-            case .theme: return "paintpalette"
-            case .reader: return "doc.plaintext"
-            case .readAloud: return "waveform"
-            case .vpn: return "lock.shield"
-            case .shortcuts: return "command"
-            case .settings: return "gearshape"
-            }
-        }
-    }
-
-    /// The lean-to-loaded dial: five stops, from the page alone to every
-    /// tool with its name. A stop sets the tools, their place, the
-    /// bookmarks bar and the fold at once; each can still be changed after.
-    enum Stop: String, CaseIterable, Identifiable {
-        case page, calm, balanced, power, everything
-        var id: String { rawValue }
-        @MainActor var title: String { L.t("stop.\(rawValue)") }
-    }
-
     /// Where the tools went before 1.1, read once and let go.
     nonisolated static let positionKey = "moyur.tools.place"
-    nonisolated static let toolsKey = "moyur.tools"
     nonisolated static let gesturesKey = "moyur.gestures"
     nonisolated static let languageKey = "moyur.language"
-    nonisolated static let stopKey = "moyur.stop"
-    /// Moyur 1.4: the tools beside the tabs as one Tools button, a menu of
-    /// them all, so the row keeps to bookmarks, downloads and that one.
-    nonisolated static let menuKey = "moyur.tools.menu"
     nonisolated static let quietKey = "moyur.focus.quiet"
     nonisolated static let breaksKey = "moyur.breaks"
     nonisolated static let focusLengthKey = "moyur.focus.minutes"
@@ -75,8 +27,6 @@ final class DockStore {
     static let quietByDefault = ["youtube.com", "x.com", "twitter.com", "instagram.com",
                                  "facebook.com", "reddit.com", "netflix.com"]
 
-    private(set) var position: Position = .tabs
-    private(set) var tools: Set<Tool>
     /// When the running focus session ends; nil when none is running.
     private(set) var focusEnds: Date?
     /// How long the running session was set to last, for its ring.
@@ -88,11 +38,6 @@ final class DockStore {
     private(set) var gestures: Bool
     /// The language of Moyur's own words (MoyurText.swift).
     private(set) var language: String
-    /// The dial's last stop; nil before it is first turned.
-    private(set) var stop: Stop?
-    /// The tools in one Tools menu instead of a button each. On unless
-    /// turned off (Settings › Tools › Buttons beside the tabs).
-    private(set) var inMenu: Bool
     /// Sites a running focus session doesn't open.
     private(set) var quietSites: [String]
     /// A word after an hour of steady use.
@@ -107,40 +52,12 @@ final class DockStore {
 
     private init() {
         let settings = Store.settings
-        if let kept = settings.string(forKey: Self.toolsKey) {
-            var list = Set(kept.split(separator: ",").compactMap { Tool(rawValue: String($0)) })
-            // The ⌘ door came after some lists were kept: added to them
-            // once, and left alone if taken off after.
-            if !settings.bool(forKey: "moyur.tools.shortcutsOffered") {
-                list.insert(.shortcuts)
-                settings.set(Tool.allCases.filter(list.contains).map(\.rawValue).joined(separator: ","), forKey: Self.toolsKey)
-                settings.set(true, forKey: "moyur.tools.shortcutsOffered")
-            }
-            // Todo and Notes came with the name Moyur: offered once the same way.
-            if !settings.bool(forKey: "moyur.tools.deskOffered") {
-                list.formUnion([.todo, .notes])
-                settings.set(Tool.allCases.filter(list.contains).map(\.rawValue).joined(separator: ","), forKey: Self.toolsKey)
-                settings.set(true, forKey: "moyur.tools.deskOffered")
-            }
-            tools = list
-        } else {
-            tools = [.history, .todo, .notes, .focus, .theme, .shortcuts]
-        }
-        // Before 1.1 the tools could be hidden, or go in a Dock. Hidden,
-        // they stay hidden as tools taken off one by one, which Settings ›
-        // Tools can put back; in a Dock, they come in with the tabs.
-        if let place = settings.string(forKey: Self.positionKey) {
-            if place == "off" {
-                tools = []
-                settings.set("", forKey: Self.toolsKey)
-            }
-            settings.removeObject(forKey: Self.positionKey)
-            settings.removeObject(forKey: "moyur.dock.labels")
-        }
+        // Which tools had a button, how much showed and where they went:
+        // choices from before the ⋮ menu held them all.
+        for old in [Self.positionKey, "moyur.dock.labels", "moyur.tools", "moyur.tools.menu", "moyur.stop",
+                    "moyur.tools.shortcutsOffered", "moyur.tools.deskOffered"] { settings.removeObject(forKey: old) }
         gestures = settings.bool(forKey: Self.gesturesKey)
         language = settings.string(forKey: Self.languageKey).flatMap { id in L.languages.contains { $0.id == id } ? id : nil } ?? "en"
-        stop = Stop(rawValue: settings.string(forKey: Self.stopKey) ?? "")
-        inMenu = settings.object(forKey: Self.menuKey) as? Bool ?? true
         quietSites = settings.stringArray(forKey: Self.quietKey) ?? Self.quietByDefault
         breaks = settings.object(forKey: Self.breaksKey) as? Bool ?? true
         greets = settings.object(forKey: Self.greetingKey) as? Bool ?? true
@@ -150,27 +67,6 @@ final class DockStore {
         clock = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
             MainActor.assumeIsolated { DockStore.shared.minutePassed() }
         }
-    }
-
-    /// For tests: the tabs laid out with or without the tools.
-    func move(to position: Position) {
-        self.position = position
-    }
-
-    func toggle(_ tool: Tool) {
-        if tools.contains(tool) { tools.remove(tool) } else { tools.insert(tool) }
-        keepTools()
-    }
-
-    /// On among the tools, as when a VPN configuration is brought in.
-    func include(_ tool: Tool) {
-        guard !tools.contains(tool) else { return }
-        tools.insert(tool)
-        keepTools()
-    }
-
-    private func keepTools() {
-        Store.settings.set(Tool.allCases.filter(tools.contains).map(\.rawValue).joined(separator: ","), forKey: Self.toolsKey)
     }
 
     func allowGestures(_ on: Bool) {
@@ -189,11 +85,6 @@ final class DockStore {
         Store.settings.set(minutes, forKey: Self.focusLengthKey)
     }
 
-    func collect(_ on: Bool) {
-        inMenu = on
-        Store.settings.set(on, forKey: Self.menuKey)
-    }
-
     func greet(_ on: Bool) {
         greets = on
         Store.settings.set(on, forKey: Self.greetingKey)
@@ -203,27 +94,6 @@ final class DockStore {
         breaks = on
         if !on { usedMinutes = 0 }
         Store.settings.set(on, forKey: Self.breaksKey)
-    }
-
-    /// The dial turned to `stop`, for the window `browser` is.
-    func turn(to stop: Stop, in browser: Browser) {
-        self.stop = stop
-        Store.settings.set(stop.rawValue, forKey: Self.stopKey)
-        let prefs = browser.prefs
-        let fold = stop == .page
-        switch stop {
-        case .page, .calm:
-            tools = [.history, .focus, .theme, .shortcuts]
-        case .balanced:
-            tools = [.history, .focus, .theme, .reader, .readAloud, .shortcuts]
-        case .power, .everything:
-            tools = Set(Tool.allCases)
-        }
-        position = .tabs
-        keepTools()
-        let bar = stop == .everything
-        if prefs.bookmarksBar != bar { withAnimation(Motion.glide) { prefs.bookmarksBar = bar } }
-        if browser.folded != fold { browser.toggleFold() }
     }
 
     // MARK: Focus
@@ -262,17 +132,19 @@ final class DockStore {
         Browsers.front?.announce(L.t("break.hour"))
     }
 
-    /// The tools that join the tabs' own buttons, in their order.
-    func toolsWithTabs(_ prefs: Preferences) -> [Tool] {
-        position == .tabs ? Tool.offered.filter(tools.contains) : []
-    }
-
     /// Starts a session, or stops the one that is running.
     func toggleFocus() {
         UsageReports.note("focus")
         if focusEnds == nil {
             focusTotal = TimeInterval(focusLength * 60)
-            focusEnds = Date().addingTimeInterval(focusTotal)
+            let ends = Date().addingTimeInterval(focusTotal)
+            focusEnds = ends
+            // Its ring ends it too, where it is in sight; this, wherever.
+            DispatchQueue.main.asyncAfter(deadline: .now() + focusTotal) {
+                MainActor.assumeIsolated {
+                    if DockStore.shared.focusEnds == ends { DockStore.shared.finishFocus() }
+                }
+            }
         } else {
             focusEnds = nil
         }
@@ -289,62 +161,41 @@ final class DockStore {
 
 // MARK: - With the tabs
 
-/// Moyur's tools in the tabs' own row of buttons, beside bookmarks and
-/// downloads, sized and drawn as those are (Door). And what's playing out of
-/// sight, wherever the column's own player row isn't there to show it.
+/// The ⋮ menu, the last of the row's buttons, and before it what is going
+/// on: a focus session, a page read out, the VPN on, something playing out of
+/// sight. Drawn as the buttons beside them are (Door).
 struct MoyurDoors: View {
     @ObservedObject var browser: Browser
     @ObservedObject var prefs: Preferences
+    @ObservedObject private var vpn = VPN.shared
     let arrowEdge: Edge
-    /// How many doors the row has room for, where it is counted (the
-    /// column's foot): past that, the tools fold into one Tools door, as
-    /// pinned extensions give way. Nil: room for all.
-    var slots: Int?
-    /// Hide Tabs first among them; not where it has a place of its own (the
-    /// column's foot keeps it at the far end).
+    /// Hide Tabs after them; not where it has a place of its own (the far
+    /// end of the row and of the sidebar's foot).
     var hide = true
-    /// Bookmarks in the Tools menu too, where the row has no room for its
-    /// door (SideFoot.tight).
-    var bookmarks = false
+    /// Ask Moyur in the menu, its button having no room (SideFoot.tight).
+    var ask = false
+    /// And Downloads (SideFoot.tighter).
+    var downloads = false
+    /// The menu comes up over its button (the sidebar's foot).
+    var up = false
 
-    init(browser: Browser, arrowEdge: Edge = .bottom, slots: Int? = nil, hide: Bool = true, bookmarks: Bool = false) {
+    init(browser: Browser, arrowEdge: Edge = .bottom, hide: Bool = true, ask: Bool = false, downloads: Bool = false, up: Bool = false) {
         self.browser = browser
         self.prefs = browser.prefs
         self.arrowEdge = arrowEdge
-        self.slots = slots
         self.hide = hide
-        self.bookmarks = bookmarks
+        self.ask = ask
+        self.downloads = downloads
+        self.up = up
     }
 
     var body: some View {
-        let tools = DockStore.shared.toolsWithTabs(prefs)
+        if Self.showsMedia(browser) { NowPlayingDoor(browser: browser, arrowEdge: arrowEdge) }
+        if DockStore.shared.focusEnds != nil { FocusDoor() }
+        if MoyurSpeech.shared.reading != nil { ReadAloudDoor(browser: browser) }
+        if vpn.on { VPNDoor() }
+        MoreDoor(browser: browser, ask: ask, downloads: downloads, up: up)
         if hide && HideTabsDoor.shows(prefs) { HideTabsDoor(browser: browser) }
-        if bookmarks || Self.folds(browser, slots: slots, hide: hide) {
-            ToolsMenuDoor(browser: browser, tools: tools, bookmarks: bookmarks)
-        } else {
-            ForEach(tools) { tool in
-                ToolDoor(browser: browser, tool: tool)
-            }
-        }
-        if Self.showsMedia(browser) {
-            NowPlayingDoor(browser: browser, arrowEdge: arrowEdge)
-        }
-    }
-
-    /// Whether the tools fold into one door for want of room.
-    static func folds(_ browser: Browser, slots: Int?, hide: Bool = true) -> Bool {
-        let tools = DockStore.shared.toolsWithTabs(browser.prefs).count
-        if DockStore.shared.inMenu && tools > 1 { return true }
-        guard let slots else { return false }
-        let hides = hide && HideTabsDoor.shows(browser.prefs) ? 1 : 0
-        return tools > 1 && tools + hides + (showsMedia(browser) ? 1 : 0) > slots
-    }
-
-    /// How many doors are drawn with `slots` of room.
-    static func drawn(_ browser: Browser, slots: Int?, hide: Bool = true, bookmarks: Bool = false) -> Int {
-        bookmarks || folds(browser, slots: slots, hide: hide)
-            ? 1 + (hide && HideTabsDoor.shows(browser.prefs) ? 1 : 0) + (showsMedia(browser) ? 1 : 0)
-            : count(browser, hide: hide)
     }
 
     /// The media button beside the tabs: something plays out of sight and
@@ -353,119 +204,28 @@ struct MoyurDoors: View {
         browser.nowPlaying != nil && browser.player == nil
     }
 
-    /// How many buttons this adds to the row, for the room it is laid out in.
+    /// How many buttons this is, for the room it is laid out in.
     static func count(_ browser: Browser, hide: Bool = true) -> Int {
-        DockStore.shared.toolsWithTabs(browser.prefs).count + (showsMedia(browser) ? 1 : 0)
+        1 + (showsMedia(browser) ? 1 : 0) + (DockStore.shared.focusEnds != nil ? 1 : 0)
+            + (MoyurSpeech.shared.reading != nil ? 1 : 0) + (VPN.shared.on ? 1 : 0)
             + (hide && HideTabsDoor.shows(browser.prefs) ? 1 : 0)
     }
 }
 
-/// One tool as a door: a 26-point square, as bookmarks and downloads are.
-struct ToolDoor: View {
+/// Moyur's AI, one click away beside the address, or at the sidebar's foot:
+/// its chat in the side panel, and the same click puts it away.
+struct AskDoor: View {
     @ObservedObject var browser: Browser
-    let tool: DockStore.Tool
 
-    var body: some View {
-        switch tool {
-        case .history:
-            Door(icon: tool.symbol, on: browser.recalling, help: tool.title) { browser.recalling.toggle() }
-        case .todo:
-            TodoDoor(browser: browser)
-        case .notes:
-            Door(icon: tool.symbol, on: browser.deskShown(.notes), help: tool.title, shortcut: "view.notes") { browser.toggleDesk(.notes) }
-        case .reader:
-            Door(icon: tool.symbol, help: tool.title) { browser.toggleReader() }
-        case .readAloud:
-            ReadAloudDoor(browser: browser)
-        case .vpn:
-            VPNDoor()
-        case .shortcuts:
-            ShortcutsDoor(browser: browser)
-        case .settings:
-            Door(icon: tool.symbol, on: browser.tuning, help: tool.title) { browser.show(InternalPage(.settings)) }
-        case .focus:
-            FocusDoor()
-        case .theme:
-            ThemeDoor()
-        }
+    static let symbol = "sparkles"
+
+    static func shows(_ prefs: Preferences) -> Bool {
+        (AI.shipped || Store.testing) && !prefs.hidesAskDoor
     }
-}
-
-/// Todo's door, with a small count of what is left when there is any.
-private struct TodoDoor: View {
-    @ObservedObject var browser: Browser
-    @ObservedObject private var store = TodoStore.shared
 
     var body: some View {
-        let tool = DockStore.Tool.todo
-        let left = store.access == .granted ? store.left : 0
-        Door(icon: tool.symbol, on: browser.deskShown(.todo), help: left > 0 ? "\(tool.title) · \(L.t("todo.left", "\(left)"))" : tool.title,
-             shortcut: "view.todo") { browser.toggleDesk(.todo) }
-            .overlay(alignment: .topTrailing) {
-                if left > 0 {
-                    Text("\(min(left, 99))")
-                        .font(.system(size: 8.5, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(Palette.ground)
-                        .padding(.horizontal, 3)
-                        .frame(minWidth: 12, minHeight: 12)
-                        .background(Capsule().fill(Palette.accent))
-                        .offset(x: 2, y: -1)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
-    }
-}
-
-/// The tools in one door, where the row has no room for each: a menu of
-/// them all, so none is ever out of reach.
-struct ToolsMenuDoor: View {
-    @ObservedObject var browser: Browser
-    let tools: [DockStore.Tool]
-    /// Bookmarks first among them, its door having no room (SideFoot.tight).
-    var bookmarks = false
-    @Environment(\.greys) private var greys
-    @State private var hovering = false
-
-    var body: some View {
-        let store = DockStore.shared
-        Menu {
-            if bookmarks {
-                Button(L.t("dock.bookmarks")) { browser.bookmarking = true }
-                Divider()
-            }
-            ForEach(tools) { tool in
-                switch tool {
-                case .history: Button(tool.title) { browser.recalling.toggle() }
-                case .todo: Button(tool.title) { browser.toggleDesk(.todo) }
-                case .notes: Button(tool.title) { browser.toggleDesk(.notes) }
-                case .focus:
-                    Button(store.focusEnds == nil ? "\(tool.title) · \(store.focusLength) min" : "Stop Focus") { store.toggleFocus() }
-                case .theme: Menu(tool.title) { ThemePicker() }
-                case .reader: Button(tool.title) { browser.toggleReader() }
-                case .readAloud:
-                    Button(L.t(MoyurSpeech.shared.reading != nil ? "readAloud.stop" : "tool.readAloud")) { MoyurSpeech.shared.toggle(browser) }
-                case .vpn: Button(L.t(VPN.shared.on ? "vpn.turnOffVPN" : "vpn.turnOnVPN")) { VPN.shared.toggle() }
-                case .shortcuts: Button("\(tool.title)   ⌘/") { MoyurShortcuts.toggle(browser) }
-                case .settings: Button(tool.title) { browser.show(InternalPage(.settings)) }
-                }
-            }
-            PageToolsSection(browser: browser)
-        } label: {
-            Image(systemName: store.focusEnds != nil ? "timer" : "square.grid.2x2")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(store.focusEnds != nil ? Palette.accent : hovering ? Palette.ink.opacity(0.7) : greys.muted)
-                .frame(width: 26, height: 26)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? greys.hover : .clear))
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("Tools")
-        .accessibilityLabel("Tools")
-        .onHover { hovering = $0 }
+        Door(icon: Self.symbol, on: browser.sidePanelShown && browser.sidePanel == .chat,
+             help: "Ask Moyur", shortcut: "view.chat") { browser.toggleChat() }
     }
 }
 
@@ -498,42 +258,17 @@ struct FocusDoor: View {
                     }
                 } else {
                     Image(systemName: "timer")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: Metrics.doorGlyph))
                         .foregroundStyle(hovering ? Palette.ink.opacity(0.7) : greys.muted)
                 }
             }
-            .frame(width: 26, height: 26)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? greys.hover : .clear))
-            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .frame(width: Metrics.door, height: Metrics.door)
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? greys.hover : .clear))
+            .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .help(store.focusEnds == nil ? "\(L.t("tool.focus")) · \(store.focusLength) min" : L.t("tool.focus"))
-    }
-}
-
-/// The palette: every theme, a click away.
-struct ThemeDoor: View {
-    @Environment(\.greys) private var greys
-    @State private var hovering = false
-
-    var body: some View {
-        Menu {
-            ThemePicker()
-        } label: {
-            Image(systemName: "paintpalette")
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(hovering ? Palette.ink.opacity(0.7) : greys.muted)
-                .frame(width: 26, height: 26)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? greys.hover : .clear))
-                .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("\(L.t("tool.theme")): \(ThemeStore.shared.current.name)")
-        .onHover { hovering = $0 }
     }
 }
 
@@ -582,8 +317,14 @@ struct NowPlayingCard: View {
                         .foregroundStyle(Palette.ink)
                         .lineLimit(2)
                     Text(L.t(tab.stilled ? "media.paused" : "media.playing"))
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
+                }
+                if tab.stilled {
+                    // Not wanted again: gone until the tab plays, as its row
+                    // down the side (PlayerRow).
+                    Spacer(minLength: 0)
+                    PlayerButton(symbol: "xmark", help: "Put Away") { close(); tab.handPause() }
                 }
             }
             HStack(spacing: 6) {
@@ -611,12 +352,12 @@ struct NowPlayingCard: View {
             Button(action: act) {
                 VStack(spacing: 4) {
                     Image(systemName: symbol).font(.system(size: 13, weight: .medium))
-                    Text(title).font(.system(size: 10.5))
+                    Text(title).font(.system(size: 11))
                 }
                 .foregroundStyle(Palette.ink)
                 .frame(width: 62, height: 46)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(hovering ? Palette.hover : Palette.wash))
-                .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.hover : Palette.wash))
+                .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             }
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
@@ -645,7 +386,7 @@ struct DockHost<Content: View>: View {
             // doesn't, unless gestures are on.
             .overlay { ShowTabsButton(browser: browser) }
             .animation(Motion.quick, value: browser.folded)
-            // Every shortcut at once (MoyurShortcuts.swift): ⌘/ or the ⌘ door.
+            // Every shortcut at once (MoyurShortcuts.swift): ⌘/ or the ⋮ menu.
             .overlay {
                 if MoyurShortcuts.shared.isOpen(browser) { ShortcutsOverlay(browser: browser) }
             }
@@ -660,77 +401,5 @@ struct DockHost<Content: View>: View {
             .tint(Palette.accent)
             // A theme with only one look sets the app's from the first window.
             .onAppear { prefs.look.apply() }
-    }
-}
-
-// MARK: - Menus
-
-/// Which tools there are: in View › Tools.
-struct ToolsMenu: View {
-    var body: some View {
-        ForEach(DockStore.Tool.offered) { tool in
-            Toggle(tool.title, isOn: Binding(
-                get: { DockStore.shared.tools.contains(tool) },
-                set: { _ in DockStore.shared.toggle(tool) }
-            ))
-        }
-        Divider()
-        // Off unless asked for: every one has a button (Gestures).
-        Toggle("Swipes and Edge Reveal", isOn: Binding(
-            get: { DockStore.shared.gestures },
-            set: { DockStore.shared.allowGestures($0) }
-        ))
-        Toggle("Remind Me to Take Breaks", isOn: Binding(
-            get: { DockStore.shared.breaks },
-            set: { DockStore.shared.allowBreaks($0) }
-        ))
-    }
-}
-
-/// Every theme, grouped, with the one that's on ticked: in the palette
-/// button and in View › Theme. Then the way to make one.
-struct ThemePicker: View {
-    var body: some View {
-        let store = ThemeStore.shared
-        Picker("Theme", selection: Binding(
-            get: { store.chosenID },
-            set: { store.select($0) }
-        )) {
-            ForEach(store.groups, id: \.self) { group in
-                Section(group) {
-                    ForEach(store.themes.filter { $0.group == group }) { theme in
-                        Text("\(theme.name) · \(theme.note)").tag(theme.id)
-                    }
-                }
-            }
-        }
-        .pickerStyle(.inline)
-        Divider()
-        Button("Make a Theme…") { ThemeGallery.makeNew() }
-        Button("All Themes…") { ThemeGallery.open() }
-    }
-}
-
-
-/// What can be done with the page in front, at the foot of the Tools menu
-/// in the window: the browser's own home for what the menu bar's View and
-/// File menus hold too (2026-12-14).
-struct PageToolsSection: View {
-    @ObservedObject var browser: Browser
-
-    var body: some View {
-        if let tab = browser.active, tab.isWeb, !browser.isPopup {
-            Section("This Page") {
-                if browser.prefs.capturesPages {
-                    Button("Capture Whole Page") { browser.captureWholePage() }
-                }
-                RecordPageItem(browser: browser)
-                Button("Device Preview") { DevicePreview.shared.show(from: browser) }
-                Button("Add to Dock\u{2026}") { WebApps.add(tab, in: browser) }
-                if tab.showsPDF {
-                    Button("Mark Up PDF\u{2026}") { PDFMarkup.open(tab, in: browser) }
-                }
-            }
-        }
     }
 }

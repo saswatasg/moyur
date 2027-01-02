@@ -22,7 +22,7 @@ extension Browser {
 //
 // Off unless asked for — Settings › Tabs and spaces, or Bookmarks › Show Bookmarks Bar
 // — since the page gives up a strip of its height to it. It goes with the
-// tabs when they fold away (⌘S), except on a new tab with Show the
+// tabs when they fold away (⌃⌘S), except on a new tab with Show the
 // bookmarks bar only on new tabs. A video filling the screen takes the bar away.
 //
 // Icons only (idea 980), also off unless asked for: every bookmark as its
@@ -38,6 +38,8 @@ struct BookmarksBar: View {
     /// side: the ground's colour and no line of its own, the card's edge
     /// being the line (see CardEdge).
     var onFrame = false
+    /// The head of the page's own sheet, under the tab in front (JoinedTab.swift).
+    var joined = false
 
     static let height: CGFloat = 30
     /// The space between two on the bar, and the air at its ends.
@@ -131,14 +133,14 @@ struct BookmarksBar: View {
             ZStack {
                 // On glass the window's ground, colour and all, shows
                 // through (Glass.swift).
-                if !browser.glassy { onFrame ? Palette.frame : Palette.ground }
+                if joined { Color.clear } else if !browser.glassy { onFrame ? browser.frameGround : browser.pageGround }
                 // The tabs' wash carried on under them, or the colour
                 // stopped at the bar's edge.
-                if !browser.glassy { SpaceWash(look: browser.wash) }
+                if !browser.glassy && !joined { SpaceWash(look: browser.wash) }
             }
         }
         .overlay(alignment: .bottom) {
-            if !onFrame { Rectangle().fill(Palette.hairline).frame(height: 1) }
+            if !onFrame && !(joined && browser.asCards) { Rectangle().fill(Palette.hairline).frame(height: 1) }
         }
     }
 
@@ -152,7 +154,7 @@ struct BookmarksBar: View {
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(Palette.muted)
                 .frame(width: 22, height: 22)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(hovering ? Palette.hover : .clear))
+                .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous).fill(hovering ? Palette.hover : .clear))
                 .contentShape(Rectangle())
                 .onTapGesture(perform: act)
                 .onHover { hovering = $0 }
@@ -180,7 +182,7 @@ struct BookmarksBar: View {
             HStack(spacing: 6) {
                 if node.isFolder {
                     Image(systemName: "folder")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(Palette.muted)
                 } else {
                     Mark(icon: Favicons.shared.cached(for: node.address), letter: String((node.host ?? "•").prefix(1)).uppercased(), size: 13)
@@ -195,14 +197,14 @@ struct BookmarksBar: View {
                 }
                 if node.isFolder {
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 7.5, weight: .semibold))
+                        .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(Palette.faint)
                 }
             }
             .padding(.horizontal, bare ? 0 : 8)
             .frame(minWidth: bare ? 22 : nil)
             .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(hovering ? Palette.hover : .clear))
+            .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous).fill(hovering ? Palette.hover : .clear))
             .contentShape(Rectangle())
             .onTapGesture(perform: act)
             .onHover { hovering = $0 }
@@ -344,8 +346,8 @@ struct SideBookmarks: View {
                 if compact {
                     mark.frame(width: Metrics.iconTile, height: Metrics.iconTile)
                 } else {
-                    HStack(spacing: 8) {
-                        mark.frame(width: 15)
+                    HStack(spacing: Metrics.sideIconGap) {
+                        mark.frame(width: Metrics.sideIcon)
                         Text(title)
                             .font(.system(size: prefs.sideTitle))
                             .lineLimit(1)
@@ -359,14 +361,15 @@ struct SideBookmarks: View {
                                 .foregroundStyle(Palette.muted)
                         }
                     }
-                    .padding(.horizontal, 10)
+                    .padding(.leading, Metrics.sideLead)
+                    .padding(.trailing, 12)
                     .frame(height: prefs.sideRow)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .foregroundStyle(prefs.highContrastText || hovering ? Palette.ink : Palette.ink.opacity(0.75))
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(hovering ? greys.hover : .clear))
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? greys.hover : .clear))
+            .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             .onTapGesture {
                 if node.isFolder {
                     BookmarkMenu.shared.popUp(node)

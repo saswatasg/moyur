@@ -68,7 +68,7 @@ final class Hints: ObservableObject {
              text: { _ in "File \u{203A} Add to Dock makes this site an app of its own, in its own window." },
              fits: { browser in browser.active.map { $0.pin != nil && $0.isWeb } ?? false }),
         Hint(id: "siteMenu",
-             text: { _ in "Click the site\u{2019}s icon in the address field for what was blocked, and to hide parts of the page." },
+             text: { _ in "Click Site Settings, beside the address, for what was blocked, and to hide parts of the page." },
              fits: { browser in (browser.active?.isWeb ?? false) && browser.prefs.shielded && browser.tabs.count >= 6 }),
     ]
 
@@ -183,7 +183,7 @@ struct TipLine: View {
         .padding(.vertical, 7)
         .background(Palette.ground, in: Capsule())
         .overlay(Capsule().strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.10), radius: 18, y: 6)
+        .depth(.menu)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Hint")
     }

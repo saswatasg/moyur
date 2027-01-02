@@ -41,7 +41,8 @@ def check(label):
 
 
 try:
-    sv.setup(sidebar=True); sv.launch()
+    # Compact: only then is an address typed in its tab.
+    sv.setup(sidebar=True, **{"address.shown": False}); sv.launch()
     sv.page("caret"); time.sleep(1.5)
     # The page, done loading, can take the keys back from the row's field
     # just opened: then the edit is let go and begun again.
@@ -51,7 +52,8 @@ try:
         except RuntimeError:
             sv.cmd({"do": "press", "code": 53, "chars": "\u001b"}); time.sleep(0.8)
     check("the tab's own field")
-    sv.cmd({"do": "press", "code": 53, "chars": "\u001b"}); time.sleep(0.3)
+    sv.quit()
+    sv.setup(sidebar=True); sv.launch(); sv.page("caret"); time.sleep(1.5)
     sv.cmd({"do": "field", "text": LONG, "type": True}); time.sleep(0.6)
     check("⌘L's field")
     sv.cmd({"do": "press", "code": 53, "chars": "\u001b"}); time.sleep(0.3)

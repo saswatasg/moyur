@@ -4,7 +4,7 @@
 
 Build first (`./build.sh`), then `python3 Tests/loading_line_shown.py` from a
 worktree. A page that takes a few seconds to arrive is opened with the tabs
-down the side in sight, then across the top, then folded away with ⌘S: each
+down the side in sight, then across the top, then folded away with ⌃⌘S: each
 time the line shows while it loads, along the page's top, and goes once the
 page is in. Nothing to switch on: it is there for everyone.
 """

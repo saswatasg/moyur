@@ -103,9 +103,13 @@ final class SideDividerTests: XCTestCase {
                     c.blueComponent * c.alphaComponent, c.alphaComponent]
         }
         let from = Int(24 * scale), to = w - Int(24 * scale)
-        var lineRows: [Bool] = []
+        var lineRows: [Bool] = [], runsOn: [Bool] = []
         for y in 0..<h {
             let margin = px(Int(3 * scale), y)
+            // The chosen tab's outline runs on into the page: a line between
+            // two parts stops short of the column's edge.
+            let past = px(w - Int(14 * scale), y)
+            runsOn.append(zip(past, margin).contains { abs($0 - $1) > 0.012 })
             let first = px(from, y)
             var off = 0, same = 0, total = 0
             for x in stride(from: from, to: to, by: 2) {
@@ -122,7 +126,7 @@ final class SideDividerTests: XCTestCase {
             guard lineRows[y] else { y += 1; continue }
             var end = y
             while end + 1 < h, lineRows[end + 1] { end += 1 }
-            if end - y + 1 <= Int(2 * scale) { out.append(Int(CGFloat(y) / scale)) }
+            if end - y + 1 <= Int(2 * scale), !runsOn[y...end].contains(true) { out.append(Int(CGFloat(y) / scale)) }
             y = end + 1
         }
         return out

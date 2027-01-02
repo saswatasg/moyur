@@ -101,9 +101,7 @@ final class Loot: ObservableObject {
     private static var file: URL { Store.file("downloads.json") }
 
     private func load() {
-        guard let data = try? Data(contentsOf: Loot.file),
-              let list = try? JSONDecoder().decode([Keep].self, from: data)
-        else { return }
+        guard let list = Store.saved([Keep].self, in: Loot.file) else { return }
         kept = list
     }
 

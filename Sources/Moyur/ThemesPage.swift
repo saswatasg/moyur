@@ -43,14 +43,14 @@ struct ThemesPage: View {
         HomeBackground(theme: prefs.homeTheme, image: prefs.homeThemeImage)
             .overlay {
                 // The field, where it would be.
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
                     .fill(Palette.wash)
                     .frame(width: 84, height: 12)
                     .offset(y: -10)
             }
             .frame(width: 192, height: 120)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Round.button, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
             .accessibilityHidden(true)
     }
 
@@ -58,7 +58,7 @@ struct ThemesPage: View {
     private var note: some View {
         let text: String = switch prefs.homeTheme {
         case .art where !ThemeArt.has(theme.current.id):
-            "\(theme.current.name) is plain by design. Every other theme brings a picture of its own."
+            "\(theme.current.name) is plain by design. The Art and Cities themes bring a picture of their own."
         case .art: "\(theme.current.name)'s picture, in its colours. It changes with the theme."
         case .custom: prefs.homeThemeImage == nil ? "Choose a picture. A copy is kept inside Moyur." : "A copy is kept inside Moyur; nothing leaves your Mac."
         case .off: "The new tab stays plain."

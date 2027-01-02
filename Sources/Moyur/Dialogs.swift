@@ -113,8 +113,7 @@ extension Browser {
     /// background — or in another space — waits until you go to that tab, as
     /// in Safari and Chrome: over the tab in front, a prompt() asking for a
     /// password would pass for that page's. A tab closed first gets the
-    /// answer a dismissed dialog gives. A peek hidden behind another tab
-    /// (see peekInFront) waits the same way, until it is in front again.
+    /// answer a dismissed dialog gives.
     @discardableResult
     func ask(from webView: WKWebView, show: @escaping () -> Void, drop: @escaping () -> Void) -> HeldQuestion? {
         let known = tabs + parkedTabs + [peekTab].compactMap { $0 }
@@ -123,7 +122,7 @@ extension Browser {
             heldDialogs.removeValue(forKey: id)?.forEach { $0.dismiss() }
         }
         guard let tab = known.first(where: { $0.built === webView }), tab.id != activeID,
-              tab.id != peekTab?.id || !peekInFront else {
+              tab.id != peekTab?.id else {
             show()
             return nil
         }
@@ -411,6 +410,8 @@ extension Browser {
         if let asking = certificateTab(for: webView) { dropCertificateAsks(for: asking.id) }
         guard let tab = tab(for: webView) else { return }
         dropQuestions(for: tab.id)
+        // Ended on purpose: its page is not to come back by itself.
+        if tab.failure == DangerousSites.failure { return }
         let host = tab.address?.host() ?? ""
         // An extension's page shares its process with the extension's
         // worker: its ports to apps on the Mac went with it.
@@ -435,6 +436,12 @@ enum Dialogs {
     /// Bad certificates that were accepted, each with its site, for this
     /// launch only. See `excuse`.
     static var excused = Set<String>()
+
+    /// Whether a site's bad certificate was accepted in this launch.
+    static func letThrough(_ host: String?) -> Bool {
+        guard !excused.isEmpty, let host = host?.lowercased() else { return false }
+        return excused.contains { $0.hasPrefix(host + "|") }
+    }
 
     /// A site and the SHA-256 of the leaf certificate it showed.
     static func excuse(_ host: String, _ trust: SecTrust) -> String {

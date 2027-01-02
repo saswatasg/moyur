@@ -24,7 +24,7 @@ struct AgentConnectChips: View {
             other
             if let said {
                 Text(said)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -42,7 +42,7 @@ struct AgentConnectChips: View {
             said = "Copied the lines for another agent: paste them into its MCP settings (into mcpServers, if it has some already)."
         } label: {
             Text("Another agent? Copy the lines for its settings")
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)
                 .underline(hoveringOther)
                 .contentShape(Rectangle())
@@ -90,9 +90,9 @@ struct AgentConnectChips: View {
             }
             .padding(.horizontal, 8)
             .frame(height: 28)
-            .background(on ? Palette.wash : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(on ? Palette.wash : .clear, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Round.button, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(on ? "Take Moyur off \(app.title)'s tools"

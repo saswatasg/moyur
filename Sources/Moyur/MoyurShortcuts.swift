@@ -1,8 +1,8 @@
 import SwiftUI
 import Observation
 
-// Every keyboard shortcut at once, over the window: ⌘/, the ⌘ button with the
-// tabs' own, or Help › Keyboard Shortcuts. The keys are read from the same
+// Every keyboard shortcut at once, over the window: ⌘/, the ⋮ menu, or
+// Help › Keyboard Shortcuts. The keys are read from the same
 // list the menus and Settings › Advanced use, so a key you changed
 // shows as you changed it. Esc, a click outside, or ⌘/ again puts it away.
 
@@ -23,18 +23,6 @@ final class MoyurShortcuts {
     func isOpen(_ browser: Browser) -> Bool { openIn == ObjectIdentifier(browser) }
 }
 
-/// The ⌘ door: the overlay, a click away.
-struct ShortcutsDoor: View {
-    @ObservedObject var browser: Browser
-
-    var body: some View {
-        Door(icon: "command", on: MoyurShortcuts.shared.isOpen(browser), help: "\(L.t("tool.shortcuts"))   ⌘/") {
-            MoyurShortcuts.toggle(browser)
-        }
-        .accessibilityLabel(L.t("tool.shortcuts"))
-    }
-}
-
 /// The overlay itself: the window dimmed, and a card of every command with a
 /// key, by menu, in as many columns as fit.
 struct ShortcutsOverlay: View {
@@ -45,11 +33,9 @@ struct ShortcutsOverlay: View {
 
     /// Keys that are always there and belong to no menu item.
     private static let always: [(String, String)] = [
-        ("Next tab, in the order you used them", "⌃⇥"),
+        ("Tab before / after", "⌥⌘←  ⌥⌘→"),
         ("Go to tab 1–8", "⌘1 – ⌘8"),
         ("Go to the last tab", "⌘9"),
-        ("Back / Forward", "⌘[  ⌘]"),
-        ("Find on page", "⌘F"),
         ("Close the overlay", "esc"),
     ]
 
@@ -112,7 +98,7 @@ struct ShortcutsOverlay: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 Image(systemName: "command")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.accent)
                 Text(L.t("tool.shortcuts"))
                     .font(.system(size: 17, weight: .semibold))
@@ -122,13 +108,13 @@ struct ShortcutsOverlay: View {
                     Image(systemName: "magnifyingglass").font(.system(size: 11)).foregroundStyle(Palette.muted)
                     TextField(L.t("shortcuts.find"), text: $query)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .focused($finding)
                         .onExitCommand { if query.isEmpty { MoyurShortcuts.close() } else { query = "" } }
                 }
                 .padding(.horizontal, 8)
                 .frame(width: 220, height: 28)
-                .background(Palette.wash, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
                 Button { MoyurShortcuts.close() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .semibold))
@@ -164,17 +150,17 @@ struct ShortcutsOverlay: View {
                                 ForEach(lines) { line in
                                     HStack(spacing: 10) {
                                         Text(line.title)
-                                            .font(.system(size: 12.5))
+                                            .font(.system(size: 13))
                                             .foregroundStyle(Palette.ink)
                                             .lineLimit(1)
                                         Spacer(minLength: 8)
                                         Text(line.key)
-                                            .font(.system(size: 11.5, weight: .medium).monospaced())
+                                            .font(.system(size: 12, weight: .medium).monospaced())
                                             .foregroundStyle(Palette.ink.opacity(0.85))
                                             .padding(.horizontal, 6)
                                             .frame(minWidth: 26, minHeight: 20)
-                                            .background(Palette.wash, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                                            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+                                            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.mark, style: .continuous))
+                                            .overlay(RoundedRectangle(cornerRadius: Round.mark, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
                                     }
                                     .frame(height: 24)
                                 }
@@ -190,7 +176,7 @@ struct ShortcutsOverlay: View {
             Rectangle().fill(Palette.hairline).frame(height: 1)
             HStack {
                 Text("⌘/  ·  \(L.t("tool.shortcuts"))")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                 Spacer()
                 Button(L.t("shortcuts.change")) {
@@ -198,14 +184,14 @@ struct ShortcutsOverlay: View {
                     browser.showSettings(.init(.keyboard, "shortcuts"))
                 }
                 .buttonStyle(.link)
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
         }
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.25), radius: 40, y: 14)
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.panel, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .depth(.window)
     }
 }
 
@@ -230,7 +216,7 @@ struct HideTabsDoor: View {
 
     var body: some View {
         let icon = !prefs.sidebar ? "rectangle.topthird.inset.filled" : prefs.sidePosition == .right ? "sidebar.right" : "sidebar.left"
-        Door(icon: icon, help: "\(L.t("hideTabs"))   ⌘S") { browser.toggleFold() }
+        Door(icon: icon, help: ShortcutStore.shared.tip(L.t("hideTabs"), "view.fold")) { browser.toggleFold() }
             .accessibilityLabel(L.t("hideTabs"))
     }
 }

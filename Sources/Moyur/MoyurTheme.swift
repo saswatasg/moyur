@@ -22,9 +22,13 @@ struct MoyurTheme: Identifiable, Equatable {
         /// chooses are still all a theme needs.
         let highlight: NSColor
         let muted, faint, hairline, wash, hover, resting: NSColor
+        /// The address field on a new tab and the tiles under it: the page's
+        /// own colour, or a step off it where the page is painted or dark.
+        let field: NSColor
 
         /// From the four a theme chooses; the rest mixed from ink toward page.
-        init(window: String, page: String, ink: String, accent: String, highlight: String? = nil) {
+        init(window: String, page: String, ink: String, accent: String, highlight: String? = nil, field: String? = nil,
+             hairline: String? = nil, wash: String? = nil, hover: String? = nil) {
             let w = Hex.color(window), p = Hex.color(page), i = Hex.color(ink)
             self.window = w
             self.page = p
@@ -33,41 +37,25 @@ struct MoyurTheme: Identifiable, Equatable {
             self.highlight = highlight.map(Hex.color) ?? self.accent
             muted = Self.quiet(i, page: p, window: w)
             faint = Hex.mix(i, p, 0.80)
-            hairline = Hex.mix(i, p, 0.90)
-            wash = Hex.mix(i, p, 0.925)
-            hover = Hex.mix(i, p, 0.958)
+            self.hairline = hairline.map(Hex.color) ?? Hex.mix(i, p, 0.87)
+            self.wash = wash.map(Hex.color) ?? Hex.mix(i, p, 0.925)
+            self.hover = hover.map(Hex.color) ?? Hex.mix(i, p, 0.958)
+            self.field = field.map(Hex.color) ?? p
             resting = Hex.mix(i, p, 0.78)
         }
 
         /// The quiet text: halfway from ink to page, or nearer the ink where
-        /// halfway is too pale to read. 4.5 to 1 on the page and on the
-        /// window's ground, WCAG's line for small text, as far as the ink
-        /// itself allows.
+        /// halfway is too pale to read. 5 to 1 on the page and on the
+        /// window's ground: WCAG's line for small text is 4.5, and a row's
+        /// wash or a space's colour under it takes a little off.
         static func quiet(_ ink: NSColor, page: NSColor, window: NSColor) -> NSColor {
             var share: CGFloat = 0.50
             var tone = Hex.mix(ink, page, share)
-            while share > 0.24, min(Hex.contrast(tone, page), Hex.contrast(tone, window)) < 4.5 {
+            while share > 0.24, min(Hex.contrast(tone, page), Hex.contrast(tone, window)) < 5 {
                 share -= 0.02
                 tone = Hex.mix(ink, page, share)
             }
             return tone
-        }
-
-        /// Every one given: Plain's, which are the first greys exactly.
-        init(greys window: CGFloat, page: CGFloat, ink: CGFloat, muted: CGFloat, faint: CGFloat,
-             hairline: CGFloat, wash: CGFloat, hover: CGFloat, resting: CGFloat) {
-            func g(_ v: CGFloat) -> NSColor { NSColor(white: v, alpha: 1) }
-            self.window = g(window)
-            self.page = g(page)
-            self.ink = g(ink)
-            self.accent = .controlAccentColor
-            self.highlight = .controlAccentColor
-            self.muted = g(muted)
-            self.faint = g(faint)
-            self.hairline = g(hairline)
-            self.wash = g(wash)
-            self.hover = g(hover)
-            self.resting = g(resting)
         }
     }
 
@@ -75,7 +63,7 @@ struct MoyurTheme: Identifiable, Equatable {
     /// read a Palette colour before a switch is handed a different value
     /// after it, so it draws again.
     struct Swatch {
-        let ground, frame, ink, muted, faint, hairline, wash, hover, accent, highlight: Color
+        let ground, frame, ink, muted, faint, hairline, wash, hover, accent, highlight, field: Color
     }
 
     let id: String
@@ -85,6 +73,10 @@ struct MoyurTheme: Identifiable, Equatable {
     let light: Tones?
     let dark: Tones?
     let swatch: Swatch
+    /// The page's ground for AppKit's corners, one of its own for each theme:
+    /// Palette.NS.ground is the same colour object whatever is on, so a view
+    /// that compares colours never saw it change.
+    let ground: NSColor
 
     init(_ id: String, _ name: String, group: String, note: String, light: Tones?, dark: Tones?) {
         precondition(light != nil || dark != nil, "a theme needs a look")
@@ -94,6 +86,7 @@ struct MoyurTheme: Identifiable, Equatable {
         self.note = note
         self.light = light
         self.dark = dark
+        ground = NSColor(name: nil) { MoyurTheme.tones(light: light, dark: dark, for: $0).page }
         func live(_ pick: @escaping (Tones) -> NSColor) -> Color {
             Color(nsColor: NSColor(name: nil) { appearance in
                 pick(MoyurTheme.tones(light: light, dark: dark, for: appearance))
@@ -101,7 +94,7 @@ struct MoyurTheme: Identifiable, Equatable {
         }
         swatch = Swatch(ground: live(\.page), frame: live(\.window), ink: live(\.ink), muted: live(\.muted),
                         faint: live(\.faint), hairline: live(\.hairline), wash: live(\.wash),
-                        hover: live(\.hover), accent: live(\.accent), highlight: live(\.highlight))
+                        hover: live(\.hover), accent: live(\.accent), highlight: live(\.highlight), field: live(\.field))
     }
 
     static func == (a: MoyurTheme, b: MoyurTheme) -> Bool { a.id == b.id }
@@ -133,87 +126,91 @@ struct MoyurTheme: Identifiable, Equatable {
 extension MoyurTheme {
     static let defaultID = "moyur"
 
-    /// The first greys: the one theme that changes nothing. Its quiet text in
-    /// light was 0.55, 3.4 to 1 on white, until it was made readable.
-    static let plain = MoyurTheme("plain", "Plain", group: "Plain", note: "Greys that follow the Mac",
-        light: Tones(greys: 0.955, page: 1.0, ink: 0.09, muted: 0.44, faint: 0.83, hairline: 0.91,
-                     wash: 0.937, hover: 0.965, resting: 0.80),
-        dark: Tones(greys: 0.075, page: 0.11, ink: 0.93, muted: 0.58, faint: 0.32, hairline: 0.20,
-                    wash: 0.175, hover: 0.15, resting: 0.30))
+    /// What Moyur comes with, in three parts: the arts, eight cities, and
+    /// three with nothing on them at all. The ids of the plain three are
+    /// from when they were called Paper, Ink and Pitch black, so whoever
+    /// wore one of those still does.
+    static let all: [MoyurTheme] = arts + places + plain
 
-    static let all: [MoyurTheme] = [
-        // Moyur's own: the mor pankh, the peacock feather of its mark, its
-        // teal-green vane and its gold eye, light and dark. The id stays
-        // "moyur", so whoever chose Moyur's own theme before keeps it.
-        MoyurTheme("moyur", "Mor pankh", group: "Moyur", note: "Feather teal, a gold eye",
-                    light: Tones(window: "#e6f0ec", page: "#fafcfa", ink: "#0e2a27", accent: "#0b7a6e", highlight: "#b8862c"),
-                    dark: Tones(window: "#0a1a18", page: "#10241f", ink: "#e2f0ec", accent: "#3cc2a8", highlight: "#d4a84b")),
-        // Navarasa: the moods of Indian art. Shanta, peace, is the ninth, and Moyur's own.
-        MoyurTheme("shanta", "Shanta", group: "Navarasa", note: "Peace",
-                    light: Tones(window: "#eef1ec", page: "#f9fbf7", ink: "#1c2420", accent: "#3f7a68"),
-                    dark: Tones(window: "#111613", page: "#19201c", ink: "#e3ebe6", accent: "#6cc0a6")),
-        MoyurTheme("shringara", "Shringara", group: "Navarasa", note: "Beauty",
-                    light: Tones(window: "#f5e7eb", page: "#fdf6f7", ink: "#3a1c29", accent: "#b8436a"), dark: nil),
-        MoyurTheme("hasya", "Hasya", group: "Navarasa", note: "Joy",
-                    light: Tones(window: "#f8edd2", page: "#fffaec", ink: "#2c230e", accent: "#c97d07"), dark: nil),
-        MoyurTheme("karuna", "Karuna", group: "Navarasa", note: "Compassion",
-                    light: Tones(window: "#eaecf8", page: "#f8f9ff", ink: "#1d2240", accent: "#5a63c2"),
-                    dark: Tones(window: "#11132a", page: "#191c38", ink: "#e6e8fa", accent: "#9aa1f0")),
-        MoyurTheme("veera", "Veera", group: "Navarasa", note: "Courage",
-                    light: nil, dark: Tones(window: "#141619", page: "#1d2025", ink: "#f1ede6", accent: "#ff8a2a")),
-        MoyurTheme("adbhuta", "Adbhuta", group: "Navarasa", note: "Wonder",
-                    light: nil, dark: Tones(window: "#0e1130", page: "#161a44", ink: "#ebeaff", accent: "#34d0c0")),
-        // Indian craft.
-        MoyurTheme("kolam", "Kolam", group: "Craft", note: "Rice-flour lines",
-                    light: nil, dark: Tones(window: "#2f2420", page: "#3a2d28", ink: "#f3ebe1", accent: "#f2c46d")),
-        MoyurTheme("warli", "Warli", group: "Craft", note: "Village painting",
-                    light: nil, dark: Tones(window: "#5e3623", page: "#6e432d", ink: "#f6ecdd", accent: "#f6d9a8")),
-        MoyurTheme("ajrakh", "Ajrakh", group: "Craft", note: "Indigo block print",
-                    light: nil, dark: Tones(window: "#16233f", page: "#1e2d4f", ink: "#eef1f8", accent: "#e0604e")),
-        // Seasons.
-        MoyurTheme("monsoon", "Monsoon", group: "Seasons", note: "Rain on glass",
-                    light: Tones(window: "#dbe4ea", page: "#f0f5f7", ink: "#16232b", accent: "#2c6e8e"),
-                    dark: Tones(window: "#0f171c", page: "#172129", ink: "#e2ebf0", accent: "#6fb3d4")),
-        MoyurTheme("chai", "Chai", group: "Seasons", note: "Evening cup",
-                    light: Tones(window: "#eadfcf", page: "#f7efe5", ink: "#2c1e13", accent: "#8a5527"),
-                    dark: Tones(window: "#1c1510", page: "#261d16", ink: "#f0e6da", accent: "#d39a62")),
-        MoyurTheme("neem", "Neem", group: "Seasons", note: "Fresh leaves",
-                    light: Tones(window: "#e4eee0", page: "#f5faf2", ink: "#17261a", accent: "#3b7a36"), dark: nil),
-        MoyurTheme("holi", "Holi", group: "Seasons", note: "Colour everywhere",
-                    light: Tones(window: "#fbe1ee", page: "#fff8fb", ink: "#2b1530", accent: "#d92f84"), dark: nil),
-        // Plain.
-        plain,
-        MoyurTheme("paper", "Paper", group: "Plain", note: "Nothing extra",
-                    light: Tones(window: "#f4f4f4", page: "#ffffff", ink: "#111111", accent: "#111111"), dark: nil),
-        MoyurTheme("ink", "Ink", group: "Plain", note: "Nothing extra, dark",
-                    light: nil, dark: Tones(window: "#0b0b0c", page: "#141416", ink: "#e8e8e8", accent: "#e8e8e8")),
-        // Pure black: the window, the column, the new tab, Settings and the
-        // panels are #000 exactly, the words and everything chosen white.
-        // What sits on the accent is drawn in the ground's colour (a badge,
-        // a filled button), so it reads black on white.
-        MoyurTheme("pitchblack", "Pitch black", group: "Plain", note: "Pure black and white",
-                    light: nil, dark: Tones(window: "#000000", page: "#000000", ink: "#ffffff", accent: "#ffffff", highlight: "#ffffff")),
-        MoyurTheme("midnight", "Midnight", group: "Plain", note: "Deep blue",
-                    light: nil, dark: Tones(window: "#0d1626", page: "#152139", ink: "#e4ebf6", accent: "#6aa6ff")),
-        // Loud.
-        MoyurTheme("neon", "Neon", group: "Loud", note: "For a busy desk",
-                    light: nil, dark: Tones(window: "#09090f", page: "#12121c", ink: "#f2f0ff", accent: "#ff2bd6"))
+    private static let arts: [MoyurTheme] = [
+        MoyurTheme("moyur", "Moyur Classic", group: art, note: "A peacock at rest",
+                   light: Tones(window: "#dcebe4", page: "#f8fbf8", ink: "#0e2a27", accent: "#0b7a6e", highlight: "#b8862c"), dark: Tones(window: "#081713", page: "#0f231e", ink: "#e6f2ee", accent: "#45c9af", highlight: "#d4a84b", field: "#163029")),
+        MoyurTheme("warli", "Warli", group: art, note: "A village on red earth",
+                   light: nil, dark: Tones(window: "#5a2615", page: "#7c3a24", ink: "#f9efe0", accent: "#f4cf8e", field: "#6c2f1b")),
+        MoyurTheme("pattachitra", "Pattachitra", group: art, note: "Odisha's cloth paintings, an elephant by the lotus pond",
+                   light: nil, dark: Tones(window: "#10173a", page: "#1a2348", ink: "#fbf3e0", accent: "#f3b52f", field: "#26305a")),
+        MoyurTheme("madhubani", "Madhubani", group: art, note: "Mithila's peacock, fish and sun, on handmade paper",
+                   light: Tones(window: "#efdcb2", page: "#f8ecd2", ink: "#24190f", accent: "#b8321a", highlight: "#1f64ad", field: "#fdf6e6"), dark: nil),
+        MoyurTheme("kalamkari", "Kalamkari", group: art, note: "A flowering tree, drawn with a pen on cotton",
+                   light: Tones(window: "#e3cf9f", page: "#f3e6c6", ink: "#2a1a14", accent: "#9c2822", highlight: "#28485f", field: "#fbf3de"), dark: nil),
+        MoyurTheme("shatranj", "Shatranj", group: art, note: "A chessboard that won't lie flat",
+                   light: Tones(window: "#e9e9e7", page: "#fbfbf9", ink: "#101010", accent: "#101010", highlight: "#d8321f"), dark: Tones(window: "#050505", page: "#0e0e0f", ink: "#f2f1ee", accent: "#f2f1ee", highlight: "#e2432e", field: "#1b1b1c")),
+        MoyurTheme("maya", "Maya", group: art, note: "Colour in slow ripples",
+                   light: Tones(window: "#f6dfd3", page: "#fdf4ea", ink: "#33204d", accent: "#8a3f8f", highlight: "#d0567a", field: "#fffaf4"), dark: Tones(window: "#150b2b", page: "#1f1239", ink: "#fbeede", accent: "#f3a36b", highlight: "#f8c56c", field: "#2f2149")),
+        MoyurTheme("hasya", "Hasya", group: art, note: "Kites and marigolds",
+                   light: Tones(window: "#fbe2ab", page: "#fffaf0", ink: "#3a2410", accent: "#b83a0b"), dark: nil)
     ]
 
-    static let groups = ["Moyur", "Navarasa", "Craft", "Seasons", "Plain", "Loud"]
+    private static let places: [MoyurTheme] = [
+        MoyurTheme("kolkata", "Kolkata", group: cities, note: "Howrah Bridge and the Victoria Memorial, in autumn gold",
+                   light: Tones(window: "#f6d79b", page: "#ffeec9", ink: "#3a2414", accent: "#a3521a", highlight: "#2f6f8f", field: "#fff8e8"), dark: nil),
+        MoyurTheme("delhi", "Delhi", group: cities, note: "India Gate, the Qutub Minar and the Lotus Temple, at dusk",
+                   light: nil, dark: Tones(window: "#23142f", page: "#3a2042", ink: "#ffeedd", accent: "#ffb979", highlight: "#f3b562", field: "#492e53")),
+        MoyurTheme("mumbai", "Mumbai", group: cities, note: "The Gateway and the Sea Link, by night",
+                   light: nil, dark: Tones(window: "#0f1029", page: "#1c1a45", ink: "#f3efff", accent: "#ffc873", highlight: "#ff8fa3", field: "#2b2955")),
+        MoyurTheme("bengaluru", "Bengaluru", group: cities, note: "The Vidhana Soudha, when the trees flower",
+                   light: Tones(window: "#e2d5f0", page: "#f3ebf9", ink: "#34264a", accent: "#7a3f98", highlight: "#d64d8a", field: "#fcf9fe"), dark: nil),
+        MoyurTheme("chennai", "Chennai", group: cities, note: "Sunrise on the Marina, a gopuram and the lighthouse",
+                   light: Tones(window: "#cfe8e3", page: "#ebf5ee", ink: "#1d3a3c", accent: "#b83d2e", highlight: "#2f9aa0", field: "#f9fdf9"), dark: nil),
+        MoyurTheme("hyderabad", "Hyderabad", group: cities, note: "The Charminar, under a new moon",
+                   light: nil, dark: Tones(window: "#062220", page: "#0b302c", ink: "#fdf3da", accent: "#f0c665", highlight: "#8fe0c0", field: "#1c403b")),
+        MoyurTheme("ahmedabad", "Ahmedabad", group: cities, note: "Kites over the Sabarmati",
+                   light: Tones(window: "#c4e0ef", page: "#e4f2f6", ink: "#2f2a26", accent: "#b5432f", highlight: "#2b6fb3", field: "#f7fbfc"), dark: nil),
+        MoyurTheme("pune", "Pune", group: cities, note: "Shaniwar Wada in the rains",
+                   light: Tones(window: "#cbdcd4", page: "#e4ede6", ink: "#20352f", accent: "#2f6f52", highlight: "#c4561f", field: "#f6faf6"), dark: nil)
+    ]
+
+    private static let plain: [MoyurTheme] = [
+        MoyurTheme("paper", "Light", group: bare, note: "White, nothing extra",
+                   light: Tones(window: "#efefee", page: "#ffffff", ink: "#161616", accent: "#161616"), dark: nil),
+        MoyurTheme("ink", "Dark", group: bare, note: "Slate, easy on the eyes",
+                   light: nil, dark: Tones(window: "#13161a", page: "#1c2026", ink: "#e3e7ec", accent: "#a9bdd1", field: "#242931")),
+        // Black: the window, the page and the panels are #000 exactly, so a
+        // line round the open page is what tells them apart.
+        MoyurTheme("pitchblack", "Black", group: bare, note: "True black, edge to edge",
+                   light: nil, dark: Tones(window: "#000000", page: "#000000", ink: "#e2e2e2", accent: "#ffffff", field: "#0d0d0d",
+                                           hairline: "#333333", wash: "#1a1a1a", hover: "#111111"))
+    ]
+
+    /// A theme Moyur no longer has, and the one nearest to it:
+    /// whoever wore it wears that instead.
+    static let retired: [String: String] = [
+        "shanta": "moyur", "neem": "moyur", "monsoon": "moyur",
+        "holi": "hasya", "shringara": "hasya", "chai": "hasya",
+        "kolam": "warli",
+        "karuna": "paper",
+        "veera": "ink", "adbhuta": "ink", "ajrakh": "ink", "midnight": "ink", "neon": "pitchblack",
+        // The greys that followed the Mac: whichever of the two is on now.
+        "plain": dimNow ? "ink" : "paper"
+    ]
+
+    /// Dark now, by Settings › Light or dark, or by the Mac where that
+    /// follows it. Asked of the settings alone: there is no window yet.
+    private static var dimNow: Bool {
+        (Look(rawValue: Store.settings.string(forKey: "look") ?? "") ?? .system).dim
+    }
+
+    static let art = "Art", cities = "Cities", bare = "Plain"
+    static let groups = [art, cities, bare]
+
+    static func of(_ group: String) -> [MoyurTheme] { all.filter { $0.group == group } }
     /// Where the themes someone made go, before every other group.
     static let yours = "Yours"
 
-    static func named(_ id: String) -> MoyurTheme? { all.first { $0.id == id } }
-
-    /// This theme's four colours for each look, as a recipe to start a new
-    /// theme from.
-    func recipe(id: String, name: String) -> ThemeRecipe {
-        func four(_ tones: Tones?) -> ThemeRecipe.Four? {
-            tones.map { .init(window: Hex.string($0.window), page: Hex.string($0.page),
-                              ink: Hex.string($0.ink), accent: Hex.string($0.accent)) }
-        }
-        return ThemeRecipe(id: id, name: name, light: four(light), dark: four(dark))
+    /// The theme by its id, or the one a retired theme gave way to.
+    static func named(_ id: String) -> MoyurTheme? {
+        let id = retired[id] ?? id
+        return all.first { $0.id == id }
     }
 }
 
@@ -277,23 +274,21 @@ struct ThemeRecipe: Codable, Equatable, Identifiable {
 /// Which theme is on, for SwiftUI (`current`, observed: a view that read a
 /// Palette colour draws again when it changes) and for AppKit's colours,
 /// which are asked at drawing time from wherever (`live`, under a lock).
-/// Also the themes someone made (`custom`), and a theme being made, worn by
-/// the whole window while it is (`preview`).
+/// Also the themes someone made (`custom`) while Moyur still had a maker for
+/// them: kept, and still worn by whoever likes theirs.
 @Observable
 final class ThemeStore: @unchecked Sendable {
     static let shared = ThemeStore()
     static let key = "moyur.theme"
     static let customKey = "moyur.themes.custom"
 
-    /// What the window wears: the chosen theme, or one being made.
+    /// What the window wears.
     private(set) var current: MoyurTheme
-    /// The theme chosen, whatever is being tried on.
+    /// The theme chosen, by its id.
     private(set) var chosenID: String
     /// The themes someone made, newest last, and as themes to wear.
     private(set) var custom: [ThemeRecipe]
     private(set) var customThemes: [MoyurTheme]
-    /// Asked for from a menu: Settings opens the theme maker on a new one.
-    var wantsNew = false
 
     @ObservationIgnored private let lock = NSLock()
     @ObservationIgnored private var held: MoyurTheme
@@ -319,6 +314,9 @@ final class ThemeStore: @unchecked Sendable {
         customThemes = kept.map(\.theme)
         let wanted = Store.settings.string(forKey: Self.key) ?? MoyurTheme.defaultID
         let theme = kept.first { $0.id == wanted }?.theme ?? MoyurTheme.named(wanted) ?? MoyurTheme.named(MoyurTheme.defaultID)!
+        // One of the retired ones: the nearest is written down, so the
+        // choice syncs and backs up as what is worn.
+        if MoyurTheme.retired[wanted] != nil { Store.settings.set(theme.id, forKey: Self.key) }
         current = theme
         held = theme
         chosenID = theme.id
@@ -330,17 +328,6 @@ final class ThemeStore: @unchecked Sendable {
         chosenID = theme.id
         Store.settings.set(theme.id, forKey: Self.key)
         wear(theme)
-    }
-
-    /// A theme being made, worn by every window until it is saved or let
-    /// go; nil puts the chosen one back.
-    @MainActor
-    func preview(_ recipe: ThemeRecipe?) {
-        if let recipe, recipe.valid {
-            wear(recipe.theme)
-        } else if let chosen = theme(chosenID) {
-            wear(chosen)
-        }
     }
 
     /// A theme kept, new or changed. Worn at once if it is the chosen one.
@@ -355,7 +342,7 @@ final class ThemeStore: @unchecked Sendable {
     func delete(_ id: String) {
         custom.removeAll { $0.id == id }
         keep()
-        if chosenID == id { select(MoyurTheme.defaultID) } else { preview(nil) }
+        if chosenID == id { select(MoyurTheme.defaultID) }
     }
 
     /// The themes made on another Mac (Sync with iCloud), in place of

@@ -18,12 +18,12 @@ final class SimplerTests: XCTestCase {
             XCTAssertEqual(Set(words.filter { $0.hasPrefix(">") }.map { String($0.dropFirst()) }), Set(plan.subs.map(\.id)), "\(room)")
             for word in words + plan.subs.flatMap(\.sections).flatMap(\.rows) where !word.hasPrefix(">") {
                 let rows = SettingsIndex.items(for: word)
-                XCTAssertTrue(word.hasPrefix("part:") || !rows.isEmpty || word == "group:devices", "\(word) is nothing")
+                XCTAssertTrue(word.hasPrefix("part:") || !rows.isEmpty || ["group:devices", "sync"].contains(word), "\(word) is nothing")
                 placed += rows.map(\.id)
             }
         }
         XCTAssertEqual(placed.count, Set(placed).count, "in two places: \(Dictionary(grouping: placed) { $0 }.filter { $0.value.count > 1 }.keys)")
-        let all = SettingsIndex.items.filter { !$0.findOnly && !SettingsIndex.movedToTools.contains($0.id) }.map(\.id)
+        let all = SettingsIndex.items.filter { !$0.findOnly }.map(\.id)
         XCTAssertEqual(Set(all).subtracting(placed), [], "on no page")
     }
 
@@ -32,7 +32,7 @@ final class SimplerTests: XCTestCase {
         XCTAssertEqual(SettingsPanel.Room.allCases.map(\.title), [
             "You and Moyur", "Passwords and autofill", "Privacy and security", "Appearance", "Search",
             "Tabs and startup", "Performance", "AI and agents", "Downloads", "Languages and typing",
-            "Pages and video", "Keyboard and mouse", "Extensions", "About Moyur",
+            "Pages and video", "Keyboard and mouse", "Extensions", "Advanced", "About Moyur",
         ])
     }
 
@@ -44,7 +44,7 @@ final class SimplerTests: XCTestCase {
                            "tools": "look/buttons", "browsing": "media", "spaces": "tabs/spaces", "agents": "ai/agents",
                            "shortcuts": "keyboard/shortcuts", "keyboard/shortcuts": "keyboard/shortcuts", "proxy": "privacy/proxy",
                            "vpn": "privacy/proxy", "usage": "privacy/usage", "clear": "privacy/clear", "permissions": "privacy/permissions",
-                           "passwords": "passwords", "extensions": "extensions", "about": "about", "tabs/closing": "tabs/switching"] {
+                           "passwords": "passwords", "extensions": "extensions", "about": "about", "tabs/closing": "tabs"] {
             XCTAssertEqual(SettingsPanel.Place(named: old)?.path, new, old)
         }
         XCTAssertNil(SettingsPanel.Place(named: "nonsense"))

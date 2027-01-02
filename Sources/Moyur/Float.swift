@@ -63,12 +63,8 @@ final class Float {
     /// along (Settings › General). Off unless asked for.
     static var flicks = false
 
-    /// A button that tucks the window into a corner (Settings › Tools).
-    /// Off unless asked for. The window up now hears a change at once.
+    /// The window up now.
     static weak var shown: Float?
-    static var minimizes = false {
-        didSet { shown?.controls?.offerMinimize(minimizes) }
-    }
 
     /// The minimize button, pressed with no pointer. For the bench.
     func benchTuck() { controls?.benchMinimize() }
@@ -174,7 +170,8 @@ final class Float {
         let ground = NSView(frame: NSRect(origin: .zero, size: spot.size))
         ground.wantsLayer = true
         ground.layer?.backgroundColor = NSColor.black.cgColor
-        ground.layer?.cornerRadius = 14
+        ground.layer?.cornerRadius = Round.card
+        ground.layer?.cornerCurve = .continuous
         ground.layer?.masksToBounds = true
 
         // WebKit puts its own pinch recogniser on a web view, and a gesture
@@ -405,7 +402,6 @@ final class Float {
 
             dress(close, "xmark", 11, round: 15, action: #selector(pressedClose))
             dress(tuck, "minus", 11, round: 15, action: #selector(pressedMinimize))
-            tuck.isHidden = !Float.minimizes
             dress(back, "arrow.up.forward", 12, round: 15, action: #selector(pressedReturn))
             dress(rewind, "gobackward.15", 15, round: 19, action: #selector(pressedRewind))
             dress(pause, "pause.fill", 17, round: 25, action: #selector(pressedPause))
@@ -437,6 +433,7 @@ final class Float {
             button.wantsLayer = true
             button.layer?.backgroundColor = NSColor(white: 0.1, alpha: 0.55).cgColor
             button.layer?.cornerRadius = round
+            button.layer?.cornerCurve = .continuous
             addSubview(button)
         }
 
@@ -895,16 +892,8 @@ final class Float {
         private(set) var tuckedFrom: NSRect?
         private var tuckedMin: NSSize?
 
-        /// The minimize button, when Settings has it on. Off, and already
-        /// tucked: it comes back out, and the button goes.
-        func offerMinimize(_ on: Bool) {
-            tuck.isHidden = !on
-            if !on, tuckedFrom != nil { untuck() }
-        }
-
         /// For the bench, which has no pointer: the button's own action.
         func benchMinimize() {
-            offerMinimize(true)
             pressedMinimize()
         }
 

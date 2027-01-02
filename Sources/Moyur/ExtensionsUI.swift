@@ -39,17 +39,17 @@ struct ExtensionsPage: View {
                             ZStack(alignment: .leading) {
                                 if link.isEmpty {
                                     Text("Paste a link to an extension, or its id")
-                                        .foregroundStyle(Palette.muted.opacity(0.8))
+                                        .foregroundStyle(Palette.muted)
                                 }
                                 TextField("", text: $link)
                                     .textFieldStyle(.plain)
                                     .foregroundStyle(Palette.ink)
                                     .onSubmit(add)
                             }
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 13))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
-                            .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
                             if !extensions.busy.isEmpty {
                                 Ring(size: 12)
                             } else {
@@ -58,7 +58,7 @@ struct ExtensionsPage: View {
                             }
                         }
                         Text("Or find it in the store and press Add to Moyur on its page.")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -84,7 +84,7 @@ struct ExtensionsPage: View {
                         }
                     }
                     Text("Each extension stays out of private tabs until you allow it in its … menu. One you allow can tell which tabs are private, but may still keep what you visit in them.")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -203,7 +203,7 @@ struct ExtensionsPage: View {
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                         Text(detail(context))
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
                             .help(item.source ?? "")
@@ -211,7 +211,7 @@ struct ExtensionsPage: View {
                         // WebKit's reason, not a row like any other (#1208).
                         if item.enabled, context == nil, let reason = extensions.notStarted[item.id] {
                             Text("Couldn’t start: \(reason)")
-                                .font(.system(size: 11.5))
+                                .font(.system(size: 12))
                                 .foregroundStyle(Palette.unsafe)
                                 .lineLimit(3)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -220,7 +220,7 @@ struct ExtensionsPage: View {
                         // Running, but without what it is for (#1208).
                         if let limit = context.flatMap({ Extensions.cantDo($0.webExtension.manifest) }) {
                             Text(limit)
-                                .font(.system(size: 11.5))
+                                .font(.system(size: 12))
                                 .foregroundStyle(Palette.unsafe)
                                 .lineLimit(3)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -341,7 +341,7 @@ private struct RunsOn: View {
         } label: {
             HStack(spacing: 3) {
                 Text(access.mode.title)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: 8, weight: .semibold))
             }
@@ -397,7 +397,7 @@ private struct SiteList: View {
                     ZStack(alignment: .leading) {
                         if typed.isEmpty {
                             Text("Add a site, like example.com")
-                                .foregroundStyle(Palette.muted.opacity(0.8))
+                                .foregroundStyle(Palette.muted)
                         }
                         TextField("", text: $typed)
                             .textFieldStyle(.plain)
@@ -408,7 +408,7 @@ private struct SiteList: View {
                     .font(.system(size: 12))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
-                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
                     Pill("Add", action: add)
                         .disabled(SiteAccess.host(from: typed) == nil)
                 }
@@ -463,7 +463,7 @@ struct StoreOffer: View {
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(Palette.muted)
                     Text(extensions.busy.contains(id) ? "Adding…" : "Add this extension to Moyur")
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(Palette.ink)
                     if extensions.busy.contains(id) {
                         Ring(size: 10)
@@ -482,7 +482,7 @@ struct StoreOffer: View {
                 .padding(.vertical, 9)
                 .background(Palette.ground, in: Capsule())
                 .overlay(Capsule().strokeBorder(Palette.hairline, lineWidth: 1))
-                .shadow(color: .black.opacity(0.12), radius: 20, y: 6)
+                .depth(.menu)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -538,8 +538,8 @@ struct HomePageLine: View {
                 return "New tabs show \(name)'s page, since you let it replace them"
             }
             return askers.count == 1
-                ? "New tabs open blank. \(askers[0].name) asked to show its page instead"
-                : "New tabs open blank. \(askers.count) extensions asked to show their page instead"
+                ? "New tabs show Moyur’s own page. \(askers[0].name) asked to show its page instead"
+                : "New tabs show Moyur’s own page. \(askers.count) extensions asked to show their page instead"
         }
     }
 }

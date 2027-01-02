@@ -1018,7 +1018,7 @@ struct TranslateSign: View {
                     .foregroundStyle(lit ? Palette.ink : colour.opacity(mark.phase == .working ? 0.4 : 0.75))
                     .frame(width: 17, height: 15)
                     .background(Palette.ink.opacity(lit ? 0.07 : 0),
-                                in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                                in: RoundedRectangle(cornerRadius: Round.mark, style: .continuous))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1078,7 +1078,7 @@ struct TranslateMenu: View {
                 .padding(6)
                 Divider().overlay(Palette.hairline)
                 Text("Translated on this Mac. Nothing is sent anywhere.")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Palette.muted)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
@@ -1097,12 +1097,12 @@ struct TranslateMenu: View {
         var body: some View {
             HStack(spacing: 8) {
                 Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(Palette.muted).frame(width: 14)
-                Text(title).font(.system(size: 12.5)).foregroundStyle(Palette.ink).lineLimit(1)
+                Text(title).font(.system(size: 13)).foregroundStyle(Palette.ink).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? Palette.wash : .clear))
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.wash : .clear))
             .contentShape(Rectangle())
             .onTapGesture(perform: act)
             .onHover { hovering = $0 }

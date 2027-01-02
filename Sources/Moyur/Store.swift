@@ -22,6 +22,10 @@ enum Store {
     /// allocated and freed again in ten seconds at 400 tabs), and still
     /// read each time, as a unit test sets MOYUR_PROBE before its world.
     static var testing: Bool { getenv("MOYUR_PROBE") != nil || fromBuildFolder }
+    /// A test run a script drives, over the bench: it must never put the
+    /// Mac's own questions on the screen. A test copy opened by hand asks
+    /// them as Moyur does, or its private window locked and never opened.
+    @MainActor static var driven: Bool { testing && Shared.prefs.bench }
     private static let fromBuildFolder = Bundle.main.executablePath?.contains("/.build/") == true
 
     /// Which test world a test run lives in. MOYUR_PROBE=1, or a run from
@@ -227,6 +231,14 @@ enum Store {
         folder.appendingPathComponent(name)
     }
 
+    /// What a saved file holds; nil without one. One that is there and
+    /// won't be read or decoded is set aside first, as `quarantine` says.
+    static func saved<T: Decodable>(_ type: T.Type, in file: URL, by decoder: JSONDecoder = JSONDecoder()) -> T? {
+        if let data = try? Data(contentsOf: file), let value = try? decoder.decode(type, from: data) { return value }
+        if FileManager.default.fileExists(atPath: file.path) { quarantine(file) }
+        return nil
+    }
+
     /// A file that didn't decode is set aside rather than overwritten the
     /// next time something is saved over it — bookmarks, history and a
     /// session are the kind of thing nobody wants to lose to a bad read with
@@ -294,7 +306,11 @@ enum Disk {
             let folder = file.deletingLastPathComponent()
             let aside = folder.appendingPathComponent(".\(file.lastPathComponent).\(turn).writing")
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            guard (try? data.write(to: aside)) != nil else { return }
+            guard (try? data.write(to: aside)) != nil else {
+                // A full disk: no piece of it left behind, taking more room.
+                try? FileManager.default.removeItem(at: aside)
+                return
+            }
             lock.lock()
             defer { lock.unlock() }
             if newest[file] == turn, rename(aside.path, file.path) == 0 { return }

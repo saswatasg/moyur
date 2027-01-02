@@ -97,7 +97,8 @@ try:
     sv.quit()
 
     # Pinned rows above the tabs: nothing moves once a swipe has landed.
-    start([(85, 82), (28, 10)], **{"pins.list": True})
+    # Compact: the address, in its line above them, stands still as they go.
+    start([(85, 82), (28, 10)], **{"pins.list": True, "address.shown": False})
     for k in (1, 2):
         if k == 2:
             sv.cmd({"do": "space", "action": "go", "index": 2}); time.sleep(1)
@@ -139,6 +140,9 @@ try:
         held = shot(f"held-{name}")
         sv.cmd({"do": "space", "action": "release"}); time.sleep(1)
         landed = shot(f"landed-{name}")
+        # The tab in front joins its page only once it has landed: its own
+        # row, the last in the shot, is left out from its foot down.
+        held, landed = (x.crop((0, 0, x.size[0], int(338 * scale))) for x in (held, landed))
         t.ok(f"pinned rows, swipe to {name}: the rows land exactly where they were drawn coming in",
              sv.cmd({"do": "space"})["current"] == name and ImageChops.difference(held, landed).point(lambda v: 255 if v > 24 else 0).getbbox() is None,
              ImageChops.difference(held, landed).point(lambda v: 255 if v > 24 else 0).getbbox())

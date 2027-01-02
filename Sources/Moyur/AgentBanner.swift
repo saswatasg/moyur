@@ -69,10 +69,10 @@ struct AgentAskCard: View {
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Palette.ink)
                     Text(detail)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -116,7 +116,7 @@ struct AgentAskCard: View {
         .padding(inChat ? 12 : 16)
         .background(inChat ? Palette.wash.opacity(0.6) : Palette.ground, in: RoundedRectangle(cornerRadius: inChat ? 10 : 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: inChat ? 10 : 16, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(inChat ? 0 : 0.12), radius: 20, y: 6)
+        .depth(.menu, on: !inChat)
         .padding(.horizontal, inChat ? 0 : 16)
     }
 
@@ -305,7 +305,7 @@ private struct AgentStatusFace: View {
     private var always: some View {
         Text("Always allowed")
             .font(.system(size: 10, weight: session.justAdmitted ? .medium : .regular))
-            .foregroundStyle(session.justAdmitted ? Palette.ink : Palette.muted.opacity(0.8))
+            .foregroundStyle(session.justAdmitted ? Palette.ink : Palette.muted)
             .lineLimit(1)
     }
 
@@ -357,14 +357,14 @@ private struct AgentStatusFace: View {
         .frame(height: AgentStatus.cardHeight(row: prefs.sideRow, agents: others.count + 1, auto: session.auto))
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .fill(hovering ? greys.hover : .clear)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         .onHover { hovering = $0 }
         .help(AgentWords.short(session) + ". " + AgentWords.buttonHelp(several: several, paused: agents.paused))
         .animation(Motion.quick, value: hovering)
@@ -528,10 +528,10 @@ private struct AgentQuestion: View {
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("“\(session.client)” wants to use Moyur")
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Palette.ink)
                     Text(detail)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -549,7 +549,7 @@ private struct AgentQuestion: View {
             // otherwise, why not.
             if let why = session.noAlways {
                 Text("Can't be remembered: \(why).")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 23)
@@ -588,9 +588,9 @@ private struct AgentQuestion: View {
         }
         .frame(maxWidth: 420, alignment: .leading)
         .padding(16)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 20, y: 6)
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.panel, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.panel, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .depth(.menu)
         .padding(.horizontal, 16)
     }
 
@@ -598,7 +598,7 @@ private struct AgentQuestion: View {
         guard let launcher = session.launcher else { return "" }
         return "Next time, if it is started by \(launcher.name), signed by \(launcher.who), and calls itself “\(session.client)”, "
             + "it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. "
-            + "Stop shows as ever, and stopping it asks again next time. Forget it in Settings › AI and agents."
+            + "Pause shows as ever, and disconnecting it makes it ask again. Forget it in Settings › AI and agents."
     }
 
     /// The name is the program's own word for itself; this is macOS's.

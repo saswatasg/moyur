@@ -28,7 +28,16 @@ struct Omnibox: View {
     /// The field's own height — the 22 of text and 14 of air above and below it
     /// that `field` lays out — so the list can sit below it without being
     /// stacked with it.
-    private static let fieldHeight: CGFloat = 22 + 14 * 2
+    static let fieldHeight: CGFloat = 22 + 15 * 2
+    /// Where its top is, in a page this tall: in the upper third, with the
+    /// greeting over it and room for the sites or its list under it.
+    static func top(_ page: CGFloat) -> CGFloat { max(112, (page * 0.306).rounded()) }
+    /// Under it, before what a new tab shows there.
+    static let air: CGFloat = 32
+    /// Its corners, and its list's.
+    static let round: CGFloat = 14
+    /// Where what stands under it starts, in a page this tall.
+    static func below(_ page: CGFloat) -> CGFloat { top(page) + fieldHeight + air }
 
     @State private var shake: CGFloat = 0
     @State private var refused = false
@@ -61,25 +70,23 @@ struct Omnibox: View {
                 if browser.fieldShowing, !browser.offers.isEmpty || browser.siteOffer != nil || browser.switcherNote != nil {
                     list.frame(width: width)
                 }
-            } else if fitted {
-                GeometryReader { geometry in
-                    content(width: min(Metrics.fieldWidth, max(0, geometry.size.width - 28)))
-                }
-            } else if high {
-                GeometryReader { geometry in
-                    content(width: min(Metrics.fieldWidth, max(0, geometry.size.width - 28)), top: geometry.size.height * 0.24)
-                }
             } else {
-                content(width: Metrics.fieldWidth)
+                GeometryReader { geometry in
+                    content(width: min(Metrics.fieldWidth, max(0, geometry.size.width - 28)), top: top(in: geometry.size.height))
+                }
             }
         }
         .allowsHitTesting(browser.fieldShowing)
     }
 
-    /// `top`: the field that far down from the top, rather than a little
-    /// above the middle.
-    private func content(width: CGFloat, top: CGFloat? = nil) -> some View {
-        ZStack(alignment: top == nil ? .center : .top) {
+    private func top(in height: CGFloat) -> CGFloat {
+        if high { return height * 0.24 }
+        return browser.isPrivate && !over ? PrivateHome.top(in: height) : Self.top(height)
+    }
+
+    /// `top`: the field that far down from the top.
+    private func content(width: CGFloat, top: CGFloat) -> some View {
+        ZStack(alignment: .top) {
             // Keep the container mounted: only the field scales, while the
             // page's cover fades without pulling its edges into view. Not
             // while the address line has the field (AddressLine.swift), nor
@@ -114,11 +121,7 @@ struct Omnibox: View {
                             .offset(y: Self.fieldHeight + 8)
                     }
                 }
-                // Lifted a little above centre: dead centre reads as low,
-                // because the strip at the top isn't part of what the eye is
-                // measuring.
-                .padding(.bottom, top == nil ? 60 : 0)
-                .padding(.top, top ?? 0)
+                .padding(.top, top)
                 .transition(.scale(scale: 0.97).combined(with: .opacity))
                 // The list's arrival and its leaving are animated from here,
                 // briefly: nothing that changes the suggestions does it inside
@@ -129,44 +132,40 @@ struct Omnibox: View {
                 .animation(Motion.settle, value: refused)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     private var field: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 12) {
             if let site = browser.siteChip {
                 SiteChip(site: site)
                     .transition(.scale(scale: 0.9, anchor: .leading).combined(with: .opacity))
+            } else {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Palette.muted)
+                    .frame(width: 17)
+                    .accessibilityHidden(true)
             }
-            AddressField(browser: browser, tab: tab)
+            AddressField(browser: browser, tab: tab, size: 15)
         }
             .animation(Motion.quick, value: browser.siteChip)
             .frame(height: 22)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 15)
             .background {
-                ZStack {
-                    // A slow, almost invisible breath under the field. It is
-                    // the only thing on an empty tab, and a thing that never
-                    // moves at all reads as a picture of an app rather than
-                    // an app. Not over a theme (Settings › Appearance › Themess): the wall
-                    // moves the eye already, and the ink's haze lay over a
-                    // picture as a white or dark smudge (idea 952).
-                    UnlessThemed(over: over) { Breath() }
-
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Palette.ground)
-                }
+                RoundedRectangle(cornerRadius: Self.round, style: .continuous)
+                    .fill(browser.isPrivate ? Color(nsColor: PrivateLook.frame) : Palette.field)
             }
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                RoundedRectangle(cornerRadius: Self.round, style: .continuous)
                     .strokeBorder(
                         refused ? Color.red.opacity(0.35) : Palette.hairline,
                         lineWidth: 1
                     )
                     .allowsHitTesting(false)
             )
-            .shadow(color: .black.opacity(0.06), radius: 24, y: 8)
+            .modifier(FieldDepth(over: over))
             .modifier(Shake(travel: shake))
             .onAppear {
                 shake = 0
@@ -201,6 +200,7 @@ struct Omnibox: View {
                     .contentShape(Rectangle())
                     .onTapGesture { browser.take(offer) }
             }
+            if browser.offersSuggestions { SuggestOffer(browser: browser) }
             if let note = browser.switcherNote {
                 Text(note)
                     .font(.system(size: 13))
@@ -211,12 +211,12 @@ struct Omnibox: View {
             }
         }
         .padding(6)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Self.round, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Self.round, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.07), radius: 20, y: 6)
+        .depth(.menu)
         .transition(.scale(scale: 0.98, anchor: .top).combined(with: .opacity))
     }
 
@@ -230,9 +230,9 @@ struct Omnibox: View {
         @State private var hovering = false
 
         var body: some View {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 // Every row has the same column before its words, so the
-                // words line up whatever stands in it.
+                // words line up whatever stands in it: the field's own.
                 Group {
                     switch offer.kind {
                     case .search, .suggested:
@@ -261,7 +261,7 @@ struct Omnibox: View {
                         Mark(icon: Favicons.shared.cached(for: offer.url), letter: letter, size: 14)
                     }
                 }
-                .frame(width: 14, height: 14)
+                .frame(width: 17, height: 14)
                 // The row reads as 1.0.4's did, without the www; the key
                 // itself keeps it, for completing and going there.
                 Text(offer.kind == .suggested || offer.kind == .searched ? offer.key : Address.withoutWWW(offer.key))
@@ -298,10 +298,10 @@ struct Omnibox: View {
             .padding(.vertical, 9)
             .background {
                 if picked {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                         .fill(Palette.wash)
                 } else if hovering {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                         .fill(Palette.hover)
                 }
             }
@@ -338,7 +338,7 @@ private struct SiteIcon: View {
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 14, height: 14)
-                .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Round.mark, style: .continuous))
         } else {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 10, weight: .medium))
@@ -363,7 +363,7 @@ private struct SiteChip: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 22)
-        .background(Palette.wash, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Searching \(site.name)")
     }
@@ -386,116 +386,16 @@ private struct SiteOfferRow: View {
                 .foregroundStyle(Palette.muted)
                 .padding(.horizontal, 6)
                 .frame(height: 18)
-                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: Round.mark, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .background {
-            if hovering { RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Palette.hover) }
+            if hovering { RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(Palette.hover) }
         }
         .onHover { hovering = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Search \(site.name), press Tab")
-    }
-}
-
-/// Its content only where no theme is behind the field: over a page (⌘L) or
-/// on a plain blank tab. A view of its own, so only it watches the settings.
-private struct UnlessThemed<Content: View>: View {
-    let over: Bool
-    @ViewBuilder let content: () -> Content
-    @ObservedObject private var prefs = Shared.prefs
-
-    var body: some View {
-        if over || !themed { content() }
-    }
-
-    /// Something drawn behind: the theme's art, or a picture that can be
-    /// read (one that can't shows as nothing).
-    private var themed: Bool {
-        HomeBackground.shows(prefs.homeTheme, image: prefs.homeThemeImage)
-    }
-}
-
-/// The breath under the field: a soft shape of ink, blurred, moved by Core
-/// Animation. Animated by SwiftUI, it was drawn again on the main thread
-/// every frame for as long as an empty tab was showing — 18% of a core with
-/// the window doing nothing (24 Sep 2026). As a layer's shadow, breathed by
-/// Core Animation, it is played in the render server and costs the app
-/// nothing; and it is a layer, not a second SwiftUI view to build before
-/// the first frame.
-private struct Breath: NSViewRepresentable {
-    /// As dark as the shape it replaces, 5% ink blurred by 26: a shadow of
-    /// the same radius comes out at 0.7 of the darkness at equal strength,
-    /// measured on pictures of both (24 Sep 2026), so 7%.
-    static let strength: Swift.Float = 0.07
-
-    func makeNSView(context: Context) -> NSView { Lung() }
-    func updateNSView(_ view: NSView, context: Context) {}
-
-    private final class Lung: NSView {
-        private let glow = CALayer()
-        private var breathed: CGSize = .zero
-
-        override init(frame: NSRect) {
-            super.init(frame: frame)
-            wantsLayer = true
-            glow.shadowOpacity = Breath.strength
-            glow.shadowOffset = .zero
-            glow.shadowRadius = 26
-            layer?.addSublayer(glow)
-            NSWorkspace.shared.notificationCenter.addObserver(
-                self, selector: #selector(breathe),
-                name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError() }
-
-        override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-        /// The ink is the look's: light on a dark window, dark on a light one.
-        override func viewDidChangeEffectiveAppearance() {
-            super.viewDidChangeEffectiveAppearance()
-            effectiveAppearance.performAsCurrentDrawingAppearance { glow.shadowColor = Palette.NS.ink.cgColor }
-        }
-
-        override func layout() {
-            super.layout()
-            guard bounds.size != breathed, bounds.width > 0 else { return }
-            breathed = bounds.size
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            glow.bounds = bounds
-            glow.position = CGPoint(x: bounds.midX, y: bounds.midY)
-            glow.shadowPath = CGPath(roundedRect: bounds, cornerWidth: 26, cornerHeight: 26, transform: nil)
-            effectiveAppearance.performAsCurrentDrawingAppearance { glow.shadowColor = Palette.NS.ink.cgColor }
-            CATransaction.commit()
-            breathe()
-        }
-
-        /// From 0.97 to 1.03, from 0.65 to full, 2.6 s each way, for as
-        /// long as the field is there. It never stops on its own, so with
-        /// Reduce Motion on it doesn't start: the glow holds still, at its
-        /// full strength. Asked again when that setting changes, so turning
-        /// it on stills a breath already going.
-        @objc private func breathe() {
-            glow.removeAnimation(forKey: "breath")
-            guard !Motion.reduced else { return }
-            let size = CABasicAnimation(keyPath: "transform.scale")
-            size.fromValue = 0.97
-            size.toValue = 1.03
-            let fade = CABasicAnimation(keyPath: "opacity")
-            fade.fromValue = 0.65
-            fade.toValue = 1.0
-            let both = CAAnimationGroup()
-            both.animations = [size, fade]
-            both.duration = 2.6
-            both.autoreverses = true
-            both.repeatCount = .infinity
-            both.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            glow.add(both, forKey: "breath")
-        }
     }
 }
 
@@ -569,7 +469,7 @@ struct AddressField: NSViewRepresentable {
         if let site = browser.siteChip { return "Search \(site.name)" }
         if browser.editingInline { return "Search or enter an address" }
         switch browser.fieldMode {
-        case .blank: return "Search or enter an address"
+        case .blank: return browser.isPrivate ? "Search privately with \(PrivateWindow.engine.title)" : "Search or enter an address"
         case .newTab: return "New tab: search or enter an address"
         case .thisTab: return "This tab: search or enter an address"
         case .switcher: return "Switch to an open tab"
@@ -1020,5 +920,64 @@ final class RoomyFieldCell: NSTextFieldCell {
                          delegate: Any?, start selStart: Int, length selLength: Int) {
         super.select(withFrame: Self.short(rect), in: controlView, editor: textObj, delegate: delegate,
                      start: selStart, length: selLength)
+    }
+}
+
+/// Over a page the field floats, as a menu does. On an empty tab it is part
+/// of the page, and hardly lifts off it.
+private struct FieldDepth: ViewModifier {
+    let over: Bool
+
+    func body(content: Content) -> some View {
+        if over {
+            content.depth(.menu)
+        } else {
+            content
+                .shadow(color: .black.opacity(0.05), radius: 1, y: 1)
+                .shadow(color: .black.opacity(0.06), radius: 8, y: 6)
+        }
+    }
+}
+
+extension Browser {
+    /// Ask, once, whether the engine may suggest searches as words are
+    /// typed: with words in the field, somewhere they could be sent, and
+    /// never in a private window or tab.
+    var offersSuggestions: Bool {
+        !prefs.engineSuggests && !prefs.suggestAnswered && (!Store.testing || Store.settings.bool(forKey: "search.suggest.offer"))
+            && !summoning && !isPrivate && active?.shy != true && siteChip == nil && !offers.isEmpty
+            && !typed.trimmingCharacters(in: .whitespaces).isEmpty
+            && EngineSuggest.endpoint(for: prefs.engine, custom: prefs.customSuggest) != nil
+    }
+}
+
+/// The last line of the address's suggestions, until it is answered: Chrome
+/// has these on from the start, but they send what is typed to the engine,
+/// so here they are asked for.
+struct SuggestOffer: View {
+    let browser: Browser
+    static let height: CGFloat = 44
+
+    var body: some View {
+        let name = browser.prefs.engine.name(custom: browser.prefs.customEngine)
+        HStack(spacing: 12) {
+            Image(systemName: "text.magnifyingglass")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Palette.muted)
+                .frame(width: 17)
+            Text("Suggest searches as you type? What you type goes to \(name).")
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.muted)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Pill("No") { browser.prefs.suggestAnswered = true }
+            Pill("Yes") {
+                browser.prefs.suggestAnswered = true
+                browser.prefs.engineSuggests = true
+            }
+        }
+        .padding(.horizontal, 12)
+        .frame(height: Self.height)
+        .overlay(alignment: .top) { Rectangle().fill(Palette.hairline).frame(height: 1) }
     }
 }

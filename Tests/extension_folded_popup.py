@@ -8,7 +8,7 @@ build/Moyur.app under a bundle id of its own, hidden, in a world of its own
 with split_view.py's harness; the copy, its WebKit folders and the world are
 removed afterwards.
 
-Folded away (⌘S), the column keeps its buttons in the window, slid out past
+Folded away (⌃⌘S), the column keeps its buttons in the window, slid out past
 its left edge, and the strip past its top. A popup hung from an extension's
 button there opened off the window, where nobody saw it: Raindrop.io's
 shortcut did nothing while the sidebar was hidden. The extension here does

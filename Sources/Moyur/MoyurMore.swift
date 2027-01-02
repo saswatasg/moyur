@@ -4,8 +4,8 @@ import AVFoundation
 import NaturalLanguage
 
 // What Moyur adds around the page: a button for everything a gesture used to
-// do, the greeting on a new tab, Read Aloud, and the menus for the dial,
-// the language and focus.
+// do, the greeting on a new tab, Read Aloud, and the menus for the
+// language and focus.
 
 // MARK: - Gestures
 
@@ -46,14 +46,14 @@ struct ShowTabsButton: View {
                     .foregroundStyle(hovering ? Palette.ink : Palette.muted)
                     .frame(width: side ? 30 : 46, height: side ? 30 : 22)
                     .background(Palette.ground.opacity(hovering ? 1 : 0.92),
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-                    .shadow(color: .black.opacity(hovering ? 0.16 : 0.08), radius: hovering ? 8 : 4, y: 1)
-                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Round.button, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+                    .depth(.page)
+                    .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             }
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
-            .help("\(L.t("showTabs"))  ⌘S")
+            .shortcutHelp(L.t("showTabs"), "view.fold")
             .accessibilityLabel(L.t("showTabs"))
             // With the tabs down the side, at the window's bottom corner on
             // their side: where Hide Tabs was, at the column foot's far end.
@@ -84,21 +84,23 @@ struct MoyurGreeting: View {
         if DockStore.shared.greets, browser.active?.isBlank == true, typing.typed.isEmpty {
             GeometryReader { page in
                 TimelineView(.everyMinute) { context in
-                    VStack(spacing: 6) {
+                    VStack(spacing: 4) {
                         Text(Self.greeting(at: context.date))
-                            .font(.system(size: 30, weight: .light))
+                            .font(.system(size: 32, weight: .semibold))
+                            .tracking(L.tight(-0.64))
                             .foregroundStyle(Palette.ink)
+                            .frame(height: 40)
                         Text(Self.when(context.date))
-                            .font(.system(size: 13).monospacedDigit())
+                            .font(.system(size: 14).monospacedDigit())
                             .foregroundStyle(Palette.muted)
+                            .frame(height: 20)
                     }
                     .multilineTextAlignment(.center)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(width: max(0, min(560, page.size.width - 40)))
-                    // The field is centred, lifted 30 and 50 tall: its top is
-                    // 55 above the middle. The greeting stands 28 over it.
-                    .position(x: page.size.width / 2, y: page.size.height / 2 - 55 - 28 - 24)
+                    // 64 tall, and 24 over the field.
+                    .position(x: page.size.width / 2, y: Omnibox.top(page.size.height) - 24 - 32)
                 }
             }
             .allowsHitTesting(false)
@@ -208,23 +210,6 @@ struct ReadAloudDoor: View {
 }
 
 // MARK: - Menus
-
-/// View › Lean to Loaded: the dial's five stops, the last one ticked.
-struct DialMenu: View {
-    let browser: Browser
-
-    var body: some View {
-        Picker("Lean to Loaded", selection: Binding(
-            get: { DockStore.shared.stop },
-            set: { stop in if let stop { DockStore.shared.turn(to: stop, in: browser) } }
-        )) {
-            ForEach(DockStore.Stop.allCases) { stop in
-                Text(stop.title).tag(Optional(stop))
-            }
-        }
-        .pickerStyle(.inline)
-    }
-}
 
 /// View › Language: English, twelve Indian languages and twenty more, each
 /// in its own script.

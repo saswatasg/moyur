@@ -218,11 +218,12 @@ struct Command: Identifiable {
 
         Command("file.newWindow", "New Window", .file, KeyCombo("n")) { _ in Browsers.newWindow() },
         Command("file.newTab", "New Tab", .file, KeyCombo("t")) { $0.launch() },
-        Command("file.newPrivateTab", "New Private Tab", .file, KeyCombo("n", shift: true)) { $0.newShyTab() },
+        Command("file.newPrivateWindow", "New Private Window", .file, KeyCombo("n", shift: true)) { _ in Browsers.newPrivateWindow() },
+        Command("file.newPrivateTab", "New Private Tab", .file, nil) { $0.newShyTab() },
         Command("file.reopen", "Reopen Closed Tab", .file, KeyCombo("t", shift: true)) { $0.reopen() },
         // Moyur's desk (MoyurDesk.swift): a to-do or a note without leaving the page.
         Command("file.quickAdd", "New To-do or Note…", .file, KeyCombo("e")) { MoyurDesk.toggleQuickAdd($0) },
-        Command("file.openAddress", "Open Address…", .file, KeyCombo("l")) { $0.edit() },
+        Command("file.openAddress", "Open Address…", .file, KeyCombo("l")) { $0.editAddress() },
         Command("file.openFile", "Open File…", .file, KeyCombo("o")) { $0.openFile() },
         Command("file.closeTab", "Close Tab", .file, KeyCombo("w")) { $0.closeFront() },
         Command("file.closeWindow", "Close Window", .file, KeyCombo("w", shift: true)) { $0.closeWindow() },
@@ -235,7 +236,7 @@ struct Command: Identifiable {
             if let tab = browser.active { WebApps.add(tab, in: browser) }
         },
         Command("file.share", "Share…", .file, nil) { $0.share() },
-        Command("file.savePage", "Save Page As…", .file, nil) { $0.savePage() },
+        Command("file.savePage", "Save Page As…", .file, KeyCombo("s")) { $0.savePage() },
         Command("file.exportPDF", "Export as PDF…", .file, nil) { $0.exportPDF() },
         Command("file.print", "Print…", .file, KeyCombo("p")) { $0.printPage() },
         Command("file.openElsewhere", "Open in Chrome", .file, nil) { $0.openElsewhere() },
@@ -256,7 +257,7 @@ struct Command: Identifiable {
         Command("edit.clipToNote", "Clip Selection to a Note", .edit, KeyCombo("e", shift: true)) { $0.clipToNote() },
 
         Command("view.sidebar", "Show Tabs in Sidebar", .view, KeyCombo("s", shift: true)) { $0.toggleSidebar() },
-        Command("view.fold", "Hide Sidebar or Tab Bar", .view, KeyCombo("s")) { $0.toggleFold() },
+        Command("view.fold", "Hide Sidebar or Tab Bar", .view, KeyCombo("s", control: true)) { $0.toggleFold() },
         Command("view.shortcuts", "Keyboard Shortcuts", .view, KeyCombo("/")) { MoyurShortcuts.toggle($0) },
         Command("view.todo", "Todo", .view, KeyCombo("u")) { $0.toggleDesk(.todo) },
         Command("view.notes", "Notes", .view, KeyCombo("j")) { $0.toggleDesk(.notes) },
@@ -295,6 +296,7 @@ struct Command: Identifiable {
         Command("view.console", "JavaScript Console", .develop, KeyCombo("j", option: true)) { $0.showConsole() },
         Command("view.inspect", "Inspect Element", .develop, KeyCombo("c", option: true)) { $0.inspectElement() },
         Command("dev.source", "Page Source", .develop, KeyCombo("u", option: true)) { $0.showPageSource() },
+        Command("dev.check", "Page Check", .develop, nil) { $0.togglePageCheck() },
         Command("view.devices", "Device Preview", .develop, KeyCombo("p", option: true)) { DevicePreview.shared.show(from: $0) },
         Command("dev.closeDevices", "Close All Devices", .develop, KeyCombo("p", shift: true, option: true)) { _ in DevicePreview.shared.closeAll() },
         Command("view.reloadOrigin", "Reload Page From Origin", .develop, KeyCombo("r", option: true)) { $0.reload(fromOrigin: true) },
@@ -318,8 +320,7 @@ struct Command: Identifiable {
         Command("tabs.search", "Search Tabs…", .tabs, KeyCombo("k")) { browser in
             browser.searchTabsKey()
         },
-        // ⌥⌘N, Chrome's on the Mac: ⌃⌘S is the Mac's own Show Sidebar, and
-        // sits beside ⌘S, which folds the tabs away.
+        // ⌥⌘N, Chrome's on the Mac.
         Command("tabs.split", "Split Current Page", .tabs, KeyCombo("n", option: true)) { browser in
             guard browser.prefs.splitView else { return }
             browser.splitKey()
@@ -340,7 +341,7 @@ struct Command: Identifiable {
             guard browser.prefs.splitView else { return }
             browser.swapSplit()
         },
-        Command("tabs.separateSplit", "Separate Split Tabs", .tabs, nil) { browser in
+        Command("tabs.separateSplit", "Show One Page", .tabs, nil) { browser in
             guard browser.prefs.splitView, let tab = browser.active else { return }
             browser.detachSplit(tab)
         },
@@ -358,7 +359,7 @@ struct Command: Identifiable {
         Command("tabs.rename", "Rename Tab", .tabs, nil) { browser in
             if let tab = browser.active { browser.beginTabRename(tab) }
         },
-        Command("tabs.duplicate", "Duplicate Tab", .tabs, KeyCombo("d")) { $0.duplicate() },
+        Command("tabs.duplicate", "Duplicate Tab", .tabs, nil) { $0.duplicate() },
         Command("tabs.copyAddress", "Copy Address", .tabs, KeyCombo("c", shift: true)) { $0.copyAddress() },
         Command("tabs.copyMarkdown", "Copy as Markdown Link", .tabs, nil) { $0.copyMarkdownLink() },
         Command("tabs.pasteAndGo", "Paste and Go", .tabs, KeyCombo("v", shift: true)) { $0.pasteAndGo() },
@@ -369,9 +370,10 @@ struct Command: Identifiable {
         Command("tabs.tidy", "Tidy Tabs into Groups", .tabs, nil) { $0.tidyTabs() },
         Command("tabs.mute", "Stop Sound in Tab", .tabs, KeyCombo("m", shift: true)) { $0.pauseMedia() },
 
-        Command("bookmarks.add", "Add This Page", .bookmarks, KeyCombo("b", shift: true)) { $0.bookmarkCurrent() },
+        Command("bookmarks.add", "Bookmark This Page…", .bookmarks, KeyCombo("d")) { $0.bookmarkCurrent() },
+        Command("bookmarks.read", "Add to Reading List", .bookmarks, nil) { browser in browser.active.map { browser.toggleReading($0) } },
         Command("bookmarks.show", "Show Bookmarks…", .bookmarks, nil) { $0.bookmarking = true },
-        Command("bookmarks.bar", "Show Bookmarks Bar", .bookmarks, nil) { browser in
+        Command("bookmarks.bar", "Show Bookmarks Bar", .bookmarks, KeyCombo("b", shift: true)) { browser in
             withAnimation(Motion.glide) { browser.prefs.bookmarksBar.toggle() }
         },
 
@@ -424,6 +426,49 @@ final class ShortcutStore: ObservableObject {
         changed = saved.filter { id, override in
             override.key.map { !KeyCombo.isReserved($0) && !(id.hasPrefix("ext:") && KeyCombo.isBrowserOnly($0)) } ?? true
         }
+        settle()
+    }
+
+    /// Yours beside this version's defaults. When a default moves (⌘S and ⌘D
+    /// in 1.10.0), a key you gave another command can turn out to be a
+    /// default now, and one key would be two commands'.
+    private func settle() {
+        // A command left with no key only because its old default went to
+        // another command has its new one. Once: cleared since, it stays so.
+        let moved = "shortcuts.moved"
+        if !Store.settings.bool(forKey: moved) {
+            Store.settings.set(true, forKey: moved)
+            let before = ["view.fold": KeyCombo("s"), "bookmarks.add": KeyCombo("b", shift: true)]
+            for (id, key) in before where changed[id] == Override(key: nil) && changed.values.contains(Override(key: key)) {
+                changed[id] = nil
+            }
+            save()
+        }
+        // What is the default now is no change of yours.
+        changed = changed.filter { id, override in id.hasPrefix("ext:") || override.key != defaultKey(for: id) }
+        // Yours stands: the command whose default it is now goes without, as
+        // if the key were given to yours today (see `assign`).
+        let taken = Set(changed.filter { Self.stands($0.key) }.values.compactMap(\.key))
+        for command in Command.all where changed[command.id] == nil {
+            if let key = command.defaultKey, taken.contains(key) { changed[command.id] = Override(key: nil) }
+        }
+    }
+
+    /// Whether what a saved key is for is still there: a command of Moyur's,
+    /// or of an extension that hasn't been removed.
+    private static func stands(_ id: String) -> Bool {
+        guard id.hasPrefix("ext:") else { return true }
+        guard #available(macOS 15.4, *) else { return false }
+        let ext = String(id.dropFirst("ext:".count).prefix { $0 != ":" })
+        return FileManager.default.fileExists(atPath: Extensions.folder(for: ext).path)
+    }
+
+    /// An extension removed: the keys given to its commands go with it.
+    func forget(extension ext: String) {
+        let left = changed.filter { !$0.key.hasPrefix("ext:\(ext):") }
+        guard left.count != changed.count else { return }
+        changed = left
+        save()
     }
 
     func key(for id: String) -> KeyCombo? {

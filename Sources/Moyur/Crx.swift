@@ -137,6 +137,8 @@ enum Crx {
         }.joined(separator: "&")
         guard let url = parts.url else { return nil }
         var request = URLRequest(url: url)
+        // Nothing of the store's kept between asks.
+        request.httpShouldHandleCookies = false
         request.timeoutInterval = 60
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("fg", forHTTPHeaderField: "X-Goog-Update-Interactivity")
@@ -151,6 +153,8 @@ enum Crx {
 
     static func fetch(_ id: String) async throws -> Data {
         var request = URLRequest(url: downloadURL(for: id))
+        // Nothing of the store's kept between asks.
+        request.httpShouldHandleCookies = false
         request.timeoutInterval = 60
         // Not URLSession.shared, which takes no configuration and so could
         // never be proxied: the Web Store would name every extension you add.

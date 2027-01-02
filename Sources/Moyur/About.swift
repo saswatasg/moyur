@@ -31,6 +31,7 @@ enum AboutWindow {
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        window.identifier = NSWindow.aside
         window.contentView = host
         window.center()
         Browsers.keepOnFullScreen(window)
@@ -67,16 +68,16 @@ struct AboutView: View {
                     .padding(.top, 12)
             }
             Text(verbatim: AboutView.copyright)
-                .font(.system(size: 10.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Palette.muted)
                 .padding(.top, 16)
             // What Moyur's licence allows, in a line, and the licence itself.
             Text(AboutView.terms)
-                .font(.system(size: 10.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Palette.muted)
                 .multilineTextAlignment(.center)
                 .padding(.top, 2)
-            AboutView.Links(size: 10.5)
+            AboutView.Links(size: 11)
                 .padding(.top, 4)
         }
         .padding(.top, 34)
@@ -117,5 +118,19 @@ struct AboutView: View {
 
     static var copyright: String {
         Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String ?? "© 2026 Moyur"
+    }
+}
+
+extension NSWindow {
+    /// About and a Mark Up window: plain windows of Moyur's, with no browser
+    /// of their own for the keys to act on.
+    static let aside = NSUserInterfaceItemIdentifier("moyur.aside")
+
+    /// ⌘W, ⇧⌘W and File's Close with one of those in front close it: they
+    /// closed a tab, or the whole window, of the browser behind.
+    static func closeAside() -> Bool {
+        guard let window = NSApp.keyWindow, window.identifier == aside else { return false }
+        window.performClose(nil)
+        return true
     }
 }

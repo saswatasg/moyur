@@ -293,15 +293,15 @@ private struct LinkChooserView: View {
         .padding(6)
         .frame(width: 360)
         .frame(maxHeight: chooser.room)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.card, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.card, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
         )
         // The card's shadow alone: without it the marked row and each dot
         // cast their own on the white.
         .compositingGroup()
-        .shadow(color: .black.opacity(0.16), radius: 24, y: 8)
+        .depth(.menu)
         .padding(LauncherPanel.margin)
         // A click beside it, in the panel, is a click outside it.
         .background(Color.clear.contentShape(Rectangle()).onTapGesture { chooser.cancel() })
@@ -369,7 +369,7 @@ private struct LinkChooserView: View {
                 }
             }
             Text(chooser.alwaysShown ? "1–0 or Return opens · Space: Always · Esc cancels" : "1–0 or Return opens · Esc cancels")
-                .font(.system(size: 10.5))
+                .font(.system(size: 11))
                 .foregroundStyle(Palette.muted)
         }
         .padding(.horizontal, 12)
@@ -396,7 +396,7 @@ private struct SpaceRow: View {
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(row.tint ?? Palette.muted)
                 .frame(width: SpaceDot.width, height: SpaceDot.width)
-                .background(row.tint?.opacity(0.14) ?? .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(row.tint?.opacity(0.14) ?? .clear, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             Text(row.name)
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.ink)
@@ -411,7 +411,7 @@ private struct SpaceRow: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
         .background(marked ? Palette.wash : hovering ? Palette.hover : .clear,
-                    in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         .onHover { hovering = $0 }
         .animation(Motion.quick, value: hovering)
     }

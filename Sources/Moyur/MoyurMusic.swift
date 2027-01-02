@@ -134,9 +134,10 @@ final class WelcomeMusic: ObservableObject {
     static let shared = WelcomeMusic()
     static let key = "moyur.welcome.sound"
 
-    /// Whether the welcome plays it: off until the welcome's speaker button
-    /// turns it on (1.4: sound nobody asked for, on a first launch, startles).
-    @Published var on: Bool = UserDefaults.standard.object(forKey: WelcomeMusic.key) as? Bool ?? false {
+    /// Whether the welcome plays it: from the start, softly, fading in over
+    /// three seconds, with its name and a speaker to turn it off in sight on
+    /// every step. Turned off once, it stays off.
+    @Published var on: Bool = UserDefaults.standard.object(forKey: WelcomeMusic.key) as? Bool ?? true {
         didSet {
             UserDefaults.standard.set(on, forKey: Self.key)
             if on { play() } else { stop() }
@@ -153,7 +154,9 @@ final class WelcomeMusic: ObservableObject {
     /// Start, if the sound is on: drawn the first time, off the main thread.
     func play() {
         wanted = true
-        guard on, !Store.testing else { return }
+        // Silent in the checks, which nobody listens to; a test copy opened
+        // by hand plays as Moyur does.
+        guard on, !Store.driven, NSClassFromString("XCTestCase") == nil else { return }
         if let buffer {
             start(buffer)
             return

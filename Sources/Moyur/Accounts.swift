@@ -73,7 +73,7 @@ struct AccountList: View {
                 Image(systemName: contactsOnly ? "person.crop.rectangle" : "key")
                     .font(.system(size: 9, weight: .medium))
                 Text(footer)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 11))
                 Spacer(minLength: 0)
             }
             .foregroundStyle(Palette.muted)
@@ -84,13 +84,13 @@ struct AccountList: View {
         }
         .frame(width: max(240, min(360, asked.spot.width)), alignment: .leading)
         }
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.14), radius: 22, y: 8)
+        .depth(.menu)
     }
 
     /// The rows in the order ↓ walks them (Suggesting.choices): the Mac's
@@ -106,7 +106,7 @@ struct AccountList: View {
             ForEach(Array(choices.enumerated()), id: \.offset) { at, choice in
                 if at == asked.othersFrom {
                     Text("Other accounts on \(Vault.registrable(asked.host))")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(Palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
@@ -207,7 +207,7 @@ struct AccountList: View {
                             .font(.system(size: 9, weight: .medium))
                             .frame(width: 22)
                         Text("Use your Apple passwords?")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .lineLimit(1)
                         Spacer(minLength: 0)
                     }
@@ -218,7 +218,7 @@ struct AccountList: View {
                 .help("Turns on Apple Passwords and pairs with a code from your Mac. Settings › Passwords and autofill turns it off.")
                 Button(action: never) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 7.5, weight: .semibold))
+                        .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(Palette.faint)
                         .frame(width: 16, height: 16)
                         .background(Palette.ink.opacity(onCross ? 0.07 : 0), in: Circle())
@@ -259,14 +259,14 @@ struct AccountList: View {
                     }
                     .foregroundStyle(Palette.ink)
                     .frame(width: 22, height: 22)
-                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(name)
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                         Text(detail)
-                            .font(.system(size: 10.5))
+                            .font(.system(size: 11))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
                     }

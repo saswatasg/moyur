@@ -138,9 +138,10 @@ private struct TabOffersList: View {
             }
         }
         .padding(6)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.card, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
         .padding(8)
-        .shadow(color: .black.opacity(0.1), radius: 10, y: 4)
+        // Its window ends 8 points out: a shadow that fades out inside that.
+        .depth(.page)
     }
 }

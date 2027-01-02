@@ -243,7 +243,7 @@ struct HistoryPanel: View {
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     Text(Address.withoutWWW(trace.address))
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -253,7 +253,7 @@ struct HistoryPanel: View {
                     Quick("Remove", tint: .red.opacity(0.75), act: forget)
                 } else {
                     Text(When.clock(trace.last))
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .monospacedDigit()
                 }
@@ -296,7 +296,7 @@ struct DownloadsPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text("Downloads")
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
                 Door(icon: "folder", help: "Open the Downloads Folder") {
@@ -479,7 +479,7 @@ struct DownloadsPanel: View {
 
         private func status(_ text: String) -> some View {
             Text(text)
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -496,7 +496,7 @@ struct DownloadsPanel: View {
         var body: some View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: icon)
-                    .font(.system(size: 14, weight: .regular))
+                    .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(Palette.muted)
                     .frame(width: 18)
                     .padding(.top, 1)
@@ -528,7 +528,7 @@ struct DownloadsPanel: View {
                     }
                     if case .failed = entry.state {
                         Text(entry.errorDescription ?? "The download failed.")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
@@ -610,7 +610,7 @@ struct DownloadsPanel: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Text(keep.from.isEmpty ? When.said(keep.date) : "\(keep.from) · \(When.said(keep.date))")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(1)
                 }

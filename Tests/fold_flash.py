@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""⌘S without a flash of empty page, in a hidden probe.
+"""⌃⌘S without a flash of empty page, in a hidden probe.
 
 Build first (`./build.sh`), then `python3 Tests/fold_flash.py`. It uses the
 split suite's harness: started hidden in a world of its own, no window shown,
@@ -58,7 +58,7 @@ def check(label):
 
 def twice(label):
     a = sv.cmd({"do": "foldtime", "twice": True})
-    t.ok(f"{label} ⌘S twice at once: the column stays, the page at its size",
+    t.ok(f"{label} ⌃⌘S twice at once: the column stays, the page at its size",
          not a["folded"] and not a["passes"][-1]["away"] and a["passes"][-1]["page"] == a["pageBefore"],
          [(p["at"], p["page"], p["folded"], p["away"]) for p in a["passes"]][-3:])
     time.sleep(0.4)

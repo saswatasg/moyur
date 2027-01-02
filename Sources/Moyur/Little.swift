@@ -5,10 +5,8 @@ import SwiftUI
 // site, Open in Moyur and nothing else — to read and close, or to keep.
 // Arc calls it Little Arc; the idea came to Moyur as #227.
 //
-// On for a new install, in Settings › General; an install from before it
-// was the default keeps it off, and a link from Mail opens in the browser's
-// window, as it always did, until it is turned on (see
-// Preferences.settleLittleLinks).
+// Off unless turned on, in Settings: a link from Mail opens as an ordinary
+// tab until then (see Preferences.settleLittleLinks).
 //
 // The page is a tab of its own, as a peek is (see Peek.swift), only in a
 // window of its own: Open in Moyur moves it into the browser's row, where
@@ -545,7 +543,7 @@ struct LittleView: View {
                 Spacer().frame(width: 64)
                 Spacer(minLength: 0)
                 Text(site)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
                     // The end of a long name is the part that counts: the
@@ -633,7 +631,7 @@ private struct LittleToast: View {
                     .padding(.vertical, 9)
                     .background(Palette.ground, in: Capsule())
                     .overlay(Capsule().strokeBorder(Palette.hairline, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.10), radius: 18, y: 6)
+                    .depth(.menu)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

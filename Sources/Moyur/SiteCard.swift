@@ -33,7 +33,7 @@ enum SiteCardPanel {
     /// Kept as a place rather than as a view of the square's own: SwiftUI
     /// let go of those views as it drew the squares again — for a pin
     /// brought back at launch, the one you are on, or one put down — and
-    /// Site Information… did nothing on them (idea 1118).
+    /// Site Settings… did nothing on them (idea 1118).
     ///
     /// Each view drawing the tab keeps its own entry, the latest last: in
     /// the column of icons a tab just pinned is a tile on its way out and a
@@ -114,7 +114,7 @@ enum SiteCardPanel {
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 
-    /// The card under a pin's square, from its menu's Site Information…;
+    /// The card under a pin's square, from its menu's Site Settings…;
     /// a click anywhere but the card puts it away, as the address bar's
     /// button's does.
     static func show(for tab: Tab, in browser: Browser) {
@@ -124,6 +124,23 @@ enum SiteCardPanel {
         DispatchQueue.main.async {
             guard let square = square(for: tab.id, in: browser.window) else { return }
             toggle(for: tab, in: browser, under: square, button: square)
+        }
+    }
+
+    /// The address line of each window (AddressLine.swift) and its site
+    /// button, for the card to hang under when a menu asks for it.
+    static var rows: [ObjectIdentifier: (tab: Tab.ID, line: ViewAnchor.Box, button: ViewAnchor.Box)] = [:]
+
+    /// The same under the address line, as its own button hangs it. Each tab
+    /// has a line of its own: a tab only now picked gets its a moment later.
+    static func showUnderAddress(for tab: Tab, in browser: Browser, tries: Int = 20) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (tries == 20 ? 0 : 0.03)) {
+            guard browser.activeID == tab.id else { return }
+            guard let row = rows[ObjectIdentifier(browser)], row.tab == tab.id, let line = row.line.view, line.window != nil else {
+                if tries > 0 { showUnderAddress(for: tab, in: browser, tries: tries - 1) }
+                return
+            }
+            toggle(for: tab, in: browser, under: line, button: row.button.view ?? line)
         }
     }
 
@@ -319,13 +336,15 @@ enum SiteCardPanel {
 
     /// A rounded rectangle that stretches to any size, its corners kept.
     private static func rounded(_ corner: CGFloat) -> NSImage {
-        let side = corner * 2 + 1
+        // The bend starts further out than the radius (AppleCorner.reach).
+        let bend = (corner * AppleCorner.reach).rounded(.up)
+        let side = bend * 2 + 1
         let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
             NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: corner, yRadius: corner).fill()
+            NSBezierPath(cgPath: AppleCorner.rounded(rect, radius: corner)).fill()
             return true
         }
-        image.capInsets = NSEdgeInsets(top: corner, left: corner, bottom: corner, right: corner)
+        image.capInsets = NSEdgeInsets(top: bend, left: bend, bottom: bend, right: bend)
         image.resizingMode = .stretch
         return image
     }
@@ -442,6 +461,7 @@ struct SiteCard: View {
             if let url = tab.pageAddress, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
                 Row("Site Permissions", submenu: true) { showingPermissions = true }
             }
+            if tab.isWeb { VideoLine(tab: tab) }
             sound
             grounded
             darken
@@ -610,7 +630,8 @@ struct SiteCard: View {
 
     /// The site the blocker line is about, when the card has that line.
     static func blockerHost(_ tab: Tab, _ browser: Browser) -> String? {
-        guard browser.prefs.shielded, Shield.shared.trouble == nil,
+        // Always on in the private window: no switch to offer.
+        guard browser.prefs.shielded, !browser.isPrivate, Shield.shared.trouble == nil,
               let url = tab.pageAddress, ["http", "https"].contains(url.scheme?.lowercased())
         else { return nil }
         return browser.curtain.host(of: url)
@@ -1079,7 +1100,7 @@ struct SiteCard: View {
                     .foregroundStyle(hovering ? Color.white : Color(nsColor: .labelColor))
                     .frame(width: 22, height: 18)
                     .background(
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
                             .fill(hovering ? MenuMetrics.selection : .clear)
                     )
                     .contentShape(Rectangle())
@@ -1129,13 +1150,13 @@ enum MenuMetrics {
 }
 
 extension Browser {
-    /// Whether a tab's menu offers Site Information…: a tab with a page,
+    /// Whether a tab's menu offers Site Settings…: a tab with a page,
     /// a pin's too (idea 1081), whose blocker and the rest were out of reach.
     static func offersSiteInformation(_ tab: Tab) -> Bool {
         !tab.isBlank && tab.address != nil
     }
 
-    /// The tab's menu › Site Information…: the card a click on the tab you
+    /// The tab's menu › Site Settings…: the card a click on the tab you
     /// are on shows under its address. A pin drawn as a square has no
     /// address to open, and its own click goes back to its page: the card
     /// hangs from the square instead.
@@ -1159,6 +1180,12 @@ extension Browser {
         if tab.pin != nil || prefs.iconColumn, SiteCardPanel.hasSquare(tab.id) {
             if editingTab != nil { cancelTabEdit() }
             SiteCardPanel.show(for: tab, in: self)
+        } else if prefs.addressLine, !folded, !editing, tab.isWeb,
+                  SiteCardPanel.rows[ObjectIdentifier(self)]?.line.view?.window != nil {
+            // The address has a row of its own: the card hangs there, and the
+            // tab keeps its name rather than showing the address twice.
+            if editingTab != nil { cancelTabEdit() }
+            SiteCardPanel.showUnderAddress(for: tab, in: self)
         } else {
             beginTabEdit(tab, card: true)
         }

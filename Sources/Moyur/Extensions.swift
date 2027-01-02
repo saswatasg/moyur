@@ -99,7 +99,7 @@ final class Extensions: NSObject, ObservableObject {
 
     /// The browser to act in when an extension opens something or is told
     /// something: the window in front's (see Windows.swift).
-    var browser: Browser? { Browsers.front ?? Browsers.primary }
+    var browser: Browser? { Browsers.front.flatMap { $0.isPrivate ? nil : $0 } ?? Browsers.primary }
     private var adapters: [Tab.ID: ExtensionTab] = [:]
     /// Each window's row as WebKit last heard it, by browser.
     private var orders: [ObjectIdentifier: [Tab.ID]] = [:]
@@ -468,6 +468,9 @@ final class Extensions: NSObject, ObservableObject {
     }
 
     /// A window came to the front (windows.onFocusChanged).
+    /// Whether extensions were ever told of this window.
+    func knows(_ browser: Browser) -> Bool { following[ObjectIdentifier(browser)] != nil }
+
     func focused(_ browser: Browser) {
         guard following[ObjectIdentifier(browser)] != nil else { return }
         controller.didFocusWindow(window(of: browser))
@@ -1224,6 +1227,7 @@ final class Extensions: NSObject, ObservableObject {
         clickGrants[id] = nil
         Store.settings.removeObject(forKey: "extensions.kept.\(id)")
         ExtensionPopup.forget(id)
+        ShortcutStore.shared.forget(extension: id)
         installed.removeAll { $0.id == id }
         save()
         try? FileManager.default.removeItem(at: Extensions.folder(for: id))
@@ -2096,7 +2100,8 @@ final class Extensions: NSObject, ObservableObject {
 extension Extensions: WKWebExtensionControllerDelegate {
     /// Every window, oldest first — the order Security's shim counts on.
     func webExtensionController(_ controller: WKWebExtensionController, openWindowsFor extensionContext: WKWebExtensionContext) -> [any WKWebExtensionWindow] {
-        Browsers.all.map(window(of:))
+        // Never the private one (PrivateWindow.swift).
+        Browsers.all.filter { !$0.isPrivate }.map(window(of:))
     }
 
     func webExtensionController(_ controller: WKWebExtensionController, focusedWindowFor extensionContext: WKWebExtensionContext) -> (any WKWebExtensionWindow)? {
@@ -2537,6 +2542,12 @@ final class ExtensionWindow: NSObject, WKWebExtensionWindow {
 /// row beside it, the way Chrome does it. Nothing at all below macOS 15.4
 /// or with nothing installed.
 struct ExtensionSlot: View {
+    /// The puzzle is in the row: once there is an extension.
+    @MainActor static var stands: Bool {
+        if #available(macOS 15.4, *) { return !Extensions.shared.installed.isEmpty }
+        return false
+    }
+
     var browser: Browser? = nil
     /// The side the list opens toward: down from the top row, out to the
     /// right from the sidebar.
@@ -2544,17 +2555,12 @@ struct ExtensionSlot: View {
     /// How many pinned ones the row has room for; the rest are only in the
     /// list. Nil: all of them.
     var room: Int? = nil
-    /// The puzzle with the list; Settings can hide it, leaving the pinned
-    /// extensions' buttons (idea 426).
-    var puzzle = true
-    /// Whether this is the copy in sight. With Buttons at the top on, the
-    /// column draws its row of doors twice, up top and at the foot, and
-    /// hides the one not in use (see FetchDoor.live).
+    /// Whether this is the copy in sight.
     var live = true
 
     var body: some View {
         if #available(macOS 15.4, *) {
-            ExtensionButtons(browser: browser, extensions: .shared, edge: edge, room: room, puzzle: puzzle, live: live)
+            ExtensionButtons(browser: browser, extensions: .shared, edge: edge, room: room, live: live)
         }
     }
 }
@@ -2589,12 +2595,11 @@ private struct ExtensionButtons: View {
     @ObservedObject var extensions: Extensions
     let edge: Edge
     var room: Int?
-    var puzzle = true
     var live = true
 
     var body: some View {
         if !extensions.installed.isEmpty {
-            HStack(spacing: 2) {
+            HStack(spacing: Shared.prefs.sidebar ? 0 : Metrics.doorGap) {
                 ForEach(extensions.buttons.filter(\.pinned).prefix(room ?? .max)) { button in
                     ActionButton(button: button) { extensions.press(button.id, in: browser) }
                         .background(Anchor(id: button.id, browser: browser))
@@ -2613,11 +2618,6 @@ private struct ExtensionButtons: View {
                          hangingFrom: edge) {
                     ExtensionMenu(browser: browser, extensions: extensions)
                 }
-                // Hidden, it stays as a point to hang the list and popups
-                // from: an extension's own key still opens them.
-                .opacity(puzzle ? 1 : 0)
-                .frame(width: puzzle ? nil : 0)
-                .allowsHitTesting(puzzle)
             }
         }
     }
@@ -2630,12 +2630,12 @@ private struct ExtensionButtons: View {
         var body: some View {
             SwiftUI.Button(action: press) {
                 ExtensionIcon(button: button, size: 15)
-                    .frame(width: 26, height: 26)
+                    .frame(width: Metrics.door, height: Metrics.door)
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                             .fill(hovering ? Palette.hover : .clear)
                     )
-                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             }
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
@@ -2783,7 +2783,7 @@ private struct ExtensionMenu: View {
             let buttons = extensions.buttons
             if buttons.isEmpty {
                 Text("None of your extensions is on")
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Palette.muted)
                     .padding(14)
             } else {
@@ -2830,7 +2830,7 @@ private struct ExtensionMenu: View {
             HStack(spacing: 9) {
                 ExtensionIcon(button: button, size: 16)
                 Text(button.name)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(button.enabled ? Palette.ink : Palette.muted)
                     .lineLimit(1)
                 Spacer(minLength: 4)
@@ -2846,7 +2846,7 @@ private struct ExtensionMenu: View {
             .padding(.leading, 8)
             .padding(.trailing, 4)
             .frame(height: 30)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? Palette.wash : .clear))
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.wash : .clear))
             .contentShape(Rectangle())
             .onTapGesture {
                 // The list goes first; the popup, if there is one, then
@@ -2872,10 +2872,10 @@ private struct ExtensionMenu: View {
         var body: some View {
             SwiftUI.Button(action: act) {
                 Image(systemName: symbol)
-                    .font(.system(size: 10.5, weight: .medium))
+                    .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(on || hovering ? Palette.ink : Palette.muted)
                     .frame(width: 22, height: 22)
-                    .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(hovering ? Palette.hover : .clear))
+                    .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous).fill(hovering ? Palette.hover : .clear))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -2899,12 +2899,12 @@ private struct ExtensionMenu: View {
         var body: some View {
             HStack(spacing: 8) {
                 Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(Palette.muted).frame(width: 14)
-                Text(title).font(.system(size: 12.5)).foregroundStyle(Palette.ink)
+                Text(title).font(.system(size: 13)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? Palette.wash : .clear))
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.wash : .clear))
             .contentShape(Rectangle())
             .onTapGesture(perform: act)
             .onHover { hovering = $0 }

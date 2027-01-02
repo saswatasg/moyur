@@ -108,7 +108,9 @@ enum Web {
         // added after.
         if #available(macOS 15.4, *) {
             MainActor.assumeIsolated {
-                if !shy || Extensions.shared.contexts.values.contains(where: \.hasAccessToPrivateData) { Extensions.attach(config) }
+                // Never into the private window (PrivateWindow.swift).
+                if !shy || (PrivateWindow.holding(config.websiteDataStore) == nil
+                            && Extensions.shared.contexts.values.contains(where: \.hasAccessToPrivateData)) { Extensions.attach(config) }
             }
         }
         // Left alone, WKWebView says only "AppleWebKit … (KHTML, like Gecko)" —
@@ -118,6 +120,7 @@ enum Web {
         // version turns it into the same string Safari sends, and the modern
         // page comes back.
         config.applicationNameForUserAgent = Web.userAgentName
+        ToneWatch.ask(config)
         config.allowsAirPlayForMediaPlayback = true
         // Off by default on macOS, which is why a full-screen button on a video
         // did nothing at all: the page asks, and WebKit refuses without a word.
@@ -137,6 +140,8 @@ enum Web {
         if Store.testing, !Store.measuring { config.preferences.inactiveSchedulingPolicy = .none }
         inspector(config.preferences)
         backspaceStays(config.preferences)
+        Advanced.apply(to: config.preferences)
+        DangerousSites.apply(to: config.preferences)
         NativePiP.allow(config.preferences)
         return config
     }
@@ -287,33 +292,9 @@ enum Autoplay {
     }
 }
 
-/// How far down its page a tab is. Its own object, watched by the fill in
-/// the tab's pill alone: as part of the tab, every percent scrolled re-ran
-/// everything that watches the tab — the page's stage, the buttons, the
-/// row — two to four milliseconds of the window's time each, while WebKit
-/// needed that thread to put the scrolled page on screen.
-@MainActor
-final class Reading: ObservableObject {
-    @Published var value: Double = 0
-}
-
 /// A tab's sideways swipe, for its disc alone (see `Tab.pulling`).
 final class Pulling: ObservableObject {
     @Published var pull: Pull?
-}
-
-/// The fill itself: the grey that grows from the left of the tab you are on
-/// as you read down its page, in a width it is given.
-struct ReadingFill: View {
-    @ObservedObject var meter: Reading
-    let width: CGFloat
-
-    var body: some View {
-        Rectangle()
-            .fill(Palette.ink.opacity(0.055))
-            .frame(width: width * meter.value)
-            .animation(Motion.timed(.easeOut(duration: 0.15)), value: meter.value)
-    }
 }
 
 @MainActor
@@ -358,6 +339,8 @@ final class Tab: ObservableObject, Identifiable {
         }
     }
     let extensionReturn = ExtensionReturnNavigation()
+    /// In the private window, the address without HTTPS last asked over it.
+    var plainAsked: URL?
 
     /// Whether its page was made with the extension controller in it — every
     /// ordinary tab, and a private one only when extensions were allowed
@@ -401,7 +384,46 @@ final class Tab: ObservableObject, Identifiable {
     /// skeleton (see PeekSkeleton). True from the start on a WebKit that
     /// doesn't say when.
     @Published private(set) var painted = false
-    var pageAddress: URL? { committed ?? address }
+    /// None for a tab a page opened and may have written into, until its
+    /// own page arrives: the address it asked for vouches for nothing there.
+    var pageAddress: URL? { committed ?? (handed && built != nil ? nil : address) }
+    /// A tab made for a page's own window (window.open, a link to a new
+    /// window), with nothing arrived in it yet. Until then the page that
+    /// opened it can write what it likes there, and stop the load it asked for.
+    private var handed = false
+    /// Where a load asked for in Moyur — typed, a bookmark, a link opened in
+    /// a tab of its own — is going, until it arrives or ends. Never one a
+    /// page started: that page is still the one on screen.
+    @Published private(set) var asked: URL?
+    private var askedLoad: WKNavigation?
+    /// What the address line says, and ⌘L brings up (Tests/address_honest.py):
+    /// the page on screen, or the address you asked for while it is on its
+    /// way. Never where a page says it is going — it showed
+    /// "accounts.google.com" over whatever the page had written.
+    var lineAddress: URL? {
+        if failure != nil, let failedAt { return failedAt }
+        if built == nil { return address }
+        return asked ?? committed ?? (handed ? URL(string: "about:blank") : address)
+    }
+
+    /// A load began in this tab's view: one of the page's own ends ours.
+    func started(_ navigation: WKNavigation) {
+        if navigation !== askedLoad, asked != nil { asked = nil }
+    }
+
+    /// A load ended, arrived or not.
+    func ended(_ navigation: WKNavigation?) {
+        if navigation == nil || navigation === askedLoad, asked != nil { asked = nil }
+    }
+
+    private func load(_ url: URL, in view: PageView) {
+        // Another part of the page already here ("#inbox" to "#label/x"):
+        // nothing is loaded and nothing will say it arrived, so the line goes
+        // by the page, which is at the new address at once.
+        let stays = view.url == committed && !PopupGesture.leavesDocument(to: url, from: committed, reload: false, method: nil)
+        asked = stays ? nil : url
+        askedLoad = view.open(url)
+    }
     /// What the tab says at rest about where its page is (AtRest.swift):
     /// the document that arrived, never one only on its way. A page that
     /// opened this tab can write into it while the address it asked for is
@@ -431,6 +453,20 @@ final class Tab: ObservableObject, Identifiable {
         address = url
     }
 
+    /// Whether there is anything to go back to from a dangerous site's page
+    /// (DangerousSites): the page it was opened from, or the one before.
+    /// Stopped at a dangerous site: nothing is on its way.
+    /// `arrived`: its page was in already, and has a step of its own to go
+    /// back from.
+    func stoppedAtDanger(_ url: URL?, arrived: Bool) {
+        dnsRetry.stop()
+        if arrived { failedAt = nil } else { failed(at: url) }
+        failure = DangerousSites.failure
+        loading = false
+        topTone = DangerousSites.ground
+    }
+    var canLeaveDanger: Bool { (failedAt != nil && committed != nil) || behind != nil || canGoBack }
+
     private(set) var documentGeneration: UInt64 = 0
 
     func didCommit() {
@@ -457,6 +493,8 @@ final class Tab: ObservableObject, Identifiable {
         // sending its window there, then writing) is that page's, not the
         // one before it, and is offered nothing that belonged to it.
         if let url = built?.url { committed = url }
+        handed = false
+        if asked != nil { asked = nil }
         // A link followed out of an article is a page, not an article: ⇧⌘R
         // reads it rather than reloading it, and the article's corner goes.
         reader = false
@@ -495,6 +533,8 @@ final class Tab: ObservableObject, Identifiable {
     /// rather than in a dialog.
     @Published var failure: String? {
         didSet {
+            // Its tab stops wearing the colour of a page that isn't there.
+            if failure != nil, topTone != nil { topTone = nil }
             if failure == nil {
                 dead = false
                 if failedAt != nil { failedAt = nil }
@@ -509,19 +549,13 @@ final class Tab: ObservableObject, Identifiable {
         return DNSRetry(tab: self)
     }()
     private var dnsRetryMade = false
-    /// How far down the page you are, nought to one. The tab's own pill fills
-    /// with it. Kept apart from the rest of the tab (see Reading): it changes
-    /// all the way down a page, and only the fill has any use for it.
-    let meter = Reading()
+    /// How far down the page you are, nought to one.
+    private(set) var reading: Double = 0
     /// How long the page is, in screens of it: one for a page that doesn't
-    /// scroll. Read with the meter, from the same report; nothing is drawn
+    /// scroll. Read with `reading`, from the same report; nothing is drawn
     /// from it as it changes (see TabSwitcher's moons). None before the page
     /// has said.
     private(set) var screens: Double?
-    var reading: Double {
-        get { meter.value }
-        set { if meter.value != newValue { meter.value = newValue } }
-    }
 
     /// True while the page has been stripped back to its article.
     @Published private(set) var reader = false
@@ -1008,6 +1042,11 @@ final class Tab: ObservableObject, Identifiable {
     @Published private(set) var cover: NSImage?
 
     private var watch: [NSKeyValueObservation] = []
+    /// The page's colour along its top, for the open tab to wear (JoinedTab.swift);
+    /// nil where the page is one of Moyur's own.
+    @Published var topTone: NSColor?
+    private var toneWatch: ToneWatch?
+    let toneReader = ToneReader()
 
     /// A tab that has never been anywhere shows the address field instead of a
     /// page. It still owns a web view — built now, warm by the time it's needed.
@@ -1031,7 +1070,7 @@ final class Tab: ObservableObject, Identifiable {
     private var behind: InternalPage?
 
     /// What the field shows for this tab, and what is copied.
-    var shownURL: URL? { page?.url ?? address }
+    var shownURL: URL? { page?.url ?? lineAddress }
 
     /// Go to one of Moyur's own pages. `stepping`: whether the page it
     /// leaves is one Back comes back to — not for another section of the
@@ -1049,6 +1088,7 @@ final class Tab: ObservableObject, Identifiable {
             discard()
             address = nil
             committed = nil
+            asked = nil
             held = nil
             pending = nil
             memory = nil
@@ -1207,7 +1247,9 @@ final class Tab: ObservableObject, Identifiable {
         controller.add(meetPiP, contentWorld: Web.world, name: MeetPiPRelay.name)
         PopupGestureRelay.install(on: controller)
         Shield.shared.protect(controller)
+        PrivateWindow.holding(store)?.protect(controller)
         built = web
+        toneWatch = ToneWatch(web) { [weak self] in self?.readTone() }
         // Set before loadAndVerify gives this view a page: a tab restored or
         // woken muted must not make its first sound while that page boots.
         if muted { Muter.set(true, on: web) }
@@ -1230,6 +1272,9 @@ final class Tab: ObservableObject, Identifiable {
                     // a pinned tab lost the only thing that could bring it
                     // back, and vanished from the session altogether.
                     guard fresh.absoluteString != "about:blank" else { return }
+                    // Turned away before it began — a focus session, an
+                    // address nothing opens — the view is back on its page.
+                    if let asked = self.asked, fresh == self.committed, fresh != asked { self.asked = nil }
                     if self.held != nil {
                         if fresh == self.heldOver { return }
                         self.held = nil
@@ -1260,7 +1305,11 @@ final class Tab: ObservableObject, Identifiable {
                 }
             },
             web.observe(\.isLoading, options: [.new]) { [weak self] _, _ in
-                MainActor.assumeIsolated { self?.loading = self?.built?.isLoading ?? false }
+                MainActor.assumeIsolated { 
+                    // WebKit goes on saying a page it warned about is loading.
+                    self?.loading = self?.failure != DangerousSites.failure && self?.built?.isLoading ?? false
+                    self?.readTone()
+                }
             },
             web.observe(\.canGoBack, options: [.new]) { [weak self] _, _ in
                 MainActor.assumeIsolated { self?.steps() }
@@ -1459,6 +1508,8 @@ final class Tab: ObservableObject, Identifiable {
         // The VPN's: calls off, and no names looked up ahead of time, in
         // every frame, while it's on (VPN.swift).
         scripts += VPN.shared.scripts()
+        // The private window's: calls off there too (PrivateWindow.swift).
+        if shy, PrivateWindow.holding(store) != nil { scripts += PrivateWindow.scripts }
         // Cookie banners answered with "only necessary", where the setting
         // is on and the site isn't left to you, and always in an agent's
         // tab (Consent.swift).
@@ -1668,7 +1719,8 @@ final class Tab: ObservableObject, Identifiable {
 
     /// A first step's name alone, picked from the accounts under its box.
     func fillName(_ user: String, done: ((Bool) -> Void)? = nil) {
-        callForms("name(user)", ["user": user], onlyOn: nil, done: done)
+        guard let page = pageAddress else { done?(false); return }
+        callForms("name(user)", ["user": user], onlyOn: page, done: done)
     }
 
     /// One of the page script's calls, its values handed over as arguments,
@@ -1760,6 +1812,9 @@ final class Tab: ObservableObject, Identifiable {
         let fraction = ceiling > 0 ? (min(1, max(0, y / ceiling)) * 100).rounded() / 100 : 0
         let before = reading
         if fraction != reading { reading = fraction }
+        // Another part of the page is at its top now, for the tab that
+        // stands on it (it is read a few times a second at most).
+        if toneReader.span != nil { readTone() }
         // Continue reading on a new tab (Today.swift): a long page's place,
         // every twentieth of the way, never a private tab's.
         if !shy, (fraction * 20).rounded(.down) != (before * 20).rounded(.down) || fraction >= 0.92,
@@ -1807,6 +1862,8 @@ final class Tab: ObservableObject, Identifiable {
         // stop being blank in the same frame the field disappears, or the empty
         // state flashes back for an instant on its way out.
         address = url
+        asked = url
+        askedLoad = nil
         held = nil
         title = ""
         failure = nil
@@ -1831,7 +1888,7 @@ final class Tab: ObservableObject, Identifiable {
             let view = self.web
             view.inTurn { [weak self, weak view] in
                 guard let self, let view, self.loadGeneration == token, self.built === view else { return false }
-                view.open(url)
+                self.load(url, in: view)
                 // Back, from a page that came out of one of Moyur's own, goes there.
                 self.steps()
                 return true
@@ -1888,6 +1945,8 @@ final class Tab: ObservableObject, Identifiable {
         // pinned page is woken and names itself.
         if let home, address != home {
             address = home
+            // The page it wandered to is gone, and is not the one that wakes.
+            committed = nil
             title = home.host ?? ""
         }
         pending = url
@@ -2259,6 +2318,7 @@ final class Tab: ObservableObject, Identifiable {
     /// the frame between the tab appearing and the page committing.
     func setAddressOptimistically(_ url: URL) {
         address = url
+        handed = committed == nil
         failure = nil
         adoptIcon()
     }
@@ -2297,7 +2357,7 @@ final class Tab: ObservableObject, Identifiable {
         // The failure stays up until that load arrives or fails again.
         if let failedAt, failure != nil, built != nil {
             loadGeneration &+= 1
-            web.open(failedAt)
+            load(failedAt, in: web)
             return
         }
         // Try again on a page that kept crashing: its process is gone, so
@@ -2325,6 +2385,7 @@ final class Tab: ObservableObject, Identifiable {
     }
     func stop() {
         loadGeneration &+= 1
+        if asked != nil { asked = nil }
         web.stopLoading()
     }
     /// Straight through, every time. A page that has to be fetched again is
@@ -2508,10 +2569,15 @@ final class Tab: ObservableObject, Identifiable {
         if !blockedPopups.isEmpty { blockedPopups = [] }
         translationGone(sleeping: true)
         watch = []
+        toneWatch?.stop()
+        toneWatch = nil
+        topTone = nil
         // The page still loading goes with its view, and what said so goes
         // first: its stopLoading below is heard by no one. Left set, a pin
         // put down mid-load spun on its row for good.
         if loading { loading = false }
+        if asked != nil { asked = nil }
+        handed = false
         ears.stop()
         noisy = false
         quiet?.invalidate()
@@ -2997,6 +3063,20 @@ final class PageView: WKWebView {
                       menu.items[at].isAlternate || menu.items[at].identifier?.rawValue == "MoyurOpenLinkInSplitView" { at += 1 }
                 menu.insertItem(shy, at: at)
             }
+            // Add Link to Reading List (ReadLater.swift), after those.
+            if configuration.websiteDataStore.isPersistent, let later = item.copy() as? NSMenuItem {
+                later.title = "Add Link to Reading List"
+                later.identifier = NSUserInterfaceItemIdentifier("MoyurAddLinkToReadingList")
+                later.keyEquivalentModifierMask = []
+                later.isAlternate = false
+                later.target = self
+                later.action = #selector(readLinkLater(_:))
+                var at = index + 1
+                while at < menu.items.count,
+                      menu.items[at].isAlternate || ["MoyurOpenLinkInSplitView", "MoyurOpenLinkInPrivateTab"]
+                          .contains(menu.items[at].identifier?.rawValue ?? "") { at += 1 }
+                menu.insertItem(later, at: at)
+            }
             openLink = (item.target, item.action)
             item.title = "Open Link in New Tab"
             item.keyEquivalentModifierMask = []
@@ -3205,6 +3285,20 @@ final class PageView: WKWebView {
         guard let action = openLink.action else { return }
         privateSince = Date()
         NSApp.sendAction(action, to: openLink.target, from: item)
+    }
+
+    private var laterSince: Date?
+    @objc private func readLinkLater(_ item: NSMenuItem) {
+        guard let action = openLink.action else { return }
+        laterSince = Date()
+        NSApp.sendAction(action, to: openLink.target, from: item)
+    }
+
+    /// Whether the tab being made now is no tab at all, but a link for the
+    /// reading list.
+    func takeLater() -> Bool {
+        defer { laterSince = nil }
+        return laterSince.map { Date().timeIntervalSince($0) < 1 } ?? false
     }
 
     /// Whether the tab being made now is the menu's, to be private.
@@ -4193,7 +4287,8 @@ extension WKWebView {
     /// which folder the page may read from, and loads nothing at all
     /// otherwise: an .html double-clicked in the Finder, once Moyur is the
     /// Mac's browser, opened a tab that stayed empty.
-    func open(_ url: URL) {
+    @discardableResult
+    func open(_ url: URL) -> WKNavigation? {
         if url.isFileURL {
             // Its folder, for the pictures and styles beside it — unless the
             // folder is the home folder, the disk or a volume, where the
@@ -4204,9 +4299,9 @@ extension WKWebView {
                 || folder.deletingLastPathComponent().path == "/Volumes"
                 || WKWebView.sameItem(folder, home) || WKWebView.sameItem(folder, URL(fileURLWithPath: "/Users"))
                 || WKWebView.isVolume(folder)
-            loadFileURL(url, allowingReadAccessTo: tooWide ? url : WKWebView.readRoot(folder, home: home))
+            return loadFileURL(url, allowingReadAccessTo: tooWide ? url : WKWebView.readRoot(folder, home: home))
         } else {
-            load(URLRequest(url: url))
+            return load(URLRequest(url: url))
         }
     }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Settings, laid out as Chrome lays out its own (Moyur 1.9): fourteen pages
+// Settings, laid out as Chrome lays out its own (Moyur 1.9): fifteen pages
 // named for what someone would look for, each a short list of what most
 // people change, and everything else on small pages of its own behind a row
 // with a ›. Nothing is folded away on a page, and no setting is left out: the
@@ -10,7 +10,7 @@ extension SettingsPanel {
     /// The pages down the rail.
     enum Room: String, CaseIterable, Identifiable {
         case you, passwords, privacy, look, search, tabs, performance, ai
-        case downloads, languages, media, keyboard, extensions, about
+        case downloads, languages, media, keyboard, extensions, advanced, about
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -27,6 +27,7 @@ extension SettingsPanel {
             case .media: return "Pages and video"
             case .keyboard: return "Keyboard and mouse"
             case .extensions: return "Extensions"
+            case .advanced: return "Advanced"
             case .about: return "About Moyur"
             }
         }
@@ -39,19 +40,20 @@ extension SettingsPanel {
             case .search: return "magnifyingglass"
             case .tabs: return "square.on.square"
             case .performance: return "gauge.with.dots.needle.50percent"
-            case .ai: return "text.bubble"
+            case .ai: return "sparkles"
             case .downloads: return "arrow.down.circle"
             case .languages: return "character.bubble"
             case .media: return "play.rectangle"
             case .keyboard: return "keyboard"
             case .extensions: return "puzzlepiece.extension"
+            case .advanced: return "slider.horizontal.3"
             case .about: return "info.circle"
             }
         }
         /// The rail's two blocks: what people come for, then the rest.
         static let blocks: [[Room]] = [
             [.you, .passwords, .privacy, .look, .search, .tabs, .performance, .ai],
-            [.downloads, .languages, .media, .keyboard, .extensions, .about],
+            [.downloads, .languages, .media, .keyboard, .extensions, .advanced, .about],
         ]
     }
 
@@ -99,6 +101,7 @@ extension SettingsPanel {
             "backup": Place(.you), "devices": Place(.you),
             "appearance": Place(.look), "theme": Place(.look, "themes"), "moyurtheme": Place(.look, "themes"),
             "tools": Place(.look, "buttons"), "dock": Place(.look, "buttons"),
+            "dial": Place(.look, "buttons"), "moyurtools": Place(.look, "buttons"),
             "browsing": Place(.media), "agents": Place(.ai, "agents"),
             "vpn": Place(.privacy, "proxy"), "language": Place(.languages), "mouse": Place(.keyboard),
         ]
@@ -154,7 +157,7 @@ extension SettingsIndex {
                         sections: [SettingsSection(["group:focus"])]),
         ]),
         .passwords: SettingsPlan(sections: [
-            SettingsSection(["passwords.open", "passwords.save", "passwords.fill", "contacts.fill"]),
+            SettingsSection(["passwords.open", "passwords.save", "passwords.fill", "passwords.leaks", "contacts.fill"]),
             SettingsSection([">touchid", ">passkeys"]),
         ], subs: [
             SettingsSub(id: "touchid", title: "Touch ID and safekeeping", icon: "touchid",
@@ -166,7 +169,7 @@ extension SettingsIndex {
         ]),
         .privacy: SettingsPlan(sections: [
             SettingsSection([">clear", "shield", "privacy.cookieBanners"]),
-            SettingsSection([">tracking", ">permissions", ">proxy", ">usage"]),
+            SettingsSection([">tracking", ">permissions", ">proxy", ">securedns", ">usage"]),
         ], subs: [
             SettingsSub(id: "clear", title: "Clear browsing data", icon: "trash",
                         detail: "History, cookies, sign-ins and cache",
@@ -180,6 +183,9 @@ extension SettingsIndex {
             SettingsSub(id: "proxy", title: "VPN and proxy", icon: "lock.shield",
                         detail: "Send Moyur's traffic another way",
                         sections: [SettingsSection(["part:proxy"])]),
+            SettingsSub(id: "securedns", title: "Secure DNS", icon: "network.badge.shield.half.filled",
+                        detail: "Keep the names of the sites you visit from the network",
+                        sections: [SettingsSection(["part:securedns"])]),
             SettingsSub(id: "usage", title: "Usage reports", icon: "chart.bar",
                         detail: "What Moyur sends to help fix it, and the switch",
                         sections: [SettingsSection(["group:usage"])]),
@@ -190,24 +196,22 @@ extension SettingsIndex {
             SettingsSection([">newtab", ">buttons", ">sidebar", ">window"]),
         ], subs: [
             SettingsSub(id: "themes", title: "Themes", icon: "paintpalette",
-                        detail: "Pick one, or make your own",
+                        detail: "Nineteen looks: arts, cities and plain",
                         sections: [SettingsSection(["part:themes"])]),
             SettingsSub(id: "newtab", title: "New tab page", icon: "plus.square",
                         detail: "Its picture, greeting, and what is on it",
                         sections: [SettingsSection(["group:themes"]),
                                    SettingsSection("On the page", ["home.grid", "home.store", "home.tiles"])]),
-            SettingsSub(id: "buttons", title: "Buttons and tools", icon: "square.grid.2x2",
-                        detail: "How much shows, and which buttons sit beside the tabs",
-                        sections: [SettingsSection(["moyur.dial"]),
-                                   SettingsSection("Beside the tabs", ["group:moyurtools", "helm.shown", "toolbar.left", "sidebar.foldButton", "sidebar.doorsUp"])]),
+            SettingsSub(id: "buttons", title: "Buttons", icon: "square.grid.2x2",
+                        detail: "Which buttons sit beside the address and the tabs",
+                        sections: [SettingsSection(["helm.shown", "downloads.button", "sidebar.foldButton"])]),
             SettingsSub(id: "sidebar", title: "Tabs and sidebar", icon: "sidebar.left",
                         detail: "Site icons, taller rows, and hiding the sidebar",
-                        sections: [SettingsSection("Tabs", ["glyph", "tabs.compact", "sidebar.roomy", "tabs.highContrast", "tabs.pinCounts", "tabs.reading", "tabs.give"]),
-                                   SettingsSection("Sidebar", ["sidebar.hides", "sidebar.slides", "sidebar.narrowIcons", "sidebar.player"])]),
+                        sections: [SettingsSection("Tabs", ["glyph", "sidebar.hides", "sidebar.player", "tabs.highContrast", "tabs.pinCounts"]),
+                                   SettingsSection("Tabs in the sidebar", ["sidebar.roomy"])]),
             SettingsSub(id: "window", title: "Window and motion", icon: "macwindow",
-                        detail: "Glass, the page as a card, scroll bars and animation",
-                        sections: [SettingsSection("Window", ["window.glass", "layout.cards", "layout.cardsFullScreen", "scrollbars.fade", "pages.dusk"]),
-                                   SettingsSection("Motion", ["motion.instant", "motion.downloads"])]),
+                        detail: "Glass, the page as a card, and animation",
+                        sections: [SettingsSection(["window.glass", "layout.cards", "pages.dusk", "motion.instant"])]),
         ]),
         .search: SettingsPlan(sections: [
             SettingsSection(["search.engine", "search.suggest", "search.keywords"]),
@@ -215,23 +219,20 @@ extension SettingsIndex {
         ], subs: [
             SettingsSub(id: "addressbar", title: "Address bar", icon: "character.cursor.ibeam",
                         detail: "What it shows, and what Return does",
-                        sections: [SettingsSection("What it shows", ["address.shown", "address.width", "tabs.address", "tabs.clickRenames"]),
-                                   SettingsSection("Typing in it", ["group:search", "commandbar", "newtab.floating", "newtab.arc"])]),
+                        sections: [SettingsSection("What it shows", ["address.shown", "tabs.address", "tabs.clickRenames"]),
+                                   SettingsSection("Typing in it", ["group:search", "newtab.floating", "newtab.arc"])]),
             SettingsSub(id: "anywhere", title: "Search from any app", icon: "macwindow.on.rectangle",
                         detail: "A key that brings the address field up anywhere",
                         sections: [SettingsSection(["group:anywhere"])]),
         ]),
         .tabs: SettingsPlan(sections: [
             SettingsSection("Startup", ["start.fresh", "quit.confirm"]),
-            SettingsSection("Tabs", ["tabs.newPlace", "tabs.newAfterLast", "tabs.undoReopens"]),
-            SettingsSection([">opening", ">switching", ">spaces", ">pins", ">links"]),
+            SettingsSection("Tabs", ["tabs.newPlace", "tabs.newAfterLast", "tabs.undoReopens", "pins.preview", "tabs.shortcuts"]),
+            SettingsSection([">opening", ">spaces", ">pins", ">links"]),
         ], subs: [
             SettingsSub(id: "opening", title: "Opening and closing", icon: "xmark.square",
                         detail: "Where you land when a tab opens or closes",
-                        sections: [SettingsSection("Opening", ["group:newtabs"]), SettingsSection("Closing", ["tabs.keepWindow", "tabs.closeGoesBack", "tabs.swipeBackCloses"])]),
-            SettingsSub(id: "switching", title: "Switching tabs", icon: "arrow.left.arrow.right",
-                        detail: "What ⌃Tab and the number keys do",
-                        sections: [SettingsSection(["group:closing", "group:tabbar", "group:tabwindows"])]),
+                        sections: [SettingsSection("Opening", ["group:newtabs"]), SettingsSection("Closing", ["tabs.keepWindow", "tabs.closeGoesBack"])]),
             SettingsSub(id: "spaces", title: "Spaces and profiles", icon: "rectangle.3.group",
                         detail: "Separate sets of tabs, or separate sign-ins",
                         sections: [SettingsSection(["group:spaces", "general.exportSpaces"])]),
@@ -244,7 +245,7 @@ extension SettingsIndex {
         ]),
         .performance: SettingsPlan(sections: [
             SettingsSection("Memory", ["group:memory", "tabs.lazy"]),
-            SettingsSection("Battery and speed", ["motion.light", "pages.120", "downloads.lanes"]),
+            SettingsSection("Battery and speed", ["motion.light", "pages.120"]),
         ]),
         .ai: SettingsPlan(sections: [
             SettingsSection(["part:ai"]),
@@ -268,46 +269,58 @@ extension SettingsIndex {
             SettingsSection([">video", ">reading", ">pagetools"]),
         ], subs: [
             SettingsSub(id: "video", title: "Video player", icon: "play.rectangle",
-                        detail: "The floating video, its keys and full screen",
+                        detail: "The floating video and its keys",
                         sections: [SettingsSection(["group:video"])]),
             SettingsSub(id: "reading", title: "Reading mode", icon: "doc.plaintext",
                         detail: "How an article looks with everything else gone",
                         sections: [SettingsSection(["group:reading"])]),
             SettingsSub(id: "pagetools", title: "Page tools", icon: "wrench.and.screwdriver",
-                        detail: "Capture, hide parts of a page, and your own styles",
-                        sections: [SettingsSection(["group:pages", "inspector.chrome"])]),
+                        detail: "Capturing a page",
+                        sections: [SettingsSection(["group:pages"])]),
         ]),
         .keyboard: SettingsPlan(sections: [
-            SettingsSection([">shortcuts", "moyur.gestures", "keys.backspaceBack"]),
-            SettingsSection([">peek", ">scrolling"]),
+            SettingsSection([">shortcuts", "group:mouse", "moyur.gestures"]),
+            SettingsSection([">peek"]),
         ], subs: [
             SettingsSub(id: "shortcuts", title: "Keyboard shortcuts", icon: "command",
                         detail: "See every shortcut, and change any of them",
                         sections: [SettingsSection(["part:shortcuts"])]),
             SettingsSub(id: "peek", title: "Peek and Split View", icon: "rectangle.split.2x1",
                         detail: "Look at a link without leaving the page",
-                        sections: [SettingsSection(["links.peek", "links.peek.stays", "links.optionSplit", "split.controls"])]),
-            SettingsSub(id: "scrolling", title: "Scrolling", icon: "computermouse",
-                        detail: "The wheel, the middle button and bounce",
-                        sections: [SettingsSection(["group:mouse"])]),
+                        sections: [SettingsSection(["links.peek", "links.optionSplit"])]),
         ]),
         .extensions: SettingsPlan(sections: [SettingsSection(["part:extensions"])]),
         .about: SettingsPlan(sections: [
             SettingsSection(["part:about", "group:updates"]),
             SettingsSection("Finding your way", ["primer.on", "general.welcome", "hints.on"]),
-            SettingsSection([">developer"]),
+        ]),
+        .advanced: SettingsPlan(sections: [
+            SettingsSection("For developers", ["advanced.check", "group:developer", "inspector.chrome"]),
+            SettingsSection([">webpages", ">scrolling", ">pageextras", ">privatewindow", ">sites"]),
+            SettingsSection("Start over", ["group:wayback"]),
         ], subs: [
-            SettingsSub(id: "developer", title: "For developers", icon: "hammer",
-                        detail: "Developer tools, local sites and scripts",
-                        sections: [SettingsSection(["group:developer"])]),
+            SettingsSub(id: "webpages", title: "Web pages", icon: "doc.richtext",
+                        detail: "Smallest text, the Tab key, printing, JavaScript and loading",
+                        sections: [SettingsSection("How pages are drawn", ["group:webpages"]),
+                                   SettingsSection("Loading", ["group:loading", "downloads.lanes"])]),
+            SettingsSub(id: "scrolling", title: "Scrolling and windows", icon: "computermouse",
+                        detail: "The middle button, bounce, scroll bars, full screen and shared tabs",
+                        sections: [SettingsSection("Scrolling and keys", ["autoscroll", "pages.bounce", "scrollbars.fade", "keys.backspaceBack"]),
+                                   SettingsSection("Windows and full screen", ["tabs.mirror", "fullscreen.escapeTwice", "fullscreen.keepsWindow"]),
+                                   SettingsSection("Several Macs", ["sync"])]),
+            SettingsSub(id: "pageextras", title: "Page extras", icon: "paintbrush",
+                        detail: "Your own styles, Hide Elements and Markdown copies",
+                        sections: [SettingsSection(["sites.styles", "hiding.shapes", "reader.twins"])]),
+            SettingsSub(id: "privatewindow", title: "Private window", icon: "eyeglasses",
+                        detail: "When it locks, and where it searches",
+                        sections: [SettingsSection(["group:privatewindow"])]),
+            SettingsSub(id: "sites", title: "Sites with their own settings", icon: "globe",
+                        detail: "Every site you changed something for, and Forget",
+                        sections: [SettingsSection(["part:sites"])]),
         ]),
     ]
 
     static func plan(_ room: SettingsPanel.Room) -> SettingsPlan { plans[room] ?? SettingsPlan(sections: []) }
-
-    /// The older switches for the buttons beside the tabs, which Moyur's
-    /// Tools row now holds with the rest (ToolChips): listed nowhere else.
-    static let movedToTools: Set<String> = ["foot.shown", "downloads.button"]
 
     /// The groups a part draws by itself, so their rows are on its page.
     private static let drawn: [String: String] = ["themes": "moyurtheme", "ai": "ai", "extensions": "extensions"]
@@ -330,8 +343,7 @@ extension SettingsIndex {
         var all: [String: SettingsPanel.Place] = [:]
         for room in SettingsPanel.Room.allCases {
             let plan = plan(room)
-            // The older switches Moyur's Tools row holds now.
-            for id in movedToTools { all[id] = .init(.look, "buttons") }
+            all["privacy.dns"] = .init(.privacy, "securedns")
             for word in plan.sections.flatMap(\.rows) { for item in items(for: word) { all[item.id] = .init(room) } }
             for sub in plan.subs {
                 for word in sub.sections.flatMap(\.rows) { for item in items(for: word) { all[item.id] = .init(room, sub.id) } }
@@ -390,13 +402,13 @@ struct SettingsLink: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Palette.ink.opacity(0.78))
                     .frame(width: 26, height: 26)
-                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(size: 13))
                         .foregroundStyle(Palette.ink)
                     Text(detail)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)

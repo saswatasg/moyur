@@ -75,7 +75,7 @@ def sweep(t, tag, counts, opened):
 def main():
     t = sv.T()
     try:
-        sv.setup(sidebar=False, **{"tabs.groups": True, "tabs.address": True}); sv.launch()
+        sv.setup(sidebar=False, **{"tabs.groups": True, "tabs.address": True, "address.shown": False}); sv.launch()
         opened = []
         sweep(t, "loose", [4], opened)
 

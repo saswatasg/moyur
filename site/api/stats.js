@@ -324,7 +324,7 @@ ${section("Macs", [bars("Kind", by("mac.family"), n), bars("Model", by("mac.mode
 ${section("Tabs and windows", [bars("Open tabs", inRangeOrder(by("tabs.open")), n), bars("Pinned tabs", inRangeOrder(by("tabs.pinned")), n),
   bars("Tab groups", inRangeOrder(by("tabs.groups")), n), bars("Windows", inRangeOrder(by("tabs.windows")), n), bars("Spaces", inRangeOrder(by("tabs.spaces")), n),
   bars("Days Moyur was open in the week", tally(usage, (r) => r.days).sort((a, b) => Number(a[0]) - Number(b[0])), usage.length)])}
-${section("How Moyur is set up", [bars("Dial", by("layout.dial"), n), bars("Tabs", by("layout.tabs"), n), bars("Light or dark", by("layout.look"), n),
+${section("How Moyur is set up", [bars("Address in a row of its own", by("layout.address"), n), bars("Tabs", by("layout.tabs"), n), bars("Light or dark", by("layout.look"), n),
   bars("Theme", by("layout.theme"), n), bars("Search engine", by("layout.engine"), n), bars("Spaces in use", by("layout.spaces"), n)])}
 ${section("Features", [bars("Switched on, share of Macs", featureRows, n, { limit: 30 }), bars("AI provider", by("features.aiProvider"), n),
   bars("Extensions", inRangeOrder(by("features.extensions")), n), bars("Profiles", inRangeOrder(by("features.profiles")), n)])}

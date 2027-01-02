@@ -5,7 +5,7 @@ import SwiftUI
 // Tabs › Liquid Glass tab), from macOS 26. Off unless turned on; off, the
 // live tab wears its grey and glides from row to row as it always has.
 //
-// On, the live tab's grey is left out, its reading fill kept, and the
+// On, the live tab's grey is left out, and the
 // ground still says where it is (LiveMatch, LiveLensKey). A pane of glass
 // is laid under the rows in its place, so the tab's icon and title stand
 // on the glass, sharp. A second pane, over the rows, is there only while

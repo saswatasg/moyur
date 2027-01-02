@@ -4,9 +4,9 @@ import WebKit
 // Today: what a new tab shows under the address field (Moyur 0.3.1, in
 // place of the plain grid of Home bookmarks).
 //
-//   - Eight sites: the ones in your bookmark folder called Home first (kept
-//     there with the pin), then the sites you visit most, by the same
-//     frecency the address field ranks its suggestions by. All of it is
+//   - A row of sites: the ones in your bookmark folder called Home first
+//     (kept there with the pin), then the sites you visit most, by the same
+//     frecency the address field ranks its suggestions by, and Add a site. All of it is
 //     this profile's own history, on this Mac; nothing is fetched to draw
 //     it, and icons come only from the cache browsing fills.
 //   - Continue reading: long pages you left part of the way down, with how
@@ -26,11 +26,19 @@ import WebKit
 // MARK: - the sites
 
 enum Today {
-    /// Sites on the board, at most.
-    static let most = 8
-    static let columns = 4
-    static let chipHeight: CGFloat = 34
-    static let gap: CGFloat = 8
+    /// The sites you kept yourself, at most: with Add a site, two rows.
+    static let most = 11
+    /// Without any kept, or with a few: one row with Add a site.
+    static let filled = columns - 1
+    static let columns = 6
+    /// A tile: its icon's square, and its name under it.
+    static let square: CGFloat = 48
+    static let tileWidth: CGFloat = 80
+    static let tileHeight: CGFloat = square + 8 + 16
+    /// Between two of them: six and five gaps are as wide as the field.
+    static let gap: CGFloat = 16
+    /// Between one part of the board and the next.
+    static let parting: CGFloat = 24
     /// A card as tall as its rows, three at most: its name, then each row
     /// (a page's with the bar of how far it was read).
     static func cardHeight(rows: Int) -> CGFloat {
@@ -68,11 +76,11 @@ enum Today {
         }
         // The Chrome Web Store, after the sites you kept and before the most
         // visited, so it's there from the first new tab; its × turns it off.
-        if browser.prefs.storeOnNewTabs, storePossible, out.count < most, hosts.insert(host(of: Browser.webStore)).inserted {
-            out.append(Site(url: Browser.webStore, name: "Chrome Web Store", pinned: nil, store: true))
+        if browser.prefs.storeOnNewTabs, storePossible, out.count < filled, hosts.insert(host(of: Browser.webStore)).inserted {
+            out.append(Site(url: Browser.webStore, name: "Web Store", pinned: nil, store: true))
         }
         let hidden = self.hidden(in: history)
-        for trace in history.topSites(most * 2, skipping: hidden.union(hosts)) where out.count < most {
+        for trace in history.topSites(filled * 2, skipping: hidden.union(hosts)) where out.count < filled {
             let site = host(of: trace.url)
             guard !site.isEmpty, hosts.insert(site).inserted else { continue }
             out.append(Site(url: trace.url, name: name(title: trace.title, host: site), pinned: nil))
@@ -87,9 +95,12 @@ enum Today {
     }
 
     /// A site's short name from its front page's title: the part of
-    /// "GitHub: Let's build from here" that names the site, or its address.
+    /// "GitHub: Let's build from here" that names the site, or its address's
+    /// own word: en.wikipedia.org is Wikipedia, mail.google.com Mail.
     static func name(title: String, host: String) -> String {
         let labels = host.split(separator: ".").map(String.init)
+        // 192.168.1.1, a machine at home: its address, there being no word in it.
+        if let last = labels.last, last.allSatisfy(\.isNumber) || host.contains(":") { return host }
         var core = labels.count >= 2 ? labels[labels.count - 2] : host
         // bbc.co.uk: the name is before the "co".
         if labels.count >= 3, core.count <= 3 { core = labels[labels.count - 3] }
@@ -97,7 +108,11 @@ enum Today {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty && $0.count <= 24 }
         let fits = parts.filter { $0.lowercased().filter { !$0.isWhitespace }.contains(core.lowercased()) }
-        return fits.min { $0.count < $1.count } ?? host
+        // As wide as a tile shows whole; else the address's own word for it.
+        if let short = fits.min(by: { $0.count < $1.count }), short.count <= 12 { return short }
+        // mail.google.com: Mail, not one more Google.
+        if labels.count >= 3, let first = labels.first, first != core, first.count > 3 { core = first }
+        return core.count <= 3 ? core.uppercased() : core.prefix(1).uppercased() + core.dropFirst()
     }
 
     // Hidden sites: this profile's, kept on this Mac.
@@ -118,6 +133,18 @@ enum Today {
     @MainActor static func pin(_ site: Site, in browser: Browser) {
         if case let .failure(problem) = browser.bookmarks.addTile(name: site.name, url: site.url) {
             browser.announce(problem.said)
+        }
+    }
+
+    /// Add a site: one typed in, kept with the others. Its icon is asked for
+    /// this once. The reason when it can't be.
+    @MainActor static func add(name: String, typed: String, in browser: Browser) -> TileAddress.Problem? {
+        switch TileAddress.read(typed) {
+        case let .failure(problem): return problem
+        case let .success(url):
+            if case let .failure(problem) = browser.bookmarks.addTile(name: name, url: url) { return problem }
+            Favicons.shared.fetchOnce(for: url)
+            return nil
         }
     }
 
@@ -193,11 +220,16 @@ enum Today {
     static func sitesHeight(_ count: Int) -> CGFloat {
         guard count > 0 else { return 0 }
         let rows = CGFloat((count + columns - 1) / columns)
-        return rows * chipHeight + (rows - 1) * gap
+        return rows * tileHeight + (rows - 1) * gap
     }
 
     /// Room under the field, from its bottom edge to the page's.
-    static func room(_ pageHeight: CGFloat) -> CGFloat { pageHeight / 2 - 5 - 20 }
+    static func room(_ pageHeight: CGFloat) -> CGFloat { pageHeight - Omnibox.below(pageHeight) - 20 }
+
+    /// Tiles drawn for these sites: Add a site after them, while there is
+    /// room to keep one more. Never from a private tab.
+    static func tiles(_ sites: [Site], shy: Bool) -> Int { sites.count + (adds(sites, shy: shy) ? 1 : 0) }
+    static func adds(_ sites: [Site], shy: Bool) -> Bool { !shy && sites.filter { $0.pinned != nil }.count < most }
 
     /// What the board draws, in order, for a page this tall.
     struct Plan {
@@ -213,7 +245,7 @@ enum Today {
             if guide > 0 { parts.append(PrimerCard.height(rows: guide)) }
             if cards { parts.append(Today.cardHeight(rows: rows)) }
             if foot { parts.append(Today.footHeight) }
-            return parts.reduce(0, +) + CGFloat(max(0, parts.count - 1)) * 14
+            return parts.reduce(0, +) + CGFloat(max(0, parts.count - 1)) * Today.parting
         }
     }
 
@@ -248,10 +280,10 @@ enum Today {
         guard shows(browser), let tab = browser.active else { return 0 }
         let history = browser.history(of: tab)
         let room = browser.window?.contentView.map { room($0.bounds.height) }
-        let count = sites(browser, history: history).count
+        let sites = sites(browser, history: history)
         let cards = Today.cards(browser, history: history)
-        return plan(sites: count, guide: guide(tab), cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0,
-                    foot: foot(sites: count, blocked: BlockedTally.shared.week), room: room).height
+        return plan(sites: tiles(sites, shy: tab.shy), guide: guide(tab), cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0,
+                    foot: foot(sites: sites.count, blocked: BlockedTally.shared.week), room: room).height
     }
 
     /// For the bench.
@@ -423,6 +455,7 @@ struct TodayBoard: View {
     @ObservedObject private var sync = ICloudSync.shared
     @ObservedObject private var primer = Primer.shared
     @State private var editing = false
+    @State private var adding = false
     @State private var hovered: String?
 
     private var shy: Bool { browser.active?.shy ?? false }
@@ -432,121 +465,160 @@ struct TodayBoard: View {
         let cards = Today.cards(browser, history: history)
         let blocked = BlockedTally.shared.week
         GeometryReader { page in
-            let width = min(Metrics.fieldWidth + 120, max(0, page.size.width - 28))
-            let plan = Today.plan(sites: sites.count, guide: Today.guide(browser.active), cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0, foot: Today.foot(sites: sites.count, blocked: blocked),
+            let width = min(Metrics.fieldWidth, max(0, page.size.width - 28))
+            let plan = Today.plan(sites: Today.tiles(sites, shy: shy), guide: Today.guide(browser.active), cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0, foot: Today.foot(sites: sites.count, blocked: blocked),
                                   room: Today.room(page.size.height))
-            VStack(spacing: 14) {
-                if plan.sites > 0 { grid(Array(sites.prefix(plan.sites))) }
+            VStack(spacing: Today.parting) {
+                if plan.sites > 0 { grid(Array(tiles(sites).prefix(plan.sites)), width: width) }
                 if plan.guide > 0 { PrimerCard(browser: browser, rows: plan.guide) }
                 if plan.cards { row(cards) }
                 if plan.foot { foot(blocked, sites: !sites.isEmpty) }
             }
             .frame(width: width)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .padding(.top, page.size.height / 2 - 30 + 25 + 10)
+            .padding(.top, Omnibox.below(page.size.height))
         }
-        .onChange(of: browser.activeID) { editing = false }
+        .onChange(of: browser.activeID) { editing = false; adding = false }
     }
 
     // MARK: sites
 
-    @ViewBuilder
-    private func grid(_ sites: [Today.Site]) -> some View {
-        // Every row as wide a chip each, centred under the field: a row
-        // that isn't full sat at the left, out past the field's edge, with
-        // the rest of it empty.
-        let rows = stride(from: 0, to: sites.count, by: Today.columns).map { Array(sites[$0..<min($0 + Today.columns, sites.count)]) }
-        let height = CGFloat(rows.count) * Today.chipHeight + CGFloat(max(0, rows.count - 1)) * Today.gap
-        GeometryReader { box in
-            // A few sites in a narrow window share all of it, up to the
-            // width four have in a wide one: at a quarter each, their names
-            // were cut short with room to spare.
-            let across = CGFloat(min(Today.columns, max(1, sites.count)))
-            let widest = (Metrics.fieldWidth + 120 - Today.gap * CGFloat(Today.columns - 1)) / CGFloat(Today.columns)
-            let each = min(widest, (box.size.width - Today.gap * (across - 1)) / across)
-            VStack(spacing: Today.gap) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                    HStack(spacing: Today.gap) {
-                        ForEach(row) { site in chip(site).frame(width: max(0, each)) }
+    private enum Tile: Identifiable {
+        case site(Today.Site), add
+        var id: String { if case let .site(site) = self { site.id } else { "add" } }
+    }
+
+    private func tiles(_ sites: [Today.Site]) -> [Tile] {
+        sites.map(Tile.site) + (Today.adds(sites, shy: shy) ? [.add] : [])
+    }
+
+    private func grid(_ tiles: [Tile], width: CGFloat) -> some View {
+        // Narrower than the field stands in a wide window, the tiles come
+        // closer first and then get smaller: always six to a row.
+        let gap = width < Metrics.fieldWidth ? 8 : Today.gap
+        let each = max(0, min(Today.tileWidth, (width - gap * CGFloat(Today.columns - 1)) / CGFloat(Today.columns)))
+        let rows = stride(from: 0, to: tiles.count, by: Today.columns).map { Array(tiles[$0..<min($0 + Today.columns, tiles.count)]) }
+        return VStack(spacing: Today.gap) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: gap) {
+                    ForEach(row) { tile in
+                        switch tile {
+                        case let .site(site): self.tile(site, width: each)
+                        case .add: add(width: each)
+                        }
                     }
                 }
             }
-            .frame(width: box.size.width)
         }
-        .frame(height: height)
+        .frame(maxWidth: .infinity)
+        .frame(height: Today.sitesHeight(tiles.count))
     }
 
-    private func chip(_ site: Today.Site) -> some View {
+    /// A tile: a square of the field's own colour with the icon in it, and
+    /// the name under it.
+    private func face(_ name: String, width: CGFloat, lit: Bool, @ViewBuilder icon: () -> some View) -> some View {
+        let square = min(Today.square, width)
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return VStack(spacing: 8) {
+            icon()
+                .frame(width: square, height: Today.square)
+                .background(shape.fill(Palette.ink.opacity(lit ? 0.06 : 0)))
+                .background(shape.fill(Palette.field))
+                .overlay(shape.strokeBorder(Palette.hairline))
+            Text(verbatim: name)
+                .font(.system(size: 12))
+                .foregroundStyle(lit ? Palette.ink : Palette.ink.opacity(0.8))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(width: width, height: 16)
+        }
+        .frame(width: width, height: Today.tileHeight)
+        .contentShape(Rectangle())
+        .animation(Motion.quick, value: lit)
+    }
+
+    private func hover(_ id: String, _ over: Bool) { hovered = over ? id : (hovered == id ? nil : hovered) }
+
+    private func tile(_ site: Today.Site, width: CGFloat) -> some View {
         let lit = hovered == site.id
         return Button {
             if site.store { UsageReports.note("storeTile") }
             browser.openBookmark(site.url)
         } label: {
-            HStack(spacing: 8) {
-                Group {
-                    if site.store {
-                        Image(systemName: "puzzlepiece.extension")
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(lit ? Palette.ink : Palette.muted)
-                            .frame(width: 16, height: 16)
-                    } else if let icon = Favicons.shared.cached(for: site.url) {
-                        Mark(icon: icon, letter: "", size: 16)
-                    } else {
-                        Text(verbatim: String(site.name.prefix(1)).uppercased())
-                            .font(.system(size: 9.5, weight: .semibold))
-                            .foregroundStyle(lit ? Palette.ink : Palette.muted)
-                            .frame(width: 16, height: 16)
-                            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Palette.ink.opacity(0.06)))
-                    }
+            face(site.name, width: width, lit: lit) {
+                if site.store {
+                    Image(systemName: "puzzlepiece.extension")
+                        .font(.system(size: 18, weight: .regular))
+                        .foregroundStyle(Palette.ink.opacity(0.75))
+                } else if let icon = Favicons.shared.cached(for: site.url) {
+                    Mark(icon: icon, letter: "", size: 22)
+                } else {
+                    Text(verbatim: HomeTiles.letter(site.name))
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Palette.ink.opacity(0.75))
                 }
-                Text(verbatim: site.name)
-                    .font(.system(size: 12))
-                    .foregroundStyle(lit ? Palette.ink : Palette.ink.opacity(0.8))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 11)
-            .frame(maxWidth: .infinity, minHeight: Today.chipHeight, maxHeight: Today.chipHeight)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(lit ? Palette.ink.opacity(0.07) : Palette.ink.opacity(0.035)))
-            // Solid under the tint: in a small window the row lies on the
-            // theme's picture, which came through the names.
-            .background(Palette.ground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(site.store ? "Chrome extensions for Moyur" : site.host)
-        .onHover { hovered = $0 ? site.id : (hovered == site.id ? nil : hovered) }
-        .overlay(alignment: .trailing) {
-            if editing { edits(site) }
+        .onHover { hover(site.id, $0) }
+        .overlay(alignment: .top) {
+            if editing { edits(site).frame(width: min(Today.square, width) + 14).offset(y: -7) }
+        }
+        .contextMenu {
+            Button("Open in New Tab") { browser.open(site.url, foreground: true, from: browser.active) }
+            if !shy {
+                if !site.store {
+                    Button(site.pinned == nil ? "Keep on New Tabs" : "Stop Keeping") { keep(site) }
+                }
+                if site.pinned == nil { Button("Don\u{2019}t Show Here") { drop(site) } }
+            }
         }
         .accessibilityLabel(site.name)
     }
 
-    /// Edit sites: a pin to keep the site first (or let it go), and a × to
-    /// stop showing it.
-    private func edits(_ site: Today.Site) -> some View {
-        HStack(spacing: 2) {
-            if site.store {
-                small("xmark", help: "Don\u{2019}t show the Chrome Web Store") {
-                    browser.prefs.storeOnNewTabs = false
-                    history.objectWillChange.send()
-                }
-            } else {
-                small(site.pinned == nil ? "pin" : "pin.slash", help: site.pinned == nil ? "Keep on new tabs" : "Stop keeping") {
-                    site.pinned == nil ? Today.pin(site, in: browser) : Today.unpin(site, in: browser)
-                    history.objectWillChange.send()
-                }
-                if site.pinned == nil {
-                    small("xmark", help: "Don\u{2019}t show this site") {
-                        Today.hide(site, in: history)
-                        history.objectWillChange.send()
-                    }
-                }
+    private func add(width: CGFloat) -> some View {
+        let lit = hovered == "add" || adding
+        return Button { adding = true } label: {
+            face("Add a site", width: width, lit: lit) {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(lit ? Palette.ink : Palette.muted)
             }
         }
-        .padding(.trailing, 5)
+        .buttonStyle(.plain)
+        .onHover { hover("add", $0) }
+        .popover(isPresented: $adding, arrowEdge: .bottom) {
+            SiteForm(browser: browser) {
+                adding = false
+                history.objectWillChange.send()
+            }
+        }
+        .accessibilityLabel("Add a site")
+    }
+
+    private func keep(_ site: Today.Site) {
+        site.pinned == nil ? Today.pin(site, in: browser) : Today.unpin(site, in: browser)
+        history.objectWillChange.send()
+    }
+
+    private func drop(_ site: Today.Site) {
+        if site.store { browser.prefs.storeOnNewTabs = false } else { Today.hide(site, in: history) }
+        history.objectWillChange.send()
+    }
+
+    /// Edit sites: a pin to keep the site first (or let it go), and a × to
+    /// stop showing it, on the square's two corners.
+    private func edits(_ site: Today.Site) -> some View {
+        HStack(spacing: 0) {
+            if !site.store {
+                small(site.pinned == nil ? "pin" : "pin.slash", help: site.pinned == nil ? "Keep on new tabs" : "Stop keeping") { keep(site) }
+            }
+            Spacer(minLength: 0)
+            if site.pinned == nil {
+                small("xmark", help: site.store ? "Don\u{2019}t show the Chrome Web Store" : "Don\u{2019}t show this site") { drop(site) }
+            }
+        }
     }
 
     private func small(_ symbol: String, help: String, _ act: @escaping () -> Void) -> some View {
@@ -567,7 +639,7 @@ struct TodayBoard: View {
     // MARK: cards
 
     private func row(_ cards: [Today.Card]) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             ForEach(cards) { card in self.card(card) }
         }
         .frame(height: Today.cardHeight(rows: cards.map(\.rows.count).max() ?? 0))
@@ -577,13 +649,13 @@ struct TodayBoard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: card.icon)
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 11))
                 Text(card.title)
                     .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if !card.trailing.isEmpty {
-                    Text(card.trailing).font(.system(size: 10.5).monospacedDigit())
+                    Text(card.trailing).font(.system(size: 11).monospacedDigit())
                 }
             }
             .foregroundStyle(Palette.muted)
@@ -593,10 +665,10 @@ struct TodayBoard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.ink.opacity(0.03)))
+        .background(RoundedRectangle(cornerRadius: Round.card, style: .continuous).fill(Palette.ink.opacity(0.03)))
         // Solid under the tint, as the sites are: the picture came through.
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.card, style: .continuous).strokeBorder(Palette.hairline))
     }
 
     private func line(_ row: Today.Row, in card: Today.Card) -> some View {
@@ -661,19 +733,19 @@ struct TodayBoard: View {
     // MARK: the line at the foot
 
     private func foot(_ blocked: Int, sites: Bool) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             if blocked > 0 {
-                Image(systemName: "shield").font(.system(size: 10))
+                Image(systemName: "shield").font(.system(size: 13))
                 Text(blocked == 1 ? "1 ad or tracker blocked this week" : "\(blocked.formatted()) ads and trackers blocked this week")
-                    .font(.system(size: 11).monospacedDigit())
+                    .font(.system(size: 13).monospacedDigit())
             }
             // Together under the field, not at the far ends of the row,
             // where Edit sites lay on the theme's picture and was lost.
             if sites, !shy {
-                if blocked > 0 { Text(verbatim: "·").font(.system(size: 11)) }
+                if blocked > 0 { Text(verbatim: "·").font(.system(size: 13)) }
                 Button(editing ? "Done" : "Edit sites") { editing.toggle() }
                     .buttonStyle(.plain)
-                    .font(.system(size: 11, weight: editing ? .semibold : .regular))
+                    .font(.system(size: 13, weight: editing ? .semibold : .regular))
                     .foregroundStyle(editing ? Palette.ink : Palette.muted)
             }
         }
@@ -684,5 +756,56 @@ struct TodayBoard: View {
         .frame(maxWidth: .infinity)
         .foregroundStyle(Palette.muted)
         .frame(height: Today.footHeight)
+    }
+}
+
+/// Add a site: its address, and a name if you like. It goes into the Home
+/// folder of your bookmarks, and stays first on every new tab.
+private struct SiteForm: View {
+    let browser: Browser
+    let done: () -> Void
+    @State private var address = ""
+    @State private var name = ""
+    @State private var problem: String?
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Add a site")
+                .font(.system(size: 13, weight: .semibold))
+            TextField("Address", text: $address, prompt: Text("example.com"))
+                .focused($typing)
+                .onSubmit(save)
+            TextField("Name", text: $name, prompt: Text("Name, if you like"))
+                .onSubmit(save)
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Palette.unsafe)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
+                Button("Cancel", action: done)
+                Button("Add", action: save)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .padding(.top, 2)
+        }
+        .textFieldStyle(.roundedBorder)
+        .padding(16)
+        .frame(width: 280)
+        .onAppear { typing = true }
+        .onExitCommand(perform: done)
+    }
+
+    private func save() {
+        if let failed = Today.add(name: name, typed: address, in: browser) {
+            problem = failed.said
+            typing = true
+        } else {
+            done()
+        }
     }
 }

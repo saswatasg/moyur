@@ -58,6 +58,11 @@ class Pages(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(data)
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # The pages ask for many pictures at once: room for all of them to wait.
+    request_queue_size = 256
+
+
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8642
-    http.server.ThreadingHTTPServer(("127.0.0.1", port), Pages).serve_forever()
+    Server(("127.0.0.1", port), Pages).serve_forever()

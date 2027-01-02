@@ -69,7 +69,9 @@ def grouped(shape):
 def main():
     t = sv.T()
     try:
-        sv.setup()                      # tab groups are off, as they are by default
+        # Tab groups off, and pins as squares only: with pinned rows, as they
+        # are by default, the folders come in as pinned folders (arc_pins).
+        sv.setup(**{"pins.list": False, "tabs.groups": False})
         arc()
         sv.launch()
         out = sv.cmd({"do": "import", "from": "Arc", "what": ["spaces"]})

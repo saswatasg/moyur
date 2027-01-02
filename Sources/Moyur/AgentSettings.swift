@@ -222,11 +222,11 @@ struct AgentEvalSites: View {
         HStack(spacing: 8) {
             TextField("", text: $typed, prompt: Text("Add a site, such as staging.example.com"))
                 .textFieldStyle(.plain)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
                 .onSubmit(add)
             Pill("Add", action: add)
         }

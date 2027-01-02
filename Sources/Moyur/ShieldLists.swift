@@ -225,7 +225,12 @@ final class ShieldFeedReader {
         let last = Store.settings.double(forKey: lastKey)
         guard force || Store.testing || Date().timeIntervalSince1970 - last > 24 * 3600 else { return }
         Store.settings.set(Date().timeIntervalSince1970, forKey: lastKey)
-        let session = URLSession.shared
+        // By the proxy or VPN that pages go by (Proxy.swift).
+        let session = ProxyNetwork.kept("shieldFeed") {
+            let configuration = URLSessionConfiguration.ephemeral
+            ProxyNetwork.stamp(configuration)
+            return URLSession(configuration: configuration)
+        }
         session.dataTask(with: address) { data, response, _ in
             guard let data, (response as? HTTPURLResponse)?.statusCode == 200 else { return }
             session.dataTask(with: address.appendingPathExtension("sig")) { sig, response, _ in

@@ -4,7 +4,7 @@ name" (idea 1076), in a hidden probe.
 
 Build first (`./build.sh debug`), then `python3 Tests/tab_click_keeps_name.py`.
 On, with Always show the address bar on: a click on the tab you're on leaves
-the tab as it is, no field in it and no site card; Site Information… still
+the tab as it is, no field in it and no site card; Site Settings… still
 opens the address with its card. On without the address bar, or off: the
 click opens the address in the tab, as before. In the column and across the
 top. Nothing is put on a screen.
@@ -39,7 +39,8 @@ def run(t, sidebar, bar, keeps):
     sv.cmd({"do": "ui", "finishedit": True}); time.sleep(0.5)
     sv.cmd({"do": "ui", "siteinfo": True}); time.sleep(0.9)
     info = state()
-    t.ok(f"{label}: Site Information… still shows the card", info["card"] and info["editing"], info)
+    # Under the address line where there is one, and the tab keeps its name.
+    t.ok(f"{label}: Site Settings… still shows the card", info["card"] and info["editing"] == (not bar), info)
     sv.cmd({"do": "ui", "finishedit": True}); time.sleep(0.5)
     sv.quit()
 
@@ -47,11 +48,11 @@ def run(t, sidebar, bar, keeps):
 def main():
     t = sv.T()
     try:
-        # The switch went in the 2026-12-12 merge (fixed off): a click on
-        # the tab always opens its address, with or without the bar.
-        run(t, True, True, False)
-        run(t, False, True, False)
-        run(t, True, False, False)
+        # With the address in its own line a click on the tab leaves the
+        # name alone; compact, the tab is where the address is typed.
+        for sidebar in (True, False):
+            run(t, sidebar, True, True)
+            run(t, sidebar, False, False)
     finally:
         sv.finish()
     t.done()

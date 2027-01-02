@@ -18,6 +18,15 @@ struct PinFolderHeading: View {
     var interactive = true
     /// A pin carried over it would go in.
     var target = false
+    /// Folded, with the open tab somewhere inside: it stands for it, joined
+    /// to the page.
+    var holds: Tab? = nil
+    /// A smaller row whatever its depth: in a folder's list across the top.
+    var slim = false
+    @Environment(\.joinsPage) private var joins
+    @Environment(\.colorScheme) private var scheme
+    private var grown: Bool { holds != nil && joins && interactive && !compact }
+    private var onTone: Bool? { grown ? holds?.topIsDark : nil }
 
     @State private var draft = ""
     @State private var hovering = false
@@ -25,11 +34,14 @@ struct PinFolderHeading: View {
 
     /// Set in by each level, as a group's tabs are under its name.
     static let indent: CGFloat = 14
+    /// How far a row starts in, down the side, by how deep it is: one inside
+    /// a folder or a group, one inside a folder in it, and no further.
+    static func inset(_ depth: Int) -> CGFloat { depth <= 0 ? 0 : depth == 1 ? 24 : 42 }
 
     /// A heading's height: a tab row's, so a folder sits among the pins as
     /// one more of them; with icons only, a group heading's.
-    static func height(_ prefs: Preferences, compact: Bool) -> CGFloat {
-        compact ? GroupHeading.compactHeight : prefs.sideRow
+    static func height(_ prefs: Preferences, compact: Bool, depth: Int = 0) -> CGFloat {
+        compact ? GroupHeading.compactHeight : depth > 0 ? prefs.sideNest : prefs.sideRow
     }
 
     /// The width a tab row gives its site's icon (SideRow's Mark).
@@ -41,22 +53,33 @@ struct PinFolderHeading: View {
         Group {
             if compact { short } else { long }
         }
-        .background(RoundedRectangle(cornerRadius: compact ? 6 : 9, style: .continuous)
-            .fill(target ? greys.wash : (hovering ? greys.hover : (compact ? greys.tile : .clear))))
+        .background {
+            if grown, let id = browser.activeID {
+                Color.clear.joined(id, nested: depth > 0).padding(.vertical, -1)
+            } else {
+                RoundedRectangle(cornerRadius: compact ? 6 : 9, style: .continuous)
+                    .fill(target ? greys.wash : (hovering ? greys.hover : (compact ? greys.tile : .clear)))
+            }
+        }
+        .padding(.leading, compact ? 0 : Self.inset(depth))
         .contentShape(RoundedRectangle(cornerRadius: compact ? 6 : 9, style: .continuous))
         .onTapGesture { if interactive && !editing { browser.togglePinFolder(folder.id) } }
         .onHover { hovering = interactive && $0 }
         .contextMenu { if interactive { menu } }
+        .accessibilityElement(children: editing ? .contain : .ignore)
         .accessibilityLabel(folder.name)
-        .accessibilityHint(folder.collapsed ? "Folded folder" : "Folder")
+        .accessibilityHint("Pinned folder")
+        .accessibilityValue(folder.collapsed ? "folded" : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if interactive { browser.togglePinFolder(folder.id) } }
     }
 
     private var short: some View {
         HStack(spacing: 2) {
             Text(folder.name.first.map { String($0).uppercased() } ?? "•")
-                .font(.system(size: 9.5, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold))
             Image(systemName: "chevron.down")
-                .font(.system(size: 6.5, weight: .bold))
+                .font(.system(size: 7, weight: .bold))
                 .rotationEffect(.degrees(folder.collapsed ? -90 : 0))
         }
         .foregroundStyle(titleColour(hovering: hovering))
@@ -77,15 +100,16 @@ struct PinFolderHeading: View {
 
     private var long: some View {
         HStack(spacing: 6) {
-            Image(systemName: "chevron.right")
-                .font(.system(size: prefs.roomyTabs ? 9.5 : 8.5, weight: .semibold))
-                .rotationEffect(.degrees(folder.collapsed ? 0 : 90))
-                .frame(width: 10)
-            HStack(spacing: 8) {
+            HStack(spacing: Metrics.sideIconGap) {
                 // The folder where a tab's icon is, as large; its name as a tab's title.
-                Image(systemName: glyph)
-                    .font(.system(size: mark * 0.8))
-                    .frame(width: mark, height: mark)
+                if let holds {
+                    Mark(icon: prefs.glyph == .icons ? holds.icon : nil, letter: holds.monogram, size: mark)
+                        .frame(width: Metrics.sideIcon)
+                } else {
+                    Image(systemName: glyph)
+                        .font(.system(size: mark * 0.8))
+                        .frame(width: Metrics.sideIcon, height: mark)
+                }
                 if editing {
                     field
                 } else {
@@ -96,11 +120,20 @@ struct PinFolderHeading: View {
                 }
             }
             Spacer(minLength: 0)
+            // As on a group's heading: at the far end, pointing sideways
+            // while folded.
+            if !editing {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .medium))
+                    .rotationEffect(.degrees(folder.collapsed ? -90 : 0))
+                    .opacity(hovering || folder.collapsed ? 1 : 0.45)
+            }
         }
-        .foregroundStyle(titleColour(hovering: false))
-        .padding(.horizontal, 10)
-        .padding(.leading, CGFloat(depth) * Self.indent)
-        .frame(height: Self.height(prefs, compact: false))
+        .foregroundStyle(onTone.map { $0 ? Color.white.opacity(0.94) : .black.opacity(0.86) } ?? titleColour(hovering: grown))
+        .environment(\.colorScheme, onTone.map { $0 ? .dark : .light } ?? scheme)
+        .padding(.leading, Metrics.sideLead)
+        .padding(.trailing, 12)
+        .frame(height: slim ? prefs.sideNest : Self.height(prefs, compact: false, depth: depth))
         .frame(maxWidth: .infinity, alignment: .leading)
         .help(tip)
         .onChange(of: editing) { _, now in
@@ -151,11 +184,25 @@ struct PinFolderHeading: View {
         browser.editingPinFolder = nil
     }
 
+    private var menu: some View { PinFolderActions(browser: browser, folder: folder) }
+}
+
+/// Everything to do with a folder: down the side and across the top.
+struct PinFolderActions: View {
+    @ObservedObject var browser: Browser
+    let folder: PinFolder
+    /// It folds in place; not across the top, where it opens its list.
+    var folds = true
+
     @ViewBuilder
-    private var menu: some View {
+    var body: some View {
         let folders = browser.pinFolders
-        Button("Rename Folder") { browser.editingPinFolder = folder.id }
-        Button(folder.collapsed ? "Expand Folder" : "Collapse Folder") { browser.togglePinFolder(folder.id) }
+        Button("Rename Folder") {
+            // Across the top the name is typed in the folder's own list.
+            if !folds, let top = PinTree.sanitized(folders).first(where: { $0.id == folder.id }), top.parent == nil { browser.openTopFolder = folder.id }
+            browser.editingPinFolder = folder.id
+        }
+        if folds { Button(folder.collapsed ? "Expand Folder" : "Collapse Folder") { browser.togglePinFolder(folder.id) } }
         if folder.isLive {
             Button("Refresh") { LiveFolders.refresh(folder.id, in: browser.spaceID) }
         } else {
@@ -201,25 +248,26 @@ struct FeedItemRow: View {
                     .font(.system(size: 11))
                     .frame(width: Metrics.iconTile, height: Metrics.iconTile)
             } else {
-                HStack(spacing: 8) {
+                HStack(spacing: Metrics.sideIconGap) {
                     Image(systemName: "doc.text")
-                        .font(.system(size: 10))
-                        .frame(width: 15)
+                        .font(.system(size: 11))
+                        .frame(width: Metrics.sideIcon)
                     Text(item.title)
                         .font(.system(size: prefs.sideTitle))
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 10)
-                .padding(.leading, CGFloat(depth) * PinFolderHeading.indent)
-                .frame(height: prefs.sideRow)
+                .padding(.leading, Metrics.sideLead)
+                .padding(.trailing, 12)
+                .padding(.leading, PinFolderHeading.inset(depth))
+                .frame(height: prefs.sideNest)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .foregroundStyle(prefs.highContrastText || hovering ? Palette.ink : Palette.ink.opacity(0.75))
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(hovering ? greys.hover : .clear))
-        .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? greys.hover : .clear))
+        .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         .onTapGesture { if interactive { browser.openFeedItem(item) } }
         .onHover { hovering = interactive && $0 }
         .help(compact ? item.title : item.link.absoluteString)
@@ -245,6 +293,25 @@ enum PinFolderMenu {
             guard case .folder(let folder, let depth) = line else { return nil }
             return Entry(folder: folder, title: String(repeating: "    ", count: depth) + folder.name)
         }
+    }
+}
+
+/// The lines a pinned row hangs from, one for each folder it is in, down
+/// past the gap under it so that they run on into the next row's.
+struct FolderLines: View {
+    let depth: Int
+    var gap: CGFloat = 0
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            ForEach(0..<min(depth, 2), id: \.self) { level in
+                // Straight ends: each row's piece runs into the next one's.
+                Rectangle().fill(GroupLine.colour(nil)).frame(width: GroupLine.width).offset(x: PinFolderHeading.inset(level) + GroupLine.x - GroupLine.width / 2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, -gap)
+        .allowsHitTesting(false)
     }
 }
 

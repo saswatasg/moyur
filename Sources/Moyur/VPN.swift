@@ -279,7 +279,6 @@ final class VPN: ObservableObject {
         let profile = Profile(name: name.isEmpty ? conf.server : name, server: conf.server)
         Store.settings.set(try JSONEncoder().encode(profile), forKey: Self.profileKey)
         self.profile = profile
-        DockStore.shared.include(.vpn)
         if on { stop() }
         turnOn()
     }
@@ -649,7 +648,7 @@ struct VPNSettings: View {
 
     private func small(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11.5))
+            .font(.system(size: 12))
             .foregroundStyle(Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 14)

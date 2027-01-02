@@ -546,7 +546,7 @@ enum Vault {
             }
             // A test run never puts the Mac's own question on the screen: it
             // answers as `ui confirm on|off` says, and no with nothing set.
-            if Store.testing, Ask.testing == nil { answered(false); return }
+            if Store.driven, Ask.testing == nil { answered(false); return }
             Vault.prove("fill your password for \(host)", answered)
         }
 

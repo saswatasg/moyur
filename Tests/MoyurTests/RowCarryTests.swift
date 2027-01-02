@@ -110,8 +110,8 @@ final class RowCarryTests: XCTestCase {
             NSGraphicsContext.saveGraphicsState()
             NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
             NSColor.systemRed.setFill()
-            NSRect(x: 0, y: view.bounds.height - Metrics.strip - 30 - y - 0.5, width: 8, height: 1).fill()
-            NSRect(x: view.bounds.width - 8, y: view.bounds.height - Metrics.strip - 30 - y - 0.5, width: 8, height: 1).fill()
+            NSRect(x: 0, y: view.bounds.height - ColumnRows.top - y - 0.5, width: 8, height: 1).fill()
+            NSRect(x: view.bounds.width - 8, y: view.bounds.height - ColumnRows.top - y - 0.5, width: 8, height: 1).fill()
             NSGraphicsContext.restoreGraphicsState()
             try rep.representation(using: .png, properties: [:])?
                 .write(to: URL(fileURLWithPath: String(format: "%@/%03d.png", folder, n)))
@@ -254,7 +254,7 @@ final class RowCarryTests: XCTestCase {
         TabDrag.testPointer = NSPoint(x: window.frame.midX, y: window.frame.midY)
         defer { TabDrag.testPointer = nil }
         // Back, forward and reload stand before the dot and the pins, by default (0.3.2).
-        let helm = browser.prefs.navigationLeft && browser.prefs.helmDoors > 0 ? Metrics.helm(browser.prefs) - 8 + Metrics.tabGap : 0
+        let helm = browser.prefs.helmDoors > 0 ? Metrics.helm(browser.prefs) - 8 + Metrics.tabGap : 0
         let x = Metrics.lights + helm + (browser.prefs.usesSpaces ? SpaceDot.width + Metrics.tabGap : 0) + Metrics.pinWidth / 2
         try await send(.leftMouseDown, at: NSPoint(x: x, y: Metrics.strip / 2), in: window)
         for y in stride(from: Metrics.strip / 2 - 6, through: -40, by: -6) {
@@ -318,37 +318,6 @@ final class RowCarryTests: XCTestCase {
         return window
     }
 
-    /// With Tabs Give on, a tab across the top has a press of its own under
-    /// the drag. Holding on however far the hand went, it kept the mouse and
-    /// the drag never began.
-    func testATabCarriedAlongTheTopWhenTabsGive() async throws {
-        let browser = makeBrowser()
-        let wasGiving = browser.prefs.tabsGive
-        defer { browser.prefs.tabsGive = wasGiving }
-        browser.prefs.tabsGive = true
-        browser.prefs.sidebar = false
-        let order = browser.tabs.map(\.id)
-        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: 1100, height: Metrics.strip),
-                              styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: TabBar(browser: browser))
-        window.orderFrontRegardless()
-        windows.append(window)
-        try await settle()
-        TabDrag.testPointer = NSPoint(x: window.frame.midX, y: window.frame.midY)
-        defer { TabDrag.testPointer = nil }
-        let y = Metrics.strip / 2
-        let grab: CGFloat = 350
-        try await send(.leftMouseDown, at: NSPoint(x: grab, y: y), in: window)
-        for x in stride(from: grab + 3, through: grab + 240, by: 3) {
-            try await send(.leftMouseDragged, at: NSPoint(x: x, y: y), in: window)
-        }
-        XCTAssertEqual(CarryGuard.count, 1, "carried")
-        try await send(.leftMouseUp, at: NSPoint(x: grab + 240, y: y), in: window)
-        try await settle()
-        XCTAssertNotEqual(browser.tabs.map(\.id), order, "moved")
-    }
-
     private func shoot(_ view: NSView?, _ folder: String?, _ name: String) throws {
         guard let view, let folder, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
         view.cacheDisplay(in: view.bounds, to: rep)
@@ -365,13 +334,11 @@ final class RowCarryTests: XCTestCase {
         let prefs = Shared.prefs
         let previous = (prefs.sidebar, prefs.usesTabGroups, prefs.splitView, prefs.listsPins, prefs.roomyTabs)
         // Moyur: the tabs at the widths these drags are placed for, with no
-        // Hide Tabs or tools of Moyur's at the strip's end.
-        let fold = prefs.foldButton, place = DockStore.shared.position
+        // Hide Tabs at the strip's end.
+        let fold = prefs.foldButton
         prefs.foldButton = false
-        DockStore.shared.move(to: .off)
         restorePreferences = {
             prefs.foldButton = fold
-            DockStore.shared.move(to: place)
             (prefs.sidebar, prefs.usesTabGroups, prefs.splitView, prefs.listsPins, prefs.roomyTabs) = previous
         }
         let browser = Browser(record: WindowRecord())
@@ -400,10 +367,9 @@ final class RowCarryTests: XCTestCase {
     }
 
     /// A point down the rows, from their top, in the window's terms.
-    /// `y` down the rows, which start under New tab at the top of the
-    /// column with titles (SideBar): 30 below the strip.
+    /// `y` down the rows, which start under the Tabs heading (SideBar).
     private func point(y: CGFloat, in window: NSWindow) -> NSPoint {
-        NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - y)
+        NSPoint(x: 70, y: window.frame.height - ColumnRows.top - y)
     }
 
     private func settle() async throws {

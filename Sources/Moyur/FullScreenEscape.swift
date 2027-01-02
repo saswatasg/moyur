@@ -406,11 +406,11 @@ private struct ReminderView: View {
                 .font(.system(size: 12, weight: .semibold))
                 .padding(.horizontal, 6)
                 .frame(height: 20)
-                .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .overlay(RoundedRectangle(cornerRadius: Round.mark, style: .continuous)
                     .strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
             Text("again to exit full screen")
         }
-        .font(.system(size: 14, weight: .medium))
+        .font(.system(size: 13, weight: .medium))
         .foregroundStyle(Color.white)
         .padding(.horizontal, 18)
         .frame(height: 36)

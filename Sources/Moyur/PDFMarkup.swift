@@ -63,6 +63,13 @@ enum PDFMarkup {
         return (title.isEmpty ? "Document" : title) + " (marked up)"
     }
 
+    /// ⌘S with a Mark Up window in front: its own copy, not the page behind.
+    static func saveFront() -> Bool {
+        guard let controller = NSApp.keyWindow?.windowController as? MarkupController else { return false }
+        controller.save()
+        return true
+    }
+
     private static func show(_ document: PDFDocument, name: String) {
         let controller = MarkupController(document: document, name: name)
         windows.append(controller)
@@ -87,6 +94,7 @@ private final class MarkupController: NSWindowController, NSWindowDelegate {
                               backing: .buffered, defer: false)
         window.title = "Mark Up — \(name)"
         window.isReleasedWhenClosed = false
+        window.identifier = NSWindow.aside
         window.minSize = NSSize(width: 520, height: 420)
         super.init(window: window)
         window.delegate = self
@@ -200,7 +208,7 @@ private final class MarkupController: NSWindowController, NSWindowDelegate {
         page.removeAnnotation(annotation)
     }
 
-    @objc private func save() {
+    @objc func save() {
         guard let window, let document = view.document else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.pdf]

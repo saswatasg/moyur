@@ -64,11 +64,13 @@ def check(label, loose, first):
     t.ok(f"{label}: the last tab, gone to, is scrolled into sight",
          c["offset"] + c["visible"] >= c["content"] - 80, c)
     # All the way back up to the folders, with the wheel.
-    c = col(wheel=-(c["content"] + 200))
+    # Over the rows: with icons the foot reaches past the column's middle.
+    y = sum(c["room"]) / 2
+    c = col(wheel=-(c["content"] + 200), y=y)
     t.ok(f"{label}: the wheel takes the column back to its top", abs(c["offset"]) < 2, c)
-    c = col(wheel=150)
+    c = col(wheel=150, y=y)
     t.ok(f"{label}: …and down again", c["offset"] > 50, c)
-    col(wheel=-400)
+    col(wheel=-400, y=y)
     # A folder at the top opened and folded again from there.
     sv.cmd({"do": "group", "fold": True, "name": "G0"}); time.sleep(0.5)
     sv.cmd({"do": "group", "fold": True, "name": "G0"}); time.sleep(0.5)
@@ -105,11 +107,16 @@ def main():
         first = named["g10a"]
         ids = [named[f"g{g}{x}"] for g in range(12) for x in "ab"]
 
+        # From the tabs across the top: the open tab comes into sight, not left
+        # under the foot, with the column made anew and starting at its top.
+        sv.sp("select", id=loose[-1]); layout("top"); layout("left")
+        c = settle(lambda c: c["scrolls"] and c["offset"] + c["visible"] >= c["content"] - 80)
+        t.ok("from the top: the open tab, the last, is in sight", c["offset"] + c["visible"] >= c["content"] - 80, c)
         layout("right"); check("right", loose, first)
         layout("icons"); check("icons", loose, first)
         layout("left")
 
-        # Folded away (⌘S) and out over the page.
+        # Folded away (⌃⌘S) and out over the page.
         c = col(peek=True)
         c = settle(lambda c: c["scrolls"])
         t.ok("peeking: the column out over the page scrolls", c["scrolls"], c)

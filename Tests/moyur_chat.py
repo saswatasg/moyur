@@ -60,7 +60,7 @@ class Provider(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         ASKED.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body})
         words = json.dumps(body)
-        if "LIMIT" in words.rsplit("role", 1)[-1]:
+        if "LIMIT" in json.dumps((body.get("messages") or body.get("contents") or [""])[-1]):
             return self.give(b'{"error":{"message":"Too many, key gsk_abcdefghijklmnop"}}', status=429)
         self.send_response(200); self.send_header("Content-Type", "text/event-stream"); self.end_headers()
         slow = "SLOW" in words

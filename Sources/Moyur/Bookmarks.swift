@@ -281,6 +281,16 @@ final class Bookmarks {
         return made
     }
 
+    /// Into the reading list, at its top (ReadLater.swift).
+    func putInReading(_ item: Bookmark) {
+        if let folder = readingFolder, let at = roots.firstIndex(where: { $0.id == folder.id }) {
+            roots[at].children?.insert(item, at: 0)
+        } else {
+            roots.insert(Bookmark.folder(Self.readingName, [item]), at: 0)
+        }
+        save()
+    }
+
     func contains(_ url: URL) -> Bool {
         kept.contains(url.absoluteString)
     }
@@ -1065,7 +1075,7 @@ struct BookmarkOutline: View {
                 }
                 // One without a name reads as its address, a shade lighter.
                 Text(node.label)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(node.unnamed ? Palette.muted : Palette.ink)
                     .lineLimit(1)
                 Spacer(minLength: 8)
@@ -1077,8 +1087,9 @@ struct BookmarkOutline: View {
             }
             .padding(.leading, CGFloat(depth) * 18 + 10)
             .padding(.trailing, 10)
-            .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(wash))
+            // 27 tall, a gap of 1 under it (BookmarkList.line).
+            .padding(.vertical, 5.5)
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(wash))
             .overlay(alignment: aim == .before ? .top : .bottom) {
                 if aim == .before || aim == .after {
                     // Below an open folder is its first child's place.
@@ -1127,19 +1138,25 @@ struct BookmarkOutline: View {
     }
 }
 
-/// The bookmark button, in the row or at the foot of the column: filled on
-/// a page that is kept, and what hangs off it — the card for one bookmark
-/// when ⇧⌘B opened it, the list otherwise.
+/// The star: at the address's end, or among the buttons where no address
+/// stands (icons only, and the compact row of tabs). A click keeps the page
+/// and hangs the card that names and files it, as ⌘D does; filled on a page
+/// that is kept. The list of them all is in the ⋮ menu and the bar.
 struct BookmarkDoor: View {
     @ObservedObject var browser: Browser
     let arrowEdge: Edge
+    /// Inside the address, where the buttons are smaller.
+    var small = false
+
+    /// Whether it is a button of its own, for the rows that count them.
+    @MainActor static func alone(_ prefs: Preferences) -> Bool { !prefs.addressLine || prefs.iconColumn }
 
     var body: some View {
         Group {
             if let tab = browser.active {
-                Kept(browser: browser, bookmarks: browser.bookmarks, tab: tab)
+                Kept(browser: browser, bookmarks: browser.bookmarks, tab: tab, small: small)
             } else {
-                BookmarkDoor.door(browser, kept: false)
+                Star(browser: browser, kept: false, can: false, small: small)
             }
         }
         .popover(isPresented: $browser.bookmarksOpen, hangingFrom: arrowEdge) {
@@ -1151,24 +1168,54 @@ struct BookmarkDoor: View {
         }
     }
 
-    fileprivate static func door(_ browser: Browser, kept: Bool) -> some View {
-        Door(icon: kept ? "bookmark.fill" : "bookmark", help: "Bookmarks") { browser.toggleBookmarks() }
+    private struct Star: View {
+        let browser: Browser
+        let kept: Bool
+        let can: Bool
+        let small: Bool
+        @Environment(\.greys) private var greys
+        @State private var hovering = false
+
+        var body: some View {
+            let side: CGFloat = small ? 22 : Metrics.door
+            Button { browser.bookmarkCurrent() } label: {
+                Image(systemName: kept ? "star.fill" : "star")
+                    .font(.system(size: small ? 12 : Metrics.doorGlyph))
+                    .foregroundStyle(kept ? Palette.accent : hovering ? Palette.ink.opacity(0.7) : greys.muted)
+                    .frame(width: side, height: side)
+                    .background(RoundedRectangle(cornerRadius: small ? Round.chip : Round.button, style: .continuous).fill(hovering ? greys.hover : .clear))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!can)
+            .onHover { hovering = $0 }
+            .shortcutHelp(kept ? "Edit Bookmark" : "Bookmark This Page", "bookmarks.add")
+            .accessibilityLabel(kept ? "Edit Bookmark" : "Bookmark This Page")
+        }
     }
 
     /// Watches the tab for where it goes and the bookmarks for what is
-    /// kept, so the button fills and empties with either.
+    /// kept, so the star fills and empties with either.
     private struct Kept: View {
         let browser: Browser
+        @ObservedObject var tabs: Tab
         let bookmarks: Bookmarks
-        @ObservedObject var tab: Tab
+        let small: Bool
+
+        init(browser: Browser, bookmarks: Bookmarks, tab: Tab, small: Bool) {
+            self.browser = browser
+            self.bookmarks = bookmarks
+            self.tabs = tab
+            self.small = small
+        }
 
         var body: some View {
-            BookmarkDoor.door(browser, kept: tab.address.map(bookmarks.contains) ?? false)
+            Star(browser: browser, kept: tabs.address.map(bookmarks.contains) ?? false, can: tabs.isWeb, small: small)
         }
     }
 }
 
-/// What ⇧⌘B opens off the button: the page just kept, or kept before, with
+/// What ⌘D opens off the star: the page just kept, or kept before, with
 /// its name to change and a folder to file it in. Each change is kept as it
 /// is made, so Done, Return, Escape and a click elsewhere all only close it.
 struct BookmarkCard: View {
@@ -1190,13 +1237,13 @@ struct BookmarkCard: View {
                     // Emptied, the field shows what the lists will read.
                     TextField(bookmarks.bookmark(id)?.url.flatMap(URL.init(string:)).map(Address.pretty) ?? "", text: $title)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12.5))
+                        .font(.system(size: 13))
                         .foregroundStyle(Palette.ink)
                         .focused($naming)
                         .onSubmit(close)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
-                        .background(Palette.wash, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
                         .onChange(of: title) { _, typed in rename(typed) }
                 }
                 line("Folder") { folder }
@@ -1245,20 +1292,20 @@ struct BookmarkCard: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "folder")
-                    .font(.system(size: 10.5))
+                    .font(.system(size: 11))
                     .foregroundStyle(Palette.muted)
                 Text(here?.title ?? "Top Level")
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 8.5, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(Palette.muted)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
-            .background(Palette.wash, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
@@ -1271,7 +1318,7 @@ struct BookmarkCard: View {
     private func line(_ name: String, @ViewBuilder _ control: () -> some View) -> some View {
         HStack(spacing: 10) {
             Text(name)
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Palette.muted)
                 .frame(width: 42, alignment: .leading)
             control()
@@ -1322,7 +1369,7 @@ struct BookmarksDropdown: View {
         VStack(alignment: .leading, spacing: 0) {
             if bookmarks.isEmpty {
                 Text("No bookmarks yet")
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Palette.muted)
                     .padding(14)
             } else {
@@ -1341,8 +1388,11 @@ struct BookmarksDropdown: View {
             }
             Divider().overlay(Palette.hairline)
             VStack(spacing: 1) {
-                Foot(browser.pageKept ? "bookmark.fill" : "bookmark", browser.pageKept ? "Edit This Bookmark\u{2026}" : "Add This Page") {
+                Foot(browser.pageKept ? "bookmark.fill" : "bookmark", browser.pageKept ? "Edit This Bookmark\u{2026}" : "Bookmark This Page\u{2026}") {
                     browser.bookmarkCurrent()
+                }
+                if let tab = browser.active, Browser.canRead(tab.address), tab.isWeb {
+                    Foot("text.badge.plus", browser.readingTitle(tab)) { browser.toggleReading(tab) }
                 }
                 Foot(nil, "Manage Bookmarks…") { browser.bookmarking = true }
             }
@@ -1405,12 +1455,12 @@ struct BookmarksDropdown: View {
                 } else {
                     Spacer().frame(width: 14)
                 }
-                Text(title).font(.system(size: 12.5)).foregroundStyle(Palette.ink)
+                Text(title).font(.system(size: 13)).foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? Palette.wash : .clear))
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.wash : .clear))
             .contentShape(Rectangle())
             .onTapGesture(perform: act)
             .onHover { hovering = $0 }
@@ -1437,7 +1487,7 @@ struct BookmarksPanel: View {
                     .onSubmit(openFirst)
 
                 if bookmarks.isEmpty {
-                    Card { Nothing("Nothing kept yet. Add this page with ⇧⌘B, or bring yours in below.") }
+                    Card { Nothing("Nothing kept yet. Add this page with ⌘D, or bring yours in below.") }
                 } else if !query.isEmpty {
                     found
                 } else {
@@ -1545,7 +1595,7 @@ struct BookmarksPanel: View {
             HStack(spacing: 10) {
                 if node.isFolder {
                     Mark(icon: nil, letter: "", size: 16)
-                        .overlay(Image(systemName: "folder.fill").font(.system(size: 9.5)).foregroundStyle(Palette.muted))
+                        .overlay(Image(systemName: "folder.fill").font(.system(size: 10)).foregroundStyle(Palette.muted))
                 } else {
                     Mark(icon: Favicons.shared.cached(for: node.address), letter: String((node.host ?? "•").prefix(1)).uppercased(), size: 16)
                 }
@@ -1555,7 +1605,7 @@ struct BookmarksPanel: View {
                         .foregroundStyle(node.unnamed ? Palette.muted : Palette.ink)
                         .lineLimit(1)
                     Text(whereabouts)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -1744,6 +1794,11 @@ final class BookmarkMenu: NSObject, NSMenuDelegate {
         return menu
     }
 
+    /// Bookmarks in the ⋮ menu's Bookmarks (MoreMenu), as they are everywhere.
+    func add(_ nodes: [Bookmark], to menu: NSMenu) {
+        for item in items(for: nodes) { menu.addItem(item) }
+    }
+
     private func items(for nodes: [Bookmark]) -> [NSMenuItem] {
         nodes.compactMap { node in
             let item: NSMenuItem
@@ -1785,7 +1840,7 @@ final class BookmarkMenu: NSObject, NSMenuDelegate {
         let size: CGFloat = 16
         return NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             Palette.NS.ink.withAlphaComponent(0.06).setFill()
-            NSBezierPath(roundedRect: rect, xRadius: size * 0.22, yRadius: size * 0.22).fill()
+            NSBezierPath(cgPath: AppleCorner.rounded(rect, radius: size * 0.22)).fill()
             let text = NSAttributedString(string: letter, attributes: [
                 .font: NSFont.systemFont(ofSize: size * 0.56, weight: .medium),
                 .foregroundColor: Palette.NS.muted,

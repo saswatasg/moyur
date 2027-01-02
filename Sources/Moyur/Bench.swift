@@ -49,7 +49,7 @@ final class Bench {
     /// Test runs only; anywhere else counting is one check of a constant.
     private static let counting = Store.testing
     static var bodies: [String: Int] = [:]
-    /// How many covers the last ⌘S laid over what a page had yet to draw
+    /// How many covers the last ⌃⌘S laid over what a page had yet to draw
     /// (see Browser.cover).
     static var foldCovers = 0
     /// "icloudpair": Sync with iCloud over a stand-in, test runs only.
@@ -587,9 +587,9 @@ final class Bench {
                     MoyurGreeting(browser: browser)
                     TodayBoard(browser: browser, history: browser.history(of: tab))
                     GeometryReader { page in
-                        Capsule().strokeBorder(Palette.hairline)
-                            .frame(width: Metrics.fieldWidth, height: 50)
-                            .position(x: page.size.width / 2, y: page.size.height / 2 - 30)
+                        RoundedRectangle(cornerRadius: Omnibox.round, style: .continuous).strokeBorder(Palette.hairline)
+                            .frame(width: Metrics.fieldWidth, height: Omnibox.fieldHeight)
+                            .position(x: page.size.width / 2, y: Omnibox.top(page.size.height) + Omnibox.fieldHeight / 2)
                     }
                 })
             case "settings":
@@ -1067,10 +1067,14 @@ final class Bench {
             // and the pin's sleep after. Test runs only.
             guard Store.testing else { answer(["error": "pinpreview only works on a --test run"]); return }
             guard let tab = find(request, in: browser) else { answer(missing(request)); return }
-            if request["hover"] as? Bool == true { PinPreview.hover(true, tab: tab, in: browser) }
+            // "front" as though the window were in front; "at" [x, y, w, h],
+            // where the tab is drawn.
+            if let front = request["front"] as? Bool { PinPreview.forced = front }
+            let at = (request["at"] as? [Double]).flatMap { $0.count == 4 ? CGRect(x: $0[0], y: $0[1], width: $0[2], height: $0[3]) : nil }
+            if let hover = request["hover"] as? Bool { PinPreview.hover(hover, tab: tab, in: browser, at: at) }
             var out: [String: Any] = ["refusal": PinPreview.refusal(tab, in: browser) ?? "", "unread": PinPreview.glance(tab) ?? "",
                                       "title": tab.title, "asleep": tab.asleep, "built": tab.built != nil,
-                                      "shown": PinPreview.isShown, "on": browser.prefs.pinPreviews, "last": PinPreview.last]
+                                      "shown": PinPreview.isShown, "frame": PinPreview.frame.map { [$0.minX, $0.minY, $0.width, $0.height] } ?? [], "on": browser.prefs.pinPreviews, "last": PinPreview.last]
             guard request["picture"] as? Bool == true else { answer(out); return }
             tab.preview(width: PinPreviewCard.width) { image in
                 out["picture"] = image.map { NSStringFromSize($0.size) } ?? ""
@@ -1366,6 +1370,64 @@ final class Bench {
                    "littles": LittleWindow.all.map { $0.tab.address?.absoluteString ?? "" }])
             }
 
+        case "private":
+            // The private window (PrivateWindow.swift): opened, its cookies
+            // allowed for the site in front, locked and left as you would,
+            // and what it has. Tests only.
+            guard Store.testing else { answer(["error": "private only works on a --test run"]); return }
+            var wait = 0.3
+            var shown = browser
+            switch request["action"] as? String {
+            case "open": shown = Browsers.newPrivateWindow(opening: (request["url"] as? String).flatMap(URL.init(string:))); wait = 0.8
+            case "go":
+                guard let text = request["url"] as? String, let url = URL(string: text), let tab = browser.active else { break }
+                tab.go(to: url); wait = 1
+            case "allow": browser.allowPrivateCookies(request["on"] as? Bool ?? true); wait = 1.2
+            case "anyway": if let tab = browser.active { browser.secret?.openAnyway(tab) }; wait = 1
+            case "asksLocal": PrivateWindow.asksLocal = request["on"] as? Bool ?? true
+            case "left": browser.secret?.left()
+            case "lock": browser.secret?.lock()
+            case "unlock": browser.secret?.unlockForTest()
+            case "cardpicture":
+                // The card hanging from Private is a window of its own, which
+                // a picture of this one misses.
+                guard let secret = browser.secret, let path = request["path"] as? String else { break }
+                let view = NSHostingView(rootView: PrivateCard(browser: browser, secret: secret).background(Palette.ground))
+                view.appearance = NSAppearance(named: .darkAqua)
+                view.frame = NSRect(origin: .zero, size: view.fittingSize)
+                view.layoutSubtreeIfNeeded()
+                if let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                    view.cacheDisplay(in: view.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                }
+            case "card": browser.secret?.explaining = request["on"] as? Bool ?? true
+            default: break
+            }
+            let after = shown
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
+                var out: [String: Any] = [
+                    "windows": Browsers.all.map(\.isPrivate), "n": (Browsers.all.firstIndex { $0 === after } ?? -1) + 1,
+                    "private": after.isPrivate, "scrambles": PrivateWindow.canScramble,
+                    "tabs": after.tabs.map { ["shy": $0.shy, "own": $0.store === after.secret?.store, "url": $0.address?.absoluteString ?? "",
+                                              "failure": $0.failure ?? "", "pin": $0.pin ?? ""] as [String: Any] },
+                    "search": after.searchURL(for: "peacock feathers")?.absoluteString ?? "",
+                    "allowed": after.secret?.allowed.sorted() ?? [], "locked": after.secret?.locked ?? false,
+                    "key": ShortcutStore.shared.key(for: "file.newPrivateWindow")?.display ?? "",
+                    "saved": Browsers.saved.contains { $0 === after }, "ghosts": after.ghosts.count,
+                    "history": Spaces.history(for: after.spaceID).visits(to: [request["host"] as? String ?? "localhost"]).values.reduce(0, +),
+                    "title": after.window?.title ?? "",
+                ]
+                if #available(macOS 15.4, *) {
+                    out["extensions"] = after.tabs.contains { $0.carriesExtensions }
+                    out["told"] = Extensions.shared.knows(after)
+                }
+                guard let secret = after.secret else { return answer(out) }
+                secret.store.httpCookieStore.getAllCookies { kept in
+                    out["cookies"] = kept.map { "\($0.domain) \($0.name)" }.sorted()
+                    answer(out)
+                }
+            }
+
         case "middle":
             // The middle button pressed and let go at X Y of a tab's page (its
             // own points from the top left), handed to its view as AppKit
@@ -1394,6 +1456,27 @@ final class Bench {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 answer(["tabsBefore": before, "tabsAfter": browser.tabs.count])
             }
+
+        case "moremenu":
+            // The ⋮ menu (MoreMenu.swift), read and never shown: its lines
+            // with their keys, those of its submenus under "Name › ".
+            // "pick": that line chosen. "ask": as with no room for Ask Moyur.
+            guard Store.testing else { answer(["error": "moremenu only works on a --test run"]); return }
+            func lines(_ menu: NSMenu, _ before: String) -> [(String, NSMenuItem)] {
+                menu.items.flatMap { item -> [(String, NSMenuItem)] in
+                    if item.isSeparatorItem { return [] }
+                    let here = (before + item.title, item)
+                    return [here] + (item.submenu.map { lines($0, before + item.title + " › ") } ?? [])
+                }
+            }
+            let all = lines(MoreMenu.make(for: browser, ask: request["ask"] as? Bool ?? false), "")
+            if let pick = request["pick"] as? String {
+                guard let item = all.first(where: { $0.0 == pick })?.1, item.isEnabled, let target = item.target, let action = item.action
+                else { answer(["error": "no such line"]); return }
+                _ = target.perform(action, with: item)
+            }
+            answer(["items": all.map(\.0), "off": all.filter { !$0.1.isEnabled }.map(\.0), "ticked": all.filter { $0.1.state == .on }.map(\.0),
+                    "keys": Dictionary(all.filter { !$0.1.keyEquivalent.isEmpty }.map { ($0.0, KeyCombo(activation: $0.1.keyEquivalent, flags: $0.1.keyEquivalentModifierMask)?.display ?? "") }) { a, _ in a }])
 
         case "columnmenu":
             // A right-click at X Y of the window (from its top left) as the
@@ -1560,7 +1643,7 @@ final class Bench {
                 "archive": browser.archiving,
                 "archived": browser.archive.tabs.map { ["url": $0.url.absoluteString, "title": $0.title] },
                 "bookmarks": browser.bookmarking,
-                // The dropdown off the button, the ⇧⌘B card in it, and how
+                // The dropdown off the button, the ⌘D card in it, and how
                 // many are kept, for every window alike.
                 "bookmarksOpen": browser.bookmarksOpen,
                 "bookmarkCard": browser.bookmarkCard != nil,
@@ -1660,7 +1743,6 @@ final class Bench {
             // The column folded away, out for a look, and the lights with it (see Fold.swift).
             out["peek"] = hidden(browser.peekTab) ? "" : browser.peekTab?.address?.absoluteString ?? ""
             out["peekFrom"] = browser.peekFrom?.uuidString ?? ""
-            // Over the page now, or hidden while its tab is not (see peekInFront).
             out["peekShown"] = browser.peekInFront
             // The size the peek's page is drawn at (see Tab.applyRememberedZoom).
             out["peekZoom"] = Double(browser.peekTab?.built?.pageZoom ?? 0)
@@ -1684,6 +1766,10 @@ final class Bench {
             // The row across the top: its tabs as laid out, the run shown
             // (narrower only when it scrolls), and whether it scrolls.
             out["topRun"] = ["tabs": Double(TabBar.laidOut), "run": Double(TabBar.runShown), "scrolls": TabBar.scrolls]
+            // The tab in front and its page as one sheet (JoinedTab.swift).
+            out["joined"] = ["on": browser.joinsTabs, "shape": browser.joinsTabs ? JoinedGround.lastShape : [],
+                             "tone": browser.active?.topTone.map(Bench.hex) ?? "", "dark": browser.active?.topIsDark as Any? ?? NSNull(),
+                             "strip": Double(Metrics.strip), "took": Array(ToneReader.took.suffix(20))]
             out["tabEditing"] = browser.editingTab.map { String($0.uuidString.prefix(8)).lowercased() } ?? ""
             out["tabRenaming"] = browser.renamingTab
             // Each tab's own name, if it has been given one (Rename).
@@ -1896,7 +1982,7 @@ final class Bench {
             FoldFrames.run(browser, request, answer)
 
         case "foldtime":
-            // ⌘S, timed: each pass of the main run loop for the next 0.7 s,
+            // ⌃⌘S, timed: each pass of the main run loop for the next 0.7 s,
             // from waking to going back to sleep, with when it started after
             // the press, the page's width at its end, and the rows built in
             // it. The first pass is the press itself, whatever it costs
@@ -1930,7 +2016,7 @@ final class Bench {
                 let built = Bench.bodies["row", default: 0]
                 passes.append(["at": ((start - pressed) * 1000).rounded(), "ms": ((now - start) * 10000).rounded() / 10,
                                "page": Double(web.frame.width), "rows": built - rows, "folded": browser.folded,
-                               "away": browser.foldingAway, "peeking": browser.peeking, "column": columnX(), "held": browser.fadeHeld,
+                               "away": browser.foldingAway, "peeking": browser.peeking, "column": columnX(),
                                "catches": frame.map { catches(in: $0).map { view -> [Double] in
                                    let rect = view.convert(view.bounds, to: nil)
                                    return [Double(rect.minX), Double(rect.width), Double(rect.minY)]
@@ -1954,15 +2040,15 @@ final class Bench {
             let before = Double(web.frame.width)
             Motion.lastFolding = nil
             browser.toggleFold()
-            // "twice": ⌘S again at once, while the page takes its room.
+            // "twice": ⌃⌘S again at once, while the page takes its room.
             if request["twice"] as? Bool == true { browser.toggleFold() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
                 for observer in [wake, sleep].compactMap({ $0 }) { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes) }
                 // In the column the buttons ride with it (LightsRide), with
                 // no animation of their own: the column's curve is theirs.
-                let rode = lights ?? (browser.prefs.sidebar && !Motion.fadesColumn ? Motion.lastFolding : nil)
+                let rode = lights ?? (browser.prefs.sidebar ? Motion.lastFolding : nil)
                 answer(["folded": browser.folded, "pageBefore": before, "passes": passes, "lights": rode ?? NSNull(),
-                        "slides": browser.prefs.slidesColumn, "covers": Bench.foldCovers,
+                        "covers": Bench.foldCovers,
                         "coveredAfter": web.subviews.filter { $0 is FoldCover }.count])
             }
 
@@ -2137,7 +2223,7 @@ final class Bench {
             }
 
         case "spacetime":
-            // ⌃N to the Nth space, timed as foldtime times ⌘S: the switch
+            // ⌃N to the Nth space, timed as foldtime times ⌃⌘S: the switch
             // itself, then each pass of the main run loop for the next 1.8 s
             // (a slide lands a moment after its rows stop), with the rows
             // built in it. Test runs only.
@@ -2980,7 +3066,7 @@ final class Bench {
             // button's list, row by row — each with what it reads and
             // whether it wears the site's icon or a letter in its place.
             guard Store.testing else { answer(["error": "marks only works on a --test run"]); return }
-            // "rename": [url, name] — typed into the ⇧⌘B card's Name field.
+            // "rename": [url, name] — typed into the ⌘D card's Name field.
             if let pair = request["rename"] as? [String], pair.count == 2,
                let url = URL(string: pair[0]), let kept = browser.bookmarks.bookmark(for: url) {
                 BookmarkCard.rename(kept.id, pair[1], in: browser.bookmarks)
@@ -3357,8 +3443,8 @@ final class Bench {
             }
 
         case "moyur":
-            // Moyur's own state (Tests/moyur_basics.py): gestures, the dial,
-            // the tools, focus and its quiet sites, the language, the theme
+            // Moyur's own state (Tests/moyur_basics.py): gestures and the
+            // swipe back, focus and its quiet sites, the language, the theme
             // and the themes someone made. "focus": start or stop a
             // session; "theme-add": a .moyurtheme's text, kept and worn;
             // "theme-delete": one of them gone. Test runs only.
@@ -3377,9 +3463,7 @@ final class Bench {
             }
             if let id = request["theme-delete"] as? String { themes.delete(id) }
             var reply: [String: Any] = [
-                "gestures": dock.gestures, "followsTheMac": Swipe.followsTheMac,
-                "stop": dock.stop?.rawValue ?? "", "position": dock.position.rawValue,
-                "tools": DockStore.Tool.allCases.filter(dock.tools.contains).map(\.rawValue),
+                "gestures": dock.gestures, "swipesPages": browser.prefs.swipesPages, "followsTheMac": Swipe.followsTheMac,
                 "bookmarksBar": browser.prefs.bookmarksBar, "folded": browser.folded,
                 "focus": dock.focusEnds != nil, "quiet": dock.quietSites, "language": dock.language,
                 "word": L.t("greet.morning"), "gaps": L.gaps,
@@ -3434,7 +3518,7 @@ final class Bench {
             answer([
                 "on": vpn.on, "phase": phase, "profile": vpn.profile?.name ?? "", "server": vpn.profile?.server ?? "",
                 "port": vpn.port, "names": vpn.names, "addresses": vpn.addresses,
-                "offered": DockStore.Tool.offered.contains(.vpn), "inTools": DockStore.shared.tools.contains(.vpn),
+                "offered": vpn.profile != nil,
                 "proxied": ProxyNetwork.configuration != nil, "failure": vpn.failure,
                 "scripts": vpn.scripts().count,
             ])
@@ -4047,6 +4131,33 @@ final class Bench {
                 case "new": chat.newChat()
                 case "off": browser.prefs.ai = false
                 case "setup": chat.settingUp.toggle()
+                case "names":
+                    // Every named control of the window, as VoiceOver finds
+                    // it: its name, its kind and where it is, from the
+                    // window's top left. Only in a probe.
+                    guard Store.testing, let window = browser.window, let root = window.contentView else { answer(["error": "chat names only works in a probe"]); return }
+                    NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                    var found: [[String: Any]] = [], left = 6000
+                    func list(_ element: AnyObject) {
+                        left -= 1
+                        guard left > 0, let element = element as? NSObject, !(element is WKWebView) else { return }
+                        func ask(_ what: String) -> Any? {
+                            element.responds(to: Selector((what))) ? element.perform(Selector((what)))?.takeUnretainedValue() : nil
+                        }
+                        // A menu's button says its name as its title.
+                        let name = [ask("accessibilityLabel"), ask("accessibilityTitle")].compactMap { $0 as? String }.first { !$0.isEmpty } ?? "", at = Selector(("accessibilityFrame"))
+                        if !name.isEmpty, element.responds(to: at) {
+                            typealias Frame = @convention(c) (AnyObject, Selector) -> NSRect
+                            let frame = unsafeBitCast(element.method(for: at), to: Frame.self)(element, at)
+                            found.append(["name": name, "kind": ask("accessibilityRole") as? String ?? "", "help": ask("accessibilityHelp") as? String ?? "",
+                                          "x": Int(frame.minX - window.frame.minX), "y": Int(window.frame.maxY - frame.maxY),
+                                          "w": Int(frame.width), "h": Int(frame.height)])
+                        }
+                        for child in ask("accessibilityChildren") as? [AnyObject] ?? [] { list(child) }
+                    }
+                    list(root)
+                    answer(["names": found]); return
                 case "press":
                     // A button of the window pressed by its name, as
                     // VoiceOver presses it: a hidden window's buttons take
@@ -4308,7 +4419,7 @@ final class Bench {
             // What the window spends on the page scrolling: the page's report
             // of where it is, STEPS times, 8 ms apart, each timed until the
             // run loop rests again — SwiftUI's update and Core Animation's
-            // commit included. For the reading fill and what watches the tab.
+            // commit included. For what watches the tab.
             guard Store.testing else { answer(["error": "fill only works on a --test run"]); return }
             guard let tab = browser.active else { answer(["error": "no tab"]); return }
             let steps = request["steps"] as? Int ?? 200
@@ -4550,7 +4661,7 @@ final class Bench {
                 }
                 answer(out)
             }
-            // "peek": the column folded away (⌘S) and out over the page, as
+            // "peek": the column folded away (⌃⌘S) and out over the page, as
             // the pointer at the edge brings it, or back in and unfolded.
             if let out = request["peek"] as? Bool {
                 if out != browser.folded { browser.toggleFold() }
@@ -4746,6 +4857,25 @@ final class Bench {
             func onScreen(_ w: NSWindow) -> Bool { NSScreen.screens.contains { $0.frame.intersects(w.frame) } }
             if request["on"] as? Bool == true {
                 _ = room ?? makeRoom()
+                if request["window"] as? Bool == true, let web = browser.active?.built {
+                    // The browser's own window, far off every screen, its page
+                    // drawn as if seen: for what a playing video costs.
+                    // Or AppKit pulls it back onto one as it comes in.
+                    FoldFrames.unconstrain(window)
+                    window.setFrameOrigin(NSPoint(x: -30000, y: -30000))
+                    let occlusion = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
+                    if web.responds(to: occlusion) {
+                        typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
+                        unsafeBitCast(web.method(for: occlusion), to: Setter.self)(web, occlusion, false)
+                    }
+                    Bench.pagesShown = true
+                    if onScreen(window) { answer(["error": "the window stayed on a screen"]); return }
+                    NSApp.unhideWithoutActivation()
+                    window.orderFront(nil)
+                    if onScreen(window) { NSApp.hide(nil); answer(["error": "the window came back on a screen"]); return }
+                    answer(["pages": true, "frame": NSStringFromRect(window.frame)])
+                    return
+                }
                 window.orderOut(nil)
                 for other in NSApp.windows where other !== room && onScreen(other) { other.orderOut(nil) }
                 Bench.pagesShown = true
@@ -4792,6 +4922,20 @@ final class Bench {
                 let fresh = request["fresh"] as? Bool == true
                 let home = live.superview
                 let homeFrame = live.frame
+                // Each corner as round as what cuts it there: a split's page
+                // has its own at the cut, and the sheet's outside.
+                var corners: [UInt: CGFloat] = [:]
+                var holder = live.superview
+                while let view = holder {
+                    let cut = view.layer?.mask ?? view.layer
+                    if let cut, cut.cornerRadius > 0 {
+                        let box = view.convert(view.bounds, to: nil), page = live.convert(live.bounds, to: nil)
+                        for (at, near) in [(CACornerMask.layerMinXMinYCorner, abs(box.minX - page.minX)), (.layerMinXMaxYCorner, abs(box.minX - page.minX)),
+                                           (.layerMaxXMinYCorner, abs(box.maxX - page.maxX)), (.layerMaxXMaxYCorner, abs(box.maxX - page.maxX))]
+                        where near < 2 && cut.maskedCorners.contains(at) && corners[at.rawValue] == nil { corners[at.rawValue] = cut.cornerRadius }
+                    }
+                    holder = view.superview
+                }
                 let page = fresh ? WKWebView(frame: NSRect(origin: .zero, size: rect.size), configuration: Web.configuration()) : live
                 if !fresh {
                     live.removeFromSuperview()
@@ -4829,6 +4973,8 @@ final class Bench {
                                     NSGraphicsContext.saveGraphicsState()
                                     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: drawn)
                                     chrome.draw(in: frame.bounds)
+                                    // Cut to the round corners it has in the window.
+                                    NSBezierPath(cgPath: AppleCorner.sheet(rect) { corners[$0.rawValue] ?? 0 }).addClip()
                                     image?.draw(in: rect)
                                     NSGraphicsContext.restoreGraphicsState()
                                     do {
@@ -5188,9 +5334,6 @@ final class Bench {
                 else { answer(["error": "float wheel DX DY"]); return }
                 controls.scrollWheel(with: e)
                 follow { answer($0) }
-            case "offer":
-                Float.minimizes = request["on"] as? Bool ?? true
-                answer(state())
             case "minimize":
                 Float.shown?.benchTuck()
                 follow { answer($0) }
@@ -5744,6 +5887,24 @@ final class Bench {
             default: break
             }
 
+        case "rowhand":
+            // The hand at the window's own row of tabs, which a hidden
+            // window never hears: "inside", the pointer in the row or gone;
+            // "close" with a tab's id, its cross pressed. Then where each
+            // tab stands, [minX, maxX]. Test runs only.
+            guard Store.testing else { answer(["error": "rowhand only works on a --test run"]); return }
+            var hand: [String: Any] = [:]
+            if let inside = request["inside"] as? Bool { hand["inside"] = inside }
+            if let tab = (request["close"] as? String).flatMap({ find(["id": $0], in: browser) }) { hand["close"] = tab.id }
+            NotificationCenter.default.post(name: TabBar.testHand, object: browser, userInfo: hand)
+            DispatchQueue.main.asyncAfter(deadline: .now() + (request["wait"] as? Double ?? 0.6)) {
+                let places: [[String: Any]] = browser.displayedTabs.compactMap { tab in
+                    guard let rect = TabBar.rowItems[tab.id] else { return nil }
+                    return ["id": String(tab.id.uuidString.prefix(8)).lowercased(), "from": Double(rect.minX), "to": Double(rect.maxX)]
+                }
+                answer(["tabs": places.sorted { ($0["from"] as? Double ?? 0) < ($1["from"] as? Double ?? 0) }])
+            }
+
         case "strip":
             // The row of tabs across the top, drawn off screen at a width,
             // with what the browser has now — for what the row looks like
@@ -5814,6 +5975,13 @@ final class Bench {
             }
             guard let tab = browser.active else { answer(["error": "page wasn't exported"]); return }
             let file = URL(fileURLWithPath: path)
+            // "saved": as Save Page As… keeps a PDF, the file itself.
+            if request["saved"] as? Bool == true {
+                browser.savePDF(tab, to: file) { worked in
+                    answer(worked ? ["saved": file.path, "pdf": tab.showsPDF] : ["error": "the PDF wasn't saved"])
+                }
+                return
+            }
             browser.exportPDF(tab, to: file) { worked in
                 answer(worked ? ["saved": file.path] : ["error": "page wasn't exported"])
             }
@@ -6117,10 +6285,120 @@ final class Bench {
                 "queued": chooser.queued,
             ])
 
+        case "leaks":
+            // PasswordLeaks.swift: "service" a list of the test's own, "look"
+            // [host, user, password] as one saved or filled in.
+            guard Store.testing else { answer(["error": "leaks only works on a --test run"]); return }
+            if let service = request["service"] as? String { PasswordLeaks.service = service }
+            if let set = request["set"] as? Bool { PasswordLeaks.shared.on = set }
+            if let one = request["look"] as? [String], one.count == 3 { browser.watchForLeak(host: one[0], user: one[1], password: one[2]) }
+            if let one = request["forget"] as? [String], one.count == 2 { PasswordLeaks.shared.forget(host: one[0], user: one[1]) }
+            answer(["on": PasswordLeaks.shared.on, "found": PasswordLeaks.shared.found.sorted(), "said": browser.announcement ?? ""])
+
+        case "danger":
+            // DangerousSites.swift: "action" anyway or back on a tab whose
+            // page was stopped.
+            guard Store.testing, let tab = find(request, in: browser) else { answer(["error": "no such tab"]); return }
+            switch request["action"] as? String {
+            case "anyway": DangerousSites.openAnyway(tab)
+            case "back": DangerousSites.leave(tab, in: browser)
+            case "on": DangerousSites.on = true
+            case "off": DangerousSites.on = false
+            default: break
+            }
+            answer(["shown": tab.failure == DangerousSites.failure, "failure": tab.failure ?? "", "address": tab.address?.absoluteString ?? "",
+                    "checks": tab.built?.configuration.preferences.isFraudulentWebsiteWarningEnabled ?? false, "hasBack": tab.canLeaveDanger, "loading": tab.loading])
+
+        case "reading":
+            // ReadLater.swift: "toggle" the tab's page, "link" one from a menu.
+            guard Store.testing else { answer(["error": "reading only works on a --test run"]); return }
+            if request["toggle"] as? Bool == true, let tab = find(request, in: browser) { browser.toggleReading(tab) }
+            if let link = (request["link"] as? String).flatMap(URL.init(string:)) { browser.readLater(link: link, title: request["title"] as? String ?? "") }
+            answer(["list": browser.bookmarks.readingFolder?.children?.map { [$0.title, $0.url ?? ""] } ?? [],
+                    "title": browser.readingTitle(find(request, in: browser) ?? browser.active)])
+
+        case "securedns":
+            // SecureDNS.swift: each resolver's profile written to "folder",
+            // and not opened.
+            guard Store.testing, let folder = request["folder"] as? String else { answer(["error": "a folder, on a --test run"]); return }
+            answer(["files": SecureDNS.allCases.compactMap { try? $0.write(to: URL(fileURLWithPath: folder)).path }])
+
+        case "advanced":
+            // Settings › Advanced (AdvancedSettings.swift): "set" its rows by
+            // key, "action" normal, sizes, reset or bringBack (without the
+            // restart), "forget" a site; answers what is set, and every site
+            // with a choice of its own.
+            guard Store.testing else { answer(["error": "advanced only works on a --test run"]); return }
+            let advanced = Advanced.shared
+            for (key, value) in request["set"] as? [String: Any] ?? [:] {
+                switch key {
+                case "text": advanced.smallestText = value as? Int ?? 0
+                case "scripts": advanced.scriptsOff = value as? Bool == false
+                case "tab": advanced.tabLinks = value as? Bool ?? false
+                case "print": advanced.printsBackgrounds = value as? Bool ?? false
+                case "turns": advanced.turns = value as? Int ?? 0
+                case "lock": advanced.lockMinutes = value as? Int ?? Advanced.lockUsual
+                case "engine": advanced.privateEngine = (value as? String).flatMap(Engine.init) ?? Advanced.privateUsual
+                default: break
+                }
+            }
+            if let host = request["forget"] as? String { SiteChoice.all(browser.prefs).filter { $0.host == host }.forEach { $0.forget() } }
+            switch request["action"] as? String {
+            case "normal": advanced.backToNormal()
+            case "sizes": advanced.sizesBack(browser.prefs)
+            case "reset": advanced.resetAll()
+            case "bringBack": advanced.bringBack()
+            default: break
+            }
+            answer(["changed": advanced.changed, "text": advanced.smallestText, "scripts": !advanced.scriptsOff, "tab": advanced.tabLinks,
+                    "print": advanced.printsBackgrounds, "turns": LoadTurns.at, "lock": PrivateWindow.patience.isFinite ? PrivateWindow.patience : -1,
+                    "engine": PrivateWindow.engine.rawValue, "canBringBack": advanced.canBringBack, "resets": Advanced.resets,
+                    "sideWidth": browser.prefs.sideWidth, "panelWidth": browser.prefs.sidePanelWidth,
+                    "sites": Dictionary(grouping: SiteChoice.all(browser.prefs), by: \.host).mapValues { $0.map(\.what).sorted() }] as [String: Any])
+
+        case "check":
+            // Page Check (PageCheck.swift): "action" toggle, run, fresh or
+            // show (a rule's first spot), or nothing; answers once it has read
+            // the page, with the scores, what was found and what passed.
+            switch request["action"] as? String {
+            case "toggle": browser.togglePageCheck()
+            case "run": browser.pageCheck.run(on: browser.active)
+            case "fresh": browser.pageCheck.run(on: browser.active, fresh: true)
+            case "open": browser.pageCheck.open = [request["rule"] as? String ?? ""]
+            case "show":
+                if let spot = browser.pageCheck.report?.findings.first(where: { $0.id == request["rule"] as? String })?.spots.first {
+                    browser.pageCheck.show(spot, in: browser.active)
+                }
+            default: break
+            }
+            func checked(_ tries: Int) {
+                let check = browser.pageCheck
+                if check.running, tries > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { checked(tries - 1) }; return }
+                var out: [String: Any] = ["shown": browser.checkShown, "running": check.running, "trouble": check.trouble ?? ""]
+                if let report = check.report {
+                    out["url"] = report.url.absoluteString
+                    out["scores"] = Dictionary(uniqueKeysWithValues: PageCheck.Area.allCases.map { ($0.rawValue, report.score($0) ?? -1) })
+                    out["times"] = Dictionary(uniqueKeysWithValues: report.measures.map { ($0.id, $0.value) })
+                    out["found"] = Dictionary(uniqueKeysWithValues: report.findings.map { ($0.id, ["count": $0.count, "spots": $0.spots.map(\.text)] as [String: Any]) })
+                    out["passed"] = report.passed.map(\.id)
+                    out["notes"] = report.notes
+                    out["words"] = report.words
+                }
+                answer(out)
+            }
+            checked(350)
+
         case "site":
             // The site card for the tab on screen, or one step in on its
             // connection, drawn off screen (see SiteCard.swift).
             guard Store.testing else { answer(["error": "site only works on a --test run — it would picture your tab"]); return }
+            if let n = request["small"] as? Int { VideoQuality.smallForTest = n < 0 ? nil : n }
+            if let told = request["video"] as? [Int] {
+                // The words for a video like this one, with nothing drawn.
+                guard let video = VideoQuality(told.map { NSNumber(value: $0) }) else { answer(["line": "", "why": ""]); return }
+                answer(["line": video.line, "why": video.why(small: VideoQuality.small) ?? ""])
+                return
+            }
             guard let path = request["path"] as? String else { answer(["error": "site needs a path"]); return }
             guard let tab = browser.active, !tab.isBlank else { answer(["error": "no page on screen"]); return }
             let deeper = request["security"] as? Bool == true
@@ -6236,6 +6514,10 @@ final class Bench {
                 var out: [String: Any] = [
                     "setting": browser.prefs.pinFolders, "rows": browser.prefs.showsPinRows,
                     "drawsFolders": browser.showsPinFolderRows,
+                    // Across the top: the folder whose list is open, and
+                    // the first one's lines (TopFolders.swift).
+                    "openTop": name(browser.openTopFolder), "topFolders": browser.topFolders.map(\.name),
+                    "topLines": browser.topFolders.first.map { browser.topLines(of: $0.id).map(\.described) } ?? [],
                     "folders": now.map { ["id": $0.id.uuidString, "name": $0.name, "parent": name($0.parent),
                                           "collapsed": $0.collapsed, "depth": PinTree.depth(of: $0.id, in: now),
                                           "feed": $0.feed?.absoluteString ?? NSNull(),
@@ -6682,10 +6964,8 @@ final class Bench {
             if let on = request["iconcolumn"] as? Bool { browser.prefs.sideIcons = on }
             // Test run: the last tab heard playing, for pictures of the media controls.
             if let on = request["sounding"] as? Bool, Store.testing, let tab = browser.tabs.last { browser.heard(tab, noisy: on, stilled: false) }
-            if let on = request["tool-reader"] as? Bool, on != DockStore.shared.tools.contains(.reader) { DockStore.shared.toggle(.reader) }
-            if let on = request["tool-settings"] as? Bool, on != DockStore.shared.tools.contains(.settings) { DockStore.shared.toggle(.settings) }
             // Settings at a page or a small page ("look/themes"), by a name an
-            // older Moyur had for it too; a stop of the dial; a language; a
+            // older Moyur had for it too; a language; a
             // theme being made.
             if let place = (request["settingstab"] as? String).flatMap(SettingsPanel.Place.init(named:)) { browser.showSettings(place) }
             // As a row or the rail in Settings goes there: a step, for Back.
@@ -6693,11 +6973,11 @@ final class Bench {
             // "Get to know Moyur": put up or away, and one of its buttons.
             if let on = request["primer"] as? Bool { Primer.shared.on = on }
             if let step = (request["primershow"] as? String).flatMap(Primer.Step.init), Store.testing { Primer.shared.show(step, in: browser) }
-            if let stop = (request["dial"] as? String).flatMap(DockStore.Stop.init) { DockStore.shared.turn(to: stop, in: browser) }
             if let language = request["language"] as? String { DockStore.shared.speak(language) }
-            if let on = request["thememaker"] as? Bool, on { ThemeGallery.makeNew() }
             // Reading Mode on the tab in front, as its door does.
             if let on = request["reader"] as? Bool, let tab = browser.active, on != tab.reader { browser.toggleReader() }
+            // The greeting as it stands so many seconds in; below zero, running.
+            if let clock = request["greeting"] as? Double, Store.testing { Greeting.testClock = clock < 0 ? nil : clock }
             if request["welcomepress"] as? Bool == true, Store.testing { NotificationCenter.default.post(name: WelcomePanel.benchPress, object: nil) }
             if let page = (request["welcomepage"] as? String).flatMap(Int.init), Store.testing {
                 WelcomePanel.benchPage = page
@@ -6729,6 +7009,9 @@ final class Bench {
             if let on = request["sharedpins"] as? Bool { browser.prefs.sharesPins = on }
             if let on = request["hides"] as? Bool { browser.prefs.sideHides = on }
             if let on = request["cards"] as? Bool { browser.prefs.cards = on }
+            if let on = request["askdoor"] as? Bool { browser.prefs.hidesAskDoor = !on }
+            if let off = request["hidesAsk"] as? Bool { browser.prefs.hidesAskDoor = off }
+            if let on = request["bookmarksbar"] as? Bool, Store.testing { browser.prefs.bookmarksBar = on }
             if let on = request["glass"] as? Bool { browser.prefs.glass = on }
             if let on = request["shortcuts"] as? Bool, on != MoyurShortcuts.shared.isOpen(browser) { MoyurShortcuts.toggle(browser) }
             if let on = request["address"] as? Bool { browser.prefs.showsAddress = on }
@@ -6748,9 +7031,6 @@ final class Bench {
             // set without the window going there.
             if let inset = request["reveal"] as? Double, Store.testing { browser.revealInset = CGFloat(inset) }
             if let on = request["peek"] as? Bool { browser.peeking = on }
-            // Settings › Advanced › Peek stays with its tab, moved as
-            // its switch moves it.
-            if let on = request["peekstays"] as? Bool { browser.prefs.peekStays = on }
             // A peek at a link (Peek.swift): its two buttons.
             if let what = request["peeklink"] as? String {
                 if what == "keep" { browser.keepPeek() }
@@ -6772,12 +7052,12 @@ final class Bench {
             // The address kept in sight clicked: its field, in place, as
             // AddressLine's own click opens it.
             if request["inline"] as? Bool == true, !browser.editing { browser.edit(); browser.inlineEdit = true }
-            // The tab's menu › Site Information… on the tab on screen.
+            // The tab's menu › Site Settings… on the tab on screen.
             // `siteinfoid`: on that tab (a pin, say), as its own menu does.
             if request["siteinfo"] as? Bool == true,
                let tab = (request["siteinfoid"] as? String).flatMap({ id in browser.tabs.first { $0.id.uuidString.lowercased().hasPrefix(id.lowercased()) } }) ?? browser.active {
                 if Browser.offersSiteInformation(tab) { browser.showSiteInformation(tab) }
-                else { answer(["error": "Site Information… isn't offered for that tab"]); return }
+                else { answer(["error": "Site Settings… isn't offered for that tab"]); return }
             }
             // The card's Block Ads and Trackers line, switched as a click on
             // its switch does: the setting for the site, the page reloaded.
@@ -6795,7 +7075,11 @@ final class Bench {
             }
             // Rename, as the tab's right-click menu and Tabs › Rename Tab begin it.
             if request["renametab"] as? Bool == true, let tab = browser.active { browser.beginTabRename(tab) }
-            if request["finishedit"] as? Bool == true { browser.finishTabEdit() }
+            if request["finishedit"] as? Bool == true {
+                browser.finishTabEdit()
+                // The card hung under the address line has no edit to end with.
+                SiteCardPanel.hide()
+            }
             if #available(macOS 15.4, *), let on = request["extensions"] as? Bool { Extensions.shared.menuOpen = on }
             // Settings › Privacy and security › Clear › Cache, answered once every store
             // of the profile has let go of it.
@@ -6822,6 +7106,7 @@ final class Bench {
             case .downloads: content = ["kind": "downloads"]
             case .todo: content = ["kind": "todo"]
             case .chat: content = ["kind": "chat"]
+            case .check: content = ["kind": "check"]
             case .notes: content = ["kind": "notes", "editing": MoyurDesk.shared.editing(in: browser)?.uuidString ?? ""]
             case nil: break
             }
@@ -6978,9 +7263,9 @@ final class Bench {
 
         default:
             answer(["error": "unknown command “\(verb)”", "commands": [
-                "tabs", "open", "go", "openmark", "tiles", "close", "wait", "sleep", "select", "text", "nowplaying", "agent", "kept", "eval", "picturemenu", "click", "type", "submit", "shot", "snap", "probe", "key", "textcheck", "resize", "hit", "pointer", "film", "float", "window", "pages", "picture", "pdf", "place", "group", "tospace", "field", "bookmark", "marks", "menu", "keyeq", "fill", "pin", "middle", "windows", "alive", "quit", "towindow", "news", "pull", "magnify", "wheel", "notches", "space", "split", "strip", "column", "fold", "consent", "devtools", "update", "site", "little", "ui", "import", "import-preview", "import-file", "import-file-start", "import-file-status", "import-file-cancel", "remove-folder", "passwords", "accounts", "find", "answer", "visible", "seam", "ai", "notifications", "popups", "suggest", "translate", "profile", "settings",
+                "tabs", "open", "go", "openmark", "tiles", "close", "wait", "sleep", "select", "text", "nowplaying", "agent", "kept", "eval", "picturemenu", "click", "type", "submit", "shot", "snap", "probe", "key", "textcheck", "resize", "hit", "pointer", "film", "float", "window", "pages", "picture", "pdf", "place", "group", "tospace", "field", "bookmark", "marks", "menu", "keyeq", "fill", "pin", "middle", "windows", "alive", "quit", "towindow", "news", "pull", "magnify", "wheel", "notches", "space", "split", "strip", "rowhand", "column", "fold", "consent", "devtools", "update", "site", "little", "ui", "import", "import-preview", "import-file", "import-file-start", "import-file-status", "import-file-cancel", "remove-folder", "passwords", "accounts", "find", "answer", "visible", "seam", "ai", "notifications", "popups", "suggest", "translate", "profile", "settings",
 
-                "tabs", "open", "go", "openmark", "tiles", "close", "wait", "sleep", "select", "text", "nowplaying", "player", "agent", "eval", "click", "type", "submit", "shot", "snap", "probe", "key", "textcheck", "resize", "hit", "pointer", "film", "float", "window", "pages", "picture", "pdf", "place", "group", "tospace", "field", "bookmark", "marks", "menu", "keyeq", "fill", "pin", "middle", "windows", "alive", "quit", "towindow", "news", "pull", "magnify", "wheel", "notches", "space", "split", "strip", "column", "fold", "consent", "devtools", "update", "site", "little", "ui", "import", "import-preview", "import-file", "import-file-start", "import-file-status", "import-file-cancel", "remove-folder", "passwords", "accounts", "find", "answer", "visible", "seam", "ai", "notifications", "popups", "suggest", "translate", "profile", "settings",
+                "tabs", "open", "go", "openmark", "tiles", "close", "wait", "sleep", "select", "text", "nowplaying", "player", "agent", "eval", "click", "type", "submit", "shot", "snap", "probe", "key", "textcheck", "resize", "hit", "pointer", "film", "float", "window", "pages", "picture", "pdf", "place", "group", "tospace", "field", "bookmark", "marks", "menu", "keyeq", "fill", "pin", "middle", "windows", "alive", "quit", "towindow", "news", "pull", "magnify", "wheel", "notches", "space", "split", "strip", "rowhand", "column", "fold", "consent", "devtools", "update", "site", "little", "ui", "import", "import-preview", "import-file", "import-file-start", "import-file-status", "import-file-cancel", "remove-folder", "passwords", "accounts", "find", "answer", "visible", "seam", "ai", "notifications", "popups", "suggest", "translate", "profile", "settings",
             ]])
         }
     }
@@ -7130,6 +7415,9 @@ final class Bench {
                 // the press instead, as `tap` does, for what the view itself
                 // does with them.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.02 * Double(index)) {
+                    // Where the hand is, for a carried tab (TabDrag.pointer).
+                    if request["hand"] as? Bool == true { TabDrag.testPointer = window.convertPoint(toScreen: point) }
+                    if type == .leftMouseUp { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { TabDrag.testPointer = nil } }
                     guard direct else { NSApp.sendEvent(event); return }
                     if type == .leftMouseDown {
                         let root = window.contentView?.superview
@@ -7303,6 +7591,23 @@ final class Bench {
             guard let page = tab() else { answer(["error": "split closeOthers needs id"]); return }
             browser.closeOthers(but: page)
             reply()
+        case "carry":
+            // A tab carried over the window, as its row's gesture carries it:
+            // "to", where the hand is now, from the window's top-left; "drop",
+            // let go there; "cancel", put down as Escape does.
+            guard let carried = tab(), let window = browser.window else { answer(["error": "split carry needs an id"]); return }
+            if let to = request["to"] as? [Double], to.count == 2 {
+                TabDrag.testPointer = window.convertPoint(toScreen: NSPoint(x: to[0], y: Double(window.frame.height) - to[1]))
+                _ = TabDrag.shared.update(browser: browser, tab: carried, translation: CGSize(width: 40, height: 40))
+            }
+            if request["cancel"] as? Bool == true { TabDrag.shared.callOff(carried); TabDrag.testPointer = nil }
+            if request["drop"] as? Bool == true {
+                TabDrag.land(TabDrag.shared.finish(browser: browser, tab: carried), in: browser)
+                TabDrag.testPointer = nil
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                reply(["cut": browser.window.flatMap { PaneStage.stages.object(forKey: $0)?.cutNow } ?? [:]])
+            }
         case "keys":
             // The keys handed to a page's view, as the key-view loop would.
             guard let page = tab(), let web = page.built, let window = web.window else {
@@ -7320,7 +7625,25 @@ final class Bench {
             guard let root = browser.window?.contentView?.superview, let found = stage(in: root) else {
                 answer(["error": "no split stage in this window"]); return
             }
-            reply(["motion": found.motionNow, "dividers": found.dividerFrames])
+            // The grip pressed as VoiceOver presses it, and one of its three
+            // buttons, for a window no hand can reach.
+            if let index = request["grip"] as? Int { found.toggleChoices(index) }
+            // The stage's own layers alone: its lines and corners, which the
+            // window's picture leaves out.
+            if let path = request["render"] as? String, let layer = found.layer,
+               let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(found.bounds.width * 2), pixelsHigh: Int(found.bounds.height * 2),
+                                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+               let context = NSGraphicsContext(bitmapImageRep: rep)?.cgContext {
+                context.translateBy(x: 0, y: CGFloat(rep.pixelsHigh))
+                context.scaleBy(x: 2, y: -2)
+                layer.render(in: context)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            }
+            if let index = request["choose"] as? Int { found.benchChoose(index) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                reply(["motion": found.motionNow, "dividers": found.dividerFrames, "cut": found.cutNow])
+            }
         case "pose":
             // A card as a page's question would put up, with no page waiting
             // on it: a page that asks is held by WebKit until it is answered,
@@ -7790,7 +8113,10 @@ final class Bench {
             // it says it now: the setting on, the tab you're on, not edited
             // (see AtRest.swift).
             "atRest": AtRest.of(tab.restAddress)?.text ?? "",
-            "atRestShown": browser.map { tab.id == $0.activeID && $0.editingTab != tab.id && AtRest.said(tab.restAddress, always: $0.prefs.showsAddress) != nil } ?? false,
+            // What the address line says (AddressLine.swift), and whether it
+            // says the page isn't secure.
+            "line": tab.lineAddress?.absoluteString ?? "", "lineWarns": AtRest.of(tab.lineAddress)?.kind == .notSecure,
+            "atRestShown": browser.map { tab.id == $0.activeID && $0.editingTab != tab.id && $0.prefs.atRest(tab.restAddress) != nil } ?? false,
             "asleep": tab.asleep,
             "shy": tab.shy,
             "noisy": tab.noisy,
@@ -8240,6 +8566,7 @@ extension Bench {
         case .page: panel = "page"
         case .site: panel = "site"
         case .chat: panel = "chat"
+        case .check: panel = "check"
         case nil: panel = "none"
         }
         let todo = TodoStore.shared
@@ -8251,7 +8578,6 @@ extension Bench {
             "todos": todo.open.map { ["title": $0.title, "due": $0.due.map { TodoParse.label($0) } ?? "", "url": $0.url?.absoluteString ?? ""] },
             "left": todo.left,
             "access": "\(todo.access)",
-            "tools": DockStore.Tool.allCases.filter(DockStore.shared.tools.contains).map(\.rawValue),
             "announcement": browser.announcement ?? "",
         ]
     }

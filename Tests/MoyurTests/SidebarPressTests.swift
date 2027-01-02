@@ -149,7 +149,7 @@ final class SidebarPressTests: XCTestCase {
         let window = makeWindow(browser)
         try await settle()
         for index in [0, 1] {
-            let point = NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - 14 - CGFloat(index) * 28)
+            let point = NSPoint(x: 70, y: window.frame.height - ColumnRows.top - 14 - CGFloat(index) * 28)
             try await send(.leftMouseDown, at: point, in: window)
             XCTAssertEqual(browser.activeID, tabs[index].id)
             try await send(.leftMouseUp, at: point, in: window)
@@ -374,14 +374,14 @@ final class SidebarPressTests: XCTestCase {
         makeWindow(root: TabBar(browser: browser), width: 900, height: Metrics.strip)
     }
 
-    /// The middle of a pill in the 900-point strip of three tabs: each is
-    /// about 180 points wide, the first starting after the window's lights.
+    /// The middle of a tab in the 900-point strip, where the row laid it.
     private func pillPoint(_ index: Int) -> NSPoint {
-        NSPoint(x: 195 + CGFloat(index) * 185, y: Metrics.strip / 2)
+        let tab = browsers.last?.tabs[index]
+        return NSPoint(x: tab.flatMap { TabBar.rowItems[$0.id]?.midX } ?? 0, y: Metrics.strip / 2)
     }
 
     private func rowPoint(_ index: Int, in window: NSWindow) -> NSPoint {
-        NSPoint(x: 70, y: window.frame.height - Metrics.strip - 30 - 14 - CGFloat(index) * 30)
+        NSPoint(x: 70, y: window.frame.height - ColumnRows.top - 14 - CGFloat(index) * 30)
     }
 
     private func settle() async throws {

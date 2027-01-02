@@ -12,12 +12,15 @@ final class TodayLanesTests: XCTestCase {
         XCTAssertEqual(Today.name(title: "GitHub: Let\u{2019}s build from here", host: "github.com"), "GitHub")
         XCTAssertEqual(Today.name(title: "YouTube", host: "youtube.com"), "YouTube")
         XCTAssertEqual(Today.name(title: "BBC - Home", host: "bbc.co.uk"), "BBC")
-        XCTAssertEqual(Today.name(title: "", host: "example.com"), "example.com")
+        XCTAssertEqual(Today.name(title: "", host: "example.com"), "Example")
+        XCTAssertEqual(Today.name(title: "", host: "en.wikipedia.org"), "Wikipedia")
+        XCTAssertEqual(Today.name(title: "GitHub: Let\u{2019}s build from here, together", host: "github.com"), "GitHub")
     }
 
     func testSiteNameNeverShowsWhatElseIsInTheTitle() {
-        // An address in the title isn't the site's name: the host is shown.
-        XCTAssertEqual(Today.name(title: "Inbox (3) - someone@gmail.com - Gmail", host: "mail.google.com"), "mail.google.com")
+        // An address in the title isn't the site's name: the host stands in
+        // for it, by the word that tells it from the site's other addresses.
+        XCTAssertEqual(Today.name(title: "Inbox (3) - someone@gmail.com - Gmail", host: "mail.google.com"), "Mail")
     }
 
     func testHostDropsWWW() {
@@ -29,10 +32,10 @@ final class TodayLanesTests: XCTestCase {
         let full = Today.plan(sites: 8, cards: 2, foot: true, room: 1000)
         XCTAssertTrue(full.cards)
         XCTAssertEqual(full.sites, 8)
-        let tight = Today.plan(sites: 8, cards: 2, foot: true, room: Today.sitesHeight(8) + 14 + Today.footHeight)
+        let tight = Today.plan(sites: 8, cards: 2, foot: true, room: Today.sitesHeight(8) + Today.parting + Today.footHeight)
         XCTAssertFalse(tight.cards)
         XCTAssertEqual(tight.sites, 8)
-        let tiny = Today.plan(sites: 8, cards: 2, foot: true, room: Today.chipHeight)
+        let tiny = Today.plan(sites: 8, cards: 2, foot: true, room: Today.tileHeight)
         XCTAssertEqual(Today.cardHeight(rows: 3), 118, "three rows")
         XCTAssertLessThan(Today.cardHeight(rows: 1), Today.cardHeight(rows: 2), "a card is as tall as its rows")
         XCTAssertEqual(tiny.sites, Today.columns)

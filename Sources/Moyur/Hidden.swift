@@ -78,7 +78,7 @@ struct HiddenPanel: View {
                 Card {
                     HStack(spacing: 10) {
                         Text(text)
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
@@ -122,7 +122,7 @@ struct HiddenPanel: View {
                         .truncationMode(.tail)
                     if let note = veil.note, !note.isEmpty {
                         Text(note)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
                     }
@@ -178,7 +178,7 @@ struct HiddenPanelPlace: View {
                         }
                 )
                 .offset(Self.kept(spot, moved: drag, in: room.size))
-                .padding(.top, Metrics.strip + 8)
+                .padding(.top, Metrics.strip + 8 + (browser.showsAddressRow ? AddressRow.height : 0))
                 .padding(spot.leading ? .leading : .trailing, Self.margin)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: spot.leading ? .topLeading : .topTrailing)
         }

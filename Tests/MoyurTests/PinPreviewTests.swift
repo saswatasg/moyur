@@ -46,7 +46,9 @@ final class PinPreviewTests: XCTestCase {
         let was = prefs.pinPreviews
         defer { prefs.pinPreviews = was }
         prefs.pinPreviews = true
-        XCTAssertEqual(PinPreview.refusal(tab, in: browser), "not a pin")
+        // Every tab has a preview now, pinned or not: here only the window
+        // not being in front keeps it away.
+        XCTAssertEqual(PinPreview.refusal(tab, in: browser), "window not in front")
         prefs.pinPreviews = false
         XCTAssertEqual(PinPreview.refusal(tab, in: browser), "off")
     }

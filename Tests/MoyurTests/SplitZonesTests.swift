@@ -32,14 +32,14 @@ final class SplitZonesTests: XCTestCase {
         try await super.tearDown()
     }
 
-    func testOverTheMiddleTheZonesShowAndNothingSplits() async throws {
+    func testOverTheMiddleTheZonesShowAndTheNearerSideTakesIt() async throws {
         let (browser, t, window) = try await setUp()
         try await carry(t[2], to: 0.5, in: window, browser: browser)
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertEqual(TabDrag.shared.over?.targetID, t[0].id, "over the page on screen")
-        XCTAssertNil(TabDrag.shared.preview, "no split shown over the middle")
+        XCTAssertNotNil(TabDrag.shared.preview, "a side is shown wherever on the page it is")
         let finished = TabDrag.shared.finish(browser: browser, tab: t[2])
-        if case .stage = finished.drop { XCTFail("nothing splits over the middle") }
+        guard case .stage = finished.drop else { return XCTFail("let go anywhere on the page, it splits") }
         XCTAssertNil(TabDrag.shared.over, "gone once let go")
     }
 

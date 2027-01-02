@@ -79,7 +79,7 @@ struct ImportPanel: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Nothing in the other browser changes. Passwords go into your keychain.")
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Palette.muted)
 
             if let review = browser.fileReview {
@@ -137,11 +137,11 @@ struct ImportPanel: View {
                         ForEach(brought, id: \.self) { said in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Image(systemName: said.ok ? "checkmark" : "exclamationmark.circle")
-                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .font(.system(size: 11, weight: .semibold))
                                     .foregroundStyle(said.ok ? Palette.ink : Palette.muted)
                                     .frame(width: 12)
                                 Text(said.text)
-                                    .font(.system(size: 12.5))
+                                    .font(.system(size: 13))
                                     .foregroundStyle(said.ok ? Palette.ink : Palette.muted)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -301,11 +301,11 @@ struct ImportPanel: View {
                 }
                 if let folderError {
                     Text(folderError)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                 }
             }
-            .font(.system(size: 11.5))
+            .font(.system(size: 12))
             .foregroundStyle(Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, 2)
@@ -803,7 +803,7 @@ struct ImportPanel: View {
             }
             if review.found.fromSafari {
                 Text("Safari's export holds your passwords in the clear: delete the file once they're in.")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                     .padding(.leading, 2)
             }
@@ -848,7 +848,7 @@ struct ImportPanel: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).font(.system(size: 13)).foregroundStyle(Palette.ink)
-                    Text(detail).font(.system(size: 11.5)).foregroundStyle(Palette.muted).monospacedDigit()
+                    Text(detail).font(.system(size: 12)).foregroundStyle(Palette.muted).monospacedDigit()
                     Text(can).font(.system(size: 11)).foregroundStyle(Palette.muted)
                 }
                 Spacer(minLength: 0)

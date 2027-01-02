@@ -165,7 +165,7 @@
                                        window's full screen as the chrome sees it, the window staying put),
                                        gpc on|off, clickids on|off (test run: Settings › Privacy's switches)
 
-Needs Settings › General › "Let a script drive Moyur" switched on in the
+Needs Settings › Advanced › "Let a script drive Moyur" switched on in the
 running app. IDs are the first characters of a tab's id, as `tabs` prints
 them. With --test, talks to a MOYUR_PROBE run instead of the real one;
 with --world NAME, to a MOYUR_PROBE=NAME run, the world "Moyur (NAME)".
@@ -274,7 +274,7 @@ def main(argv):
         if len(args) != 2: sys.exit("usage: bench ui KEY VALUE")
         key, value = args
         if key == "side" and value not in ("left", "right"): sys.exit("usage: bench ui side left|right")
-        request[key] = value if key in ("look", "edittab", "peeklink", "import", "side", "pages120", "theme", "dock", "settingstab", "dial", "language", "welcomepage", "importlist", "importreview") else value in ("on", "true", "1", "yes")
+        request[key] = value if key in ("look", "edittab", "peeklink", "import", "side", "pages120", "theme", "dock", "settingstab", "language", "welcomepage", "importlist", "importreview") else value in ("on", "true", "1", "yes")
     elif verb in ("ext-add", "ext-press", "ext-remove", "ext-reload"):
         if len(args) != 1: sys.exit(f"usage: bench {verb} ID")
         request["id"] = args[0]

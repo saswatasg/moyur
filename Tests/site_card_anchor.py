@@ -35,7 +35,7 @@ def hangs(f):
 
 
 def run(t, name, sidebar):
-    sv.setup(sidebar=sidebar); sv.launch()
+    sv.setup(sidebar=sidebar, **{"address.shown": False}); sv.launch()
     a = sv.page("first")
     b = sv.page("second")
     for at, (pick, then) in enumerate([(a, 0), (b, 0), (a, 0.05), (b, 0.15)]):

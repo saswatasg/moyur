@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Settings as fourteen plain pages (Moyur 1.9), in a hidden probe.
+"""Settings as fifteen plain pages (Moyur 1.9), in a hidden probe.
 
 Build first (`./build.sh`), then `python3 Tests/settings_rooms.py`.
 
-- fourteen pages, in order, each with its small pages behind a ›;
+- fifteen pages, in order, each with its small pages behind a ›;
 - every setting is on one of them, or on a small page behind one;
 - Back from a small page is its page, and from there where you came from;
 - what the menu bar sets (each item with a tick, and each choice in a
@@ -22,7 +22,7 @@ sv.use("settings-rooms")
 
 ROOMS = ["You and Moyur", "Passwords and autofill", "Privacy and security", "Appearance", "Search",
          "Tabs and startup", "Performance", "AI and agents", "Downloads", "Languages and typing",
-         "Pages and video", "Keyboard and mouse", "Extensions", "About Moyur"]
+         "Pages and video", "Keyboard and mouse", "Extensions", "Advanced", "About Moyur"]
 # Ticks that are not settings: which window, tab, space or profile is in
 # front, and lists of what is open.
 NOT_SETTINGS = re.compile(r"^(Window|History|Bookmarks|Spaces|Profiles|Tab) › |› (Window|Spaces?|Profiles?) › ")
@@ -38,7 +38,7 @@ def main():
         sv.launch()
         s = sv.cmd({"do": "settings"})
         rooms = s["rooms"]
-        t.ok("fourteen pages, in order", [r["title"] for r in rooms] == ROOMS, [r["title"] for r in rooms])
+        t.ok("fifteen pages, in order", [r["title"] for r in rooms] == ROOMS, [r["title"] for r in rooms])
         paths = {r["id"] for r in rooms} | {f"{r['id']}/{x}" for r in rooms for x in r["subs"]}
         items = [i for i in s["items"] if not i.get("findOnly")]
         lost = [i["id"] for i in items if i.get("place") not in paths]

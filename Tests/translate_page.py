@@ -174,7 +174,8 @@ def menu(tab):
     return tr(tab, "state")["menu"]
 
 
-SNAP = """(function(){ var out = [document.title, document.body.innerHTML, document.querySelectorAll('*').length];
+# The cookie-notice helper's style, which comes and goes by itself, left out.
+SNAP = """(function(){ var out = [document.title, document.body.innerHTML, document.querySelectorAll('*:not(#autoconsent-prehide)').length];
 var r = document.getElementById('host'); if (r && r.shadowRoot) out.push(r.shadowRoot.innerHTML); return JSON.stringify(out); })()"""
 
 

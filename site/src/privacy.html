@@ -1,7 +1,7 @@
 <div class="page-head"><div class="narrow">
   <p class="kicker">Privacy</p>
   <h1>What Moyur keeps, and what it sends</h1>
-  <p class="lead">Short version: Moyur has no account and never sends what you browse, except to an AI you set up and ask yourself. Once a week it sends an anonymous usage report, and crash reports as they happen, which you can turn off. Everything it sends and fetches on its own is listed below, every item of it.</p>
+  <p class="lead">Short version: Moyur has no account and never sends what you browse, except to your own iCloud, encrypted, and to an AI you set up and ask yourself. Once a week it sends an anonymous usage report, and crash reports as they happen, which you can turn off. Everything it sends and fetches on its own is listed below.</p>
 </div></div>
 
 <div class="narrow prose" style="padding:24px 0 96px">
@@ -11,12 +11,15 @@
 <p>To-dos are kept in Apple Reminders, in a list called Moyur, and Moyur reads only that list.</p>
 
 <h2>What Moyur fetches by itself</h2>
-<p>Besides the pages you open, Moyur asks for only these, from this site:</p>
+<p>Besides the pages you open and the small files that go with them, such as a site’s icon, Moyur asks for only these:</p>
 <ul>
-  <li><strong>Whether there’s a newer Moyur</strong>, at launch, every hour and when you ask: one small file, <code>appcast.json</code>, signed with Moyur’s Developer ID, then the update itself if there is one.</li>
-  <li><strong>Shield’s list of fixes</strong>, once a day: a small file signed with Moyur’s key, naming sites where blocking breaks the page. One that isn’t signed, or is older, is ignored.</li>
+  <li><strong>Whether there’s a newer Moyur</strong>, at launch, every hour and when you ask: one small file from this site, <code>appcast.json</code>, signed with Moyur’s Developer ID, then the update itself if there is one.</li>
+  <li><strong>Shield’s list of fixes</strong>, once a day: a small file from this site, signed with Moyur’s key, naming sites where blocking breaks the page. One that isn’t signed, or is older, is ignored.</li>
+  <li><strong>Whether a password is known from a leak</strong>, when you save one or fill one in. Moyur scrambles the password on your Mac and sends the first five of the forty characters that makes to <a href="https://haveibeenpwned.com">Have I Been Pwned</a> (<code>api.pwnedpasswords.com</code>), which answers with every leaked password that starts the same. Which is yours, if any, is found on your Mac. The password, the site and your name for it are never sent. It’s on unless you turn it off in Settings › Passwords and autofill › Warn about leaked passwords. Check for Leaks, in Passwords, looks up every password you’ve saved in the same way, only when you press it.</li>
+  <li><strong>Whether your extensions have updates</strong>, about once a day, if you added any from the Chrome Web Store. Google’s store is asked about each one by its ID and version, with the kind of chip your Mac has, and sends the newer version if there is one.</li>
+  <li><strong>Whether a site is known to be dangerous</strong>, as you open it. Apple’s own code looks it up, in the list Safari warns from and as Safari does; Moyur’s developer sees nothing of it. Settings › Privacy and security › Tracking protection › Warn about dangerous sites turns it off.</li>
 </ul>
-<p>Neither carries anything about you: no identifier, no history, no settings. Like any web request, it reaches the server from your internet address; this site is hosted by Vercel, whose servers keep the usual short logs of requests.</p>
+<p>Moyur adds no identifier, history or settings to any of these. The first two say nothing about you, and the others only what their line says. Like any web request, each reaches its server from your internet address. This site is hosted by Vercel, whose servers keep the usual short logs of requests; what Have I Been Pwned, Google and Apple keep is up to their own terms.</p>
 <p>Your search engine’s suggestions as you type are off unless you turn them on in Settings. The optional developer tools are downloaded only when you ask for them.</p>
 
 <h2 id="usage">Usage and crash reports</h2>
@@ -26,7 +29,8 @@
   <li>Moyur’s version and language, and macOS’s version.</li>
   <li>The kind of Mac: its model name (say, MacBook Air (M2, 2022)), chip, memory and disk size rounded to what Apple sells, and how many screens and the main one’s size.</li>
   <li>How many tabs, pinned tabs, tab groups, windows and spaces there are, as ranges (“20–49”), never exact.</li>
-  <li>How Moyur is set up: the dial’s stop, where the tabs are, light or dark, the theme (a theme you made counts only as “custom”), the search engine, and which settings you changed from how Moyur came, as on or off or one of Moyur’s own choices, never anything you typed.</li>
+  <li>How Moyur is set up: whether the address has a row of its own, where the tabs are, light or dark, the theme (a theme you made counts only as “custom”), the search engine, whether you use spaces, and which settings you changed from how Moyur came, as on or off or one of Moyur’s own choices, never anything you typed.</li>
+  <li>Which of its main features are on, such as the blocker, iCloud sync, Handoff, the VPN, coding agents and Moyur’s AI, with the AI service’s name (“gemini”, “ollama”) but never your key; whether Moyur is your default browser; and how many extensions and profiles you have, as ranges.</li>
   <li>Which features were used that week and how many times, such as Reading Mode, split view, Device Preview or a keyboard command; and on how many days Moyur was open.</li>
   <li>Which coding agents connected, by kind only (“claude”, “codex”, “other”), and which of Device Preview’s devices were last shown (one you made counts as “custom”).</li>
   <li>macOS’s own figures for Moyur: how long it takes to open, how much memory it used, how often it hung.</li>
@@ -44,18 +48,26 @@
 <p><strong>Why it’s allowed.</strong> Under the GDPR and the laws like it, Moyur relies on its legitimate interest in keeping the browser working and making it better, with reports built so they can’t tell who you are, and a switch to stop them.</p>
 <p><strong>Turning it off.</strong> Settings › Privacy and security › Usage reports. Turned off, what had been counted on your Mac is thrown away and nothing more is counted or sent. <em>See what’s sent</em>, beside the switch, shows this week’s report exactly as it would go.</p>
 
+<h2 id="icloud">On in a new Moyur, and yours to turn off</h2>
+<p>These two start switched on, with their switches on the welcome’s last step, and nothing goes until you leave the welcome. An update never turns either on. Both are in Settings › You and Moyur.</p>
+<ul>
+  <li><strong>Sync with iCloud</strong> sends your tabs, pins, spaces, bookmarks, notes, themes, settings and the last 90 days of your history to your own iCloud, end-to-end encrypted, for your other Macs. Moyur’s developer can’t read them. Passwords, cookies, sign-ins and private tabs never go.</li>
+  <li><strong>Handoff</strong> has macOS offer the page in front to your own iPhone, iPad and other Macs, as it does for Safari. Never a private tab.</li>
+</ul>
+
 <h2>Only if you turn it on</h2>
 <ul>
-  <li><strong>Sync with iCloud</strong> sends your tabs, pins, spaces, bookmarks, notes, themes, settings and the last 90 days of your history to your own iCloud, end-to-end encrypted, for your other Macs and your iPhone. Moyur’s developer can’t read them. Passwords, cookies and sign-ins never go.</li>
   <li><strong>Back Up</strong> writes one file, where you choose, with everything Moyur keeps except passwords, cookies and sign-ins. Nothing is sent anywhere. Give it a password and the file is encrypted (AES-256-GCM, the key made from your password); forget the password and nobody, us included, can open it.</li>
   <li><strong>Apple Passwords</strong> under the sign-in box talks to Apple’s Passwords helper on your Mac, after you pair it with the code it shows. Nothing of it is written anywhere.</li>
   <li><strong>The VPN</strong> sends Moyur’s traffic through the WireGuard server you chose. Moyur runs no VPN service and never sees that traffic.</li>
+  <li><strong>Secure DNS</strong> has your whole Mac look up site names with the service you pick (Cloudflare, Quad9, Google or AdGuard) instead of your network’s. You let it in, and take it out, in System Settings.</li>
+  <li><strong>A live folder</strong> asks the site whose feed you gave it for new posts, every half hour while Moyur is open, with no cookies or sign-in.</li>
   <li><strong>Moyur’s AI</strong>, from Moyur 1.8, sends what you ask, and the page if you include it, to the service you chose, with your own account or key: Moyur’s developer never sees it. Tell it to do something, and what is on the pages it opens for that goes there too, a step at a time. Moyur names the service and asks before the first time. What the service keeps is up to its own terms. With an AI on your Mac (Ollama or LM Studio), nothing leaves it. In a private tab only an AI on your Mac can answer. Keys are kept in this Mac’s keychain, and conversations aren’t saved: closing the window ends them.</li>
-  <li><strong>Coding agents</strong> connect on this Mac only. What they did is kept on your Mac for 7 days, with passwords, codes and card numbers masked, and you can clear it in Settings › AI and agents.</li>
+  <li><strong>Coding agents</strong> connect on this Mac only. What they did is kept on your Mac for 7 days, with passwords, codes and card numbers masked, and you can clear it in Settings › AI and agents › Coding agents.</li>
 </ul>
 
 <h2 id="feedback">When you write to us</h2>
-<p>Help › Send Feedback, and Tell Moyur in a site’s card, open the <a href="/feedback">feedback form</a> on this site in a Moyur tab, with Moyur’s version and your macOS version filled in and, for Tell Moyur, the site’s name (never the page’s address). They ride after the <code>#</code> in the form’s address, which a browser never sends to a server, and they’re shown on the form with a box to leave them out. Nothing is sent until you press Send.</p>
+<p>Help › Send Feedback, and Tell Moyur in Site Settings, open the <a href="/feedback">feedback form</a> on this site in a Moyur tab, with Moyur’s version and your macOS version filled in and, for Tell Moyur, the site’s name (never the page’s address). They ride after the <code>#</code> in the form’s address, which a browser never sends to a server, and they’re shown on the form with a box to leave them out. Nothing is sent until you press Send.</p>
 <p>What you send goes by email, through <a href="https://formsubmit.co">FormSubmit</a>, to the person who makes Moyur: what is it about, your message, the site if you named one, your email if you gave one so they can reply, and the details if you left them ticked. This site keeps no copy.</p>
 
 {{pay_privacy}}

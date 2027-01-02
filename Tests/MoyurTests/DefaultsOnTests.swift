@@ -12,9 +12,9 @@ final class DefaultsOnTests: XCTestCase {
         super.setUp()
     }
 
-    static let keys = ["privacy.httpsFirst", "tabs.undoReopens", "video.keys", "tabs.popupWindows", "tabs.frontBeside",
-                       "tabs.swipeBackCloses", "wheel.smooth", "reader.follows", "pages.capture", "sites.styles",
-                       "home.grid", Motion.lightKey, "float.minimize", "pins.folders", "commandbar",
+    static let keys = ["privacy.httpsFirst", "tabs.undoReopens", "video.keys", "tabs.popupWindows",
+                       "wheel.smooth", "reader.follows", "pages.capture", "sites.styles",
+                       "home.grid", Motion.lightKey, "pins.folders",
                        "sidebar.player", "tabs.pinCounts", "tabs.newAfterLast"]
     /// Still off unless turned on.
     static let offKeys = ["search.suggest", "pages.bounce", "passwords.fill.prove", "tabs.lazy", "links.little.tabs"]
@@ -24,17 +24,13 @@ final class DefaultsOnTests: XCTestCase {
          "tabs.undoReopens": prefs.undoReopensTab,
          "video.keys": prefs.videoKeys && VideoKeys.on,
          "tabs.popupWindows": prefs.popupWindows,
-         "tabs.frontBeside": prefs.frontLinksBeside,
-         "tabs.swipeBackCloses": prefs.swipeBackCloses,
          "wheel.smooth": prefs.wheelGlides && WheelGlide.on,
          "reader.follows": prefs.readerFollowsLook,
          "pages.capture": prefs.capturesPages,
          "sites.styles": prefs.sitesStyles && SiteStyles.shared.on,
          "home.grid": prefs.homeGrid,
          Motion.lightKey: prefs.lightMotion,
-         "float.minimize": prefs.floatMinimizes && Float.minimizes,
          "pins.folders": prefs.pinFolders,
-         "commandbar": prefs.commandBar,
          "sidebar.player": prefs.showsPlayer,
          "tabs.pinCounts": prefs.showsPinCounts,
          "tabs.newAfterLast": prefs.newTabAfterLast]

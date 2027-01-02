@@ -64,9 +64,16 @@ struct AtRest: Equatable {
     static func of(_ url: URL?) -> AtRest? {
         guard let url else { return nil }
         let key = url.absoluteString as NSString
-        if let kept = cache.object(forKey: key) { return kept.value }
-        let made = make(url)
-        cache.setObject(Box(made), forKey: key)
+        let made: AtRest?
+        if let kept = cache.object(forKey: key) { made = kept.value } else {
+            made = make(url)
+            cache.setObject(Box(made), forKey: key)
+        }
+        // https in name only: a certificate this Mac refused, which you went
+        // on past. Said for as long as it is let through, as the site card does.
+        if let made, made.kind == .secure, url.scheme?.lowercased() == "https", Dialogs.letThrough(url.host()) {
+            return AtRest(kind: .notSecure, lead: made.lead, name: made.name, tail: made.tail)
+        }
         return made
     }
 

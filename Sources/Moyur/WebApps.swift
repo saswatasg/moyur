@@ -179,7 +179,7 @@ enum WebApps {
         let size = NSSize(width: 512, height: 512)
         return NSImage(size: size, flipped: false) { rect in
             let inset = rect.insetBy(dx: 50, dy: 50)
-            let square = NSBezierPath(roundedRect: inset, xRadius: 92, yRadius: 92)
+            let square = NSBezierPath(cgPath: AppleCorner.rounded(inset, radius: 92))
             NSGraphicsContext.saveGraphicsState()
             let shadow = NSShadow()
             shadow.shadowColor = NSColor.black.withAlphaComponent(0.22)

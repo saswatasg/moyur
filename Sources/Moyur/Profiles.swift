@@ -58,7 +58,7 @@ final class Profiles: ObservableObject {
     private nonisolated static var file: URL { Store.file("profiles.json") }
 
     nonisolated static func read() -> [Profile] {
-        let saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([Profile].self, from: $0) } ?? []
+        let saved = Store.saved([Profile].self, in: file) ?? []
         let personal = saved.first(where: \.isPersonal).map { Profile(id: Profile.personalID, name: $0.name, home: $0.home) } ?? .personal
         let others = saved.filter { !$0.isPersonal }
         // Where Personal stands in the file is where it was moved to; a file
@@ -265,7 +265,7 @@ extension Browsers {
 /// the list; choosing another brings its window, as in Chrome.
 struct ProfileBadge: View {
     /// Its width in the row across the top.
-    static let width: CGFloat = 26
+    static let width: CGFloat = Metrics.door
 
     @ObservedObject var browser: Browser
     @ObservedObject var profiles = Profiles.shared
@@ -276,13 +276,13 @@ struct ProfileBadge: View {
     var body: some View {
         Button { ProfileMenu.show(for: browser) } label: {
             Text(String(name.prefix(1)).uppercased())
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(hovering ? Palette.ink : Palette.muted)
                 .frame(width: 17, height: 17)
                 .background(Circle().strokeBorder(hovering ? Palette.ink.opacity(0.5) : Palette.muted.opacity(0.6), lineWidth: 1.2))
                 .frame(width: Self.width, height: Self.width)
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                         .fill(hovering ? Palette.hover : .clear)
                 )
                 .contentShape(Rectangle())

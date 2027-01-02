@@ -140,7 +140,7 @@ private struct FixedKey: View {
             .padding(.horizontal, 10)
             .frame(minWidth: 64, minHeight: 24)
             .overlay(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
                     .strokeBorder(Palette.hairline, lineWidth: 1)
             )
             .help("Set in Settings › Tabs and startup › Spaces and profiles")
@@ -172,9 +172,9 @@ private struct KeyBox: View {
                 .padding(.horizontal, 10)
                 .frame(minWidth: 64, minHeight: 24)
                 .background(listening ? Palette.hover : (hovering ? Palette.hover : Palette.ground),
-                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                            in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
                         .strokeBorder(listening ? Palette.ink.opacity(0.4) : Palette.hairline, lineWidth: 1)
                 )
                 .contentShape(Rectangle())

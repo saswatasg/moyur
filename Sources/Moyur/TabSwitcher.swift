@@ -165,10 +165,10 @@ final class TabSwitcher: ObservableObject {
     /// before this one: a quick press goes back to the last tab, and the
     /// next comes back again. ⇧ starts from the far end, which is the last
     /// moon when there are any: the walk is one ring, grid then moons.
-    func step(row: [Tab.ID], current: Tab.ID, backwards: Bool, moons: [Tab.ID] = [], behindFirst: Bool = false) {
+    func step(row: [Tab.ID], current: Tab.ID, backwards: Bool, moons: [Tab.ID] = []) {
         guard active else {
             guard row.contains(current) else { return }
-            let planet = ordered(row: row, current: current, behindFirst: behindFirst)
+            let planet = ordered(row: row, current: current)
             begin(home: current, planet: planet, moons: moons.filter { !planet.contains($0) },
                   moonsLead: false, backwards: backwards)
             return
@@ -193,11 +193,11 @@ final class TabSwitcher: ObservableObject {
 
     /// A row's tabs as the grid shows them: the one on screen, the tabs left
     /// and the links opened behind, latest first, then the rest in the row's
-    /// order; ten at most. Without `behindFirst` (Settings › Tabs and spaces) the last
+    /// order; ten at most. The last
     /// tab left keeps the second card, so a quick ⌃Tab still goes back to it.
-    func ordered(row: [Tab.ID], current: Tab.ID?, behindFirst: Bool) -> [Tab.ID] {
+    func ordered(row: [Tab.ID], current: Tab.ID?) -> [Tab.ID] {
         let valid = Set(row)
-        let back = behindFirst ? [] : recentIDs.first { $0 != current && valid.contains($0) }.map { [$0] } ?? []
+        let back = recentIDs.first { $0 != current && valid.contains($0) }.map { [$0] } ?? []
         var seen: Set<Tab.ID> = []
         return Array(([current].compactMap { $0 } + back + usedIDs + row)
             .filter { valid.contains($0) && seen.insert($0).inserted }
@@ -469,7 +469,7 @@ struct TabSwitcherOverlay: View {
         ZStack(alignment: .topLeading) {
             if let selected = switcher.selectedID,
                let index = switcher.candidates.firstIndex(of: selected) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: Round.button, style: .continuous)
                     .fill(Palette.faint)
                     .frame(width: width, height: cardHeight)
                     .offset(
@@ -493,8 +493,8 @@ struct TabSwitcherOverlay: View {
             }
         }
         .padding(12)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Palette.hairline))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.box, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.box, style: .continuous).strokeBorder(Palette.hairline))
         .background(GeometryReader { box in
             Color.clear.preference(key: PanelFrame.self, value: box.frame(in: .global))
         })
@@ -511,8 +511,8 @@ struct TabSwitcherOverlay: View {
         return HStack(spacing: 14) {
             ForEach(keys, id: \.0) { key, name in
                 HStack(spacing: 4) {
-                    Text("⌃" + key).font(.system(size: 10.5, weight: .medium)).foregroundStyle(Palette.ink)
-                    Text(name).font(.system(size: 10.5)).foregroundStyle(Palette.muted)
+                    Text("⌃" + key).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.ink)
+                    Text(name).font(.system(size: 11)).foregroundStyle(Palette.muted)
                 }
             }
         }
@@ -539,8 +539,8 @@ struct TabSwitcherOverlay: View {
             }
         }
         .padding(8)
-        .background(Palette.ground, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.hairline))
+        .background(Palette.ground, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Round.button, style: .continuous).strokeBorder(Palette.hairline))
         .background(GeometryReader { box in
             Color.clear.preference(key: MoonsFrame.self, value: box.frame(in: .global))
         })
@@ -593,7 +593,7 @@ struct TabSwitcherOverlay: View {
     /// A card whose sound is off, as ⌃M leaves it.
     private var mutedMark: some View {
         Image(systemName: "speaker.slash.fill")
-            .font(.system(size: 9.5))
+            .font(.system(size: 10))
             .foregroundStyle(Palette.muted)
             .accessibilityLabel("Muted")
     }
@@ -612,14 +612,14 @@ struct TabSwitcherOverlay: View {
                     }
                 }
                 .frame(width: width - 16, height: previewHeight)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Round.mark, style: .continuous))
 
                 HStack(spacing: 6) {
                     if prefs.glyph == .icons, !tab.isBlank {
                         Mark(icon: tab.icon, letter: tab.monogram, size: 13)
                     }
                     Text(caption)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     if tab.muted || partner?.muted == true { mutedMark }
@@ -628,7 +628,7 @@ struct TabSwitcherOverlay: View {
             }
             .padding(8)
             .frame(width: width, height: height, alignment: .topLeading)
-            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         }
         .buttonStyle(.plain)
         .background(GeometryReader { box in
@@ -650,12 +650,12 @@ struct TabSwitcherOverlay: View {
                     picture(tab, width: width - 12, height: previewHeight - 5, mark: 18)
                 }
                 .frame(width: width - 12, height: previewHeight)
-                .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(Palette.hairline))
+                .clipShape(RoundedRectangle(cornerRadius: Round.mark, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Round.mark, style: .continuous).strokeBorder(Palette.hairline))
 
                 HStack(spacing: 4) {
                     Text(tab.label)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     if tab.muted { mutedMark }
@@ -664,9 +664,9 @@ struct TabSwitcherOverlay: View {
             }
             .padding(6)
             .frame(width: width, alignment: .topLeading)
-            .background(selected ? Palette.faint : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .background(selected ? Palette.faint : .clear, in: RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
             .animation(Motion.glide, value: selected)
-            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Round.chip, style: .continuous))
         }
         .buttonStyle(.plain)
         .background(GeometryReader { box in

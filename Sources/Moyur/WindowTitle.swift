@@ -12,7 +12,8 @@ struct WindowTitle: View {
 
     /// What the window is called for a page: the name you gave the tab, else
     /// the page's own, else the app's.
-    static func name(page: String, private shy: Bool) -> String {
+    static func name(page: String, private shy: Bool, window: Bool = false) -> String {
+        if window { return "Private Window" }
         if shy { return "Private Tab" }
         let trimmed = page.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "Moyur" : trimmed
@@ -33,7 +34,7 @@ struct WindowTitle: View {
     /// Names the window for the tab in front. Also called as the window is
     /// first set (WindowSetup), so its name doesn't wait for the next change.
     static func set(_ tab: Tab, in window: NSWindow) {
-        let title = name(page: tab.name ?? tab.title, private: tab.shy)
+        let title = name(page: tab.name ?? tab.title, private: tab.shy, window: PrivateWindow.holding(tab.store) != nil)
         guard window.title != title else { return }
         window.title = title
         // A new title makes AppKit lay the title bar out again, and the

@@ -116,11 +116,11 @@ private struct DeskTab: View {
     var body: some View {
         Button(action: act) {
             Text(title)
-                .font(.system(size: 12.5, weight: on ? .semibold : .regular))
+                .font(.system(size: 13, weight: on ? .semibold : .regular))
                 .foregroundStyle(on ? Palette.ink : Palette.muted)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .background(RoundedRectangle(cornerRadius: Round.chip, style: .continuous)
                     .fill(on ? Palette.wash : hovering ? Palette.hover : .clear))
                 .contentShape(Rectangle())
         }
@@ -140,8 +140,8 @@ private struct AskCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: "checklist").font(.system(size: 22, weight: .light)).foregroundStyle(Palette.accent)
-            Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.ink)
-            Text(line).font(.system(size: 12.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink)
+            Text(line).font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             Button(button, action: act).controlSize(.regular).padding(.top, 4)
         }
         .padding(16)
@@ -180,7 +180,7 @@ private struct TodoPane: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if store.open.isEmpty {
                         Text("Nothing to do. Add one below, or press ⌘E on any page.")
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 13))
                             .foregroundStyle(Palette.muted)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 12)
@@ -194,7 +194,7 @@ private struct TodoPane: View {
                                 Image(systemName: showDone ? "chevron.down" : "chevron.right").font(.system(size: 9, weight: .semibold))
                                 Text("Done today · \(store.doneToday.count)")
                             }
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(Palette.muted)
                             .padding(.horizontal, 8)
                             .padding(.top, 12)
@@ -256,7 +256,7 @@ private struct TodoRow: View {
         HStack(alignment: .top, spacing: 8) {
             Button { withAnimation(Motion.quick) { store.toggle(item) } } label: {
                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 14))
+                    .font(.system(size: 13))
                     .foregroundStyle(item.done ? Palette.accent : Palette.muted)
                     .frame(width: 18, height: 18)
             }
@@ -308,7 +308,7 @@ private struct TodoRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .frame(minHeight: 30)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? Palette.hover : .clear))
+        .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.hover : .clear))
         .onHover { hovering = $0 }
     }
 }
@@ -331,7 +331,7 @@ private struct NotesPane: View {
     private var list: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").font(.system(size: 11.5)).foregroundStyle(Palette.muted)
+                Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Palette.muted)
                 TextField("Search notes", text: $hunt).textFieldStyle(.plain).font(.system(size: 13))
                 Door(icon: "square.and.pencil", help: "New Note") { newNote() }
             }
@@ -341,9 +341,9 @@ private struct NotesPane: View {
             Rectangle().fill(Palette.hairline).frame(height: 1)
             if store.notes.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Jot something down").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.ink)
+                    Text("Jot something down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.ink)
                     Text("Notes stay on this Mac and, with Sync with iCloud on, your other Macs. ⇧⌘E clips what you've selected on a page, with its link.")
-                        .font(.system(size: 12.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                     Button("New Note") { newNote() }.padding(.top, 4)
                 }
                 .padding(16)
@@ -353,7 +353,7 @@ private struct NotesPane: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         if found.isEmpty {
-                            Text("No note has “\(hunt)”").font(.system(size: 12.5)).foregroundStyle(Palette.muted).padding(12)
+                            Text("No note has “\(hunt)”").font(.system(size: 13)).foregroundStyle(Palette.muted).padding(12)
                         }
                         ForEach(found) { note in
                             NoteRow(note: note) { MoyurDesk.shared.open(note.id, in: browser) }
@@ -388,14 +388,14 @@ private struct NoteRow: View {
                 let when = note.modified.formatted(Calendar.current.isDateInToday(note.modified)
                                                    ? .dateTime.hour().minute() : .dateTime.day().month(.abbreviated))
                 Text(note.preview.isEmpty ? (note.sourceTitle.map { "\(when) · \($0)" } ?? when) : "\(when) · \(note.preview)")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 8)
             .padding(.vertical, 7)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? Palette.hover : .clear))
+            .background(RoundedRectangle(cornerRadius: Round.button, style: .continuous).fill(hovering ? Palette.hover : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -418,7 +418,7 @@ private struct NoteEditor: View {
                         Image(systemName: "chevron.left").font(.system(size: 10, weight: .semibold))
                         Text(DeskPage.notes.title)
                     }
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Palette.accent)
                     .padding(.horizontal, 6)
                     .frame(height: 26)
@@ -439,7 +439,7 @@ private struct NoteEditor: View {
             if let source = note?.source, let url = URL(string: source) {
                 Button { browser.open(url, foreground: true) } label: {
                     Label(note?.sourceTitle ?? Address.withoutWWW(url.host() ?? source), systemImage: "link")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -451,7 +451,7 @@ private struct NoteEditor: View {
             }
             Rectangle().fill(Palette.hairline).frame(height: 1)
             TextEditor(text: Binding(get: { store.note(id)?.text ?? "" }, set: { store.update(id, text: $0) }))
-                .font(.system(size: 13.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Palette.ink)
                 .scrollContentBackground(.hidden)
                 .focused($writing)
@@ -487,7 +487,7 @@ struct QuickAddCard: View {
                 .onTapGesture { MoyurDesk.closeQuickAdd() }
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("New to-do or note").font(.system(size: 11.5, weight: .medium)).foregroundStyle(Palette.muted)
+                    Text("New to-do or note").font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.muted)
                     Spacer(minLength: 0)
                     Door(icon: "xmark", help: "Close   esc") { MoyurDesk.closeQuickAdd() }
                 }
@@ -502,7 +502,7 @@ struct QuickAddCard: View {
                     if page != nil {
                         Toggle("Link this page", isOn: $link)
                             .toggleStyle(.checkbox)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .onChange(of: link) { _, on in Store.settings.set(on, forKey: MoyurDesk.linkKey) }
                     }
                     Spacer(minLength: 0)
@@ -523,9 +523,9 @@ struct QuickAddCard: View {
             }
             .padding(16)
             .frame(width: 440)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.ground))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
-            .shadow(color: .black.opacity(0.16), radius: 24, y: 10)
+            .background(RoundedRectangle(cornerRadius: Round.card, style: .continuous).fill(Palette.ground))
+            .overlay(RoundedRectangle(cornerRadius: Round.card, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
+            .depth(.menu)
             .padding(.top, 96)
         }
         .onAppear { focused = true }

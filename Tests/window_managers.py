@@ -93,7 +93,8 @@ def main():
         at(600, y); time.sleep(0.5)
         v, movable, _ = at(600, y)
         t.ok("column: the band along the top over the page is movable", movable, v)
-        v, movable, _ = at(200, y)
+        # Between the lights and the sidebar's own buttons.
+        v, movable, _ = at((lights[2][0] if lights else 65) + 43, y)
         t.ok("column: the column's own band beside the lights is movable", movable, v)
         v, movable, bar = at(60, 140)
         t.ok("column: over the column's rows, under the title bar, the window is movable (was not)",

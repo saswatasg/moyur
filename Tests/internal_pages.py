@@ -9,6 +9,7 @@ hidden, driven through ./bench's socket, everything removed afterwards.
 Nothing here makes, shows or brings forward a window. Keys are pressed
 through the app's event queue, as a hand's reach its shortcuts.
 """
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -35,7 +36,10 @@ def one(id): return next(x for x in tabs() if x["id"] == id)
 
 def case_open_focus(t):
     """⌘, ⌘Y ⇧⌘J open tabs, and focus the one already open"""
-    sv.setup(); sv.launch()
+    # Downloads as a page of its own, as Settings › Downloads can have it.
+    sv.setup()
+    subprocess.run(["defaults", "write", sv.SUITE, "downloads.open", "tab"])
+    sv.launch()
     a = sv.page("a"); b = sv.page("b")
     press(COMMA, ",", "cmd")
     s = of("settings")
@@ -92,6 +96,8 @@ def case_blank_and_private(t):
     t.ok("⌘, from a private tab: Settings opens beside it, not private",
          len(s) == 1 and not s[0]["shy"] and active() == s[0]["id"], s)
     t.ok("…and the private tab is still there, still private", any(x["id"] == shy and x["shy"] and x["blank"] for x in tabs()))
+    press(J, "j", "cmd", "shift")
+    t.ok("⇧⌘J as Moyur comes: the list by its button, and no tab", not of("downloads"), [x["internal"] for x in tabs()])
 
 
 def case_back_forward(t):

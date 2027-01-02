@@ -235,11 +235,11 @@ struct SpaceRouteList: View {
         HStack(spacing: 10) {
             TextField("notion.so", text: $typed)
                 .textFieldStyle(.plain)
-                .font(.system(size: 12.5))
+                .font(.system(size: 13))
                 .foregroundStyle(Palette.ink)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
-                .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
                 .onSubmit(add)
             Picker("Space", selection: Binding(get: { chosen ?? choices.first?.id }, set: { chosen = $0 })) {
                 ForEach(choices, id: \.id) { Text($0.name).tag(Optional($0.id)) }

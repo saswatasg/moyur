@@ -84,6 +84,13 @@ final class Dusk: ObservableObject {
         revision += 1
     }
 
+    /// Settings › Advanced: as if it had never been switched.
+    func forget(_ host: String) {
+        sites[host] = nil
+        Store.settings.set(sites, forKey: "dusk.sites")
+        revision += 1
+    }
+
     func saw(_ host: String, dark: Bool) {
         seen[host] = dark
     }

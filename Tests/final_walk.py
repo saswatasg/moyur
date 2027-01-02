@@ -27,7 +27,7 @@ import split_view as sv  # noqa: E402
 
 sv.use("final-walk")
 
-DEVELOP = ["Web Inspector (⌥⌘I)", "JavaScript Console (⌥⌘J)", "Inspect Element (⌥⌘C)", "Page Source (⌥⌘U)",
+DEVELOP = ["Web Inspector (⌥⌘I)", "JavaScript Console (⌥⌘J)", "Inspect Element (⌥⌘C)", "Page Source (⌥⌘U)", "Page Check",
            "Device Preview (⌥⌘P)", "Close All Devices (⌥⇧⌘P)", "Reload Page From Origin (⌥⌘R)",
            "Empty Caches (⌥⌘E)", "Developer Mode [off] (⌥⇧⌘I)"]
 MOVED = ["Web Inspector", "JavaScript Console", "Inspect Element", "Device Preview", "Developer Mode",
@@ -131,7 +131,7 @@ def main():
 
         # Settings: every page, and every small page behind one.
         rooms = sv.cmd({"do": "settings"})["rooms"]
-        t.ok("fourteen pages", len(rooms) == 14, [r["title"] for r in rooms])
+        t.ok("fifteen pages", len(rooms) == 15, [r["title"] for r in rooms])
         failed = []
         for path in [p for r in rooms for p in [r["id"]] + [f"{r['id']}/{x}" for x in r["subs"]]]:
             sv.cmd({"do": "ui", "settingstab": path})
@@ -145,7 +145,7 @@ def main():
 
         # The welcome, page by page.
         shown = []
-        for n in range(4):
+        for n in range(5):
             sv.cmd({"do": "ui", "welcomepage": str(n)})
             time.sleep(1.6)
             shown.append(sv.cmd({"do": "icloud"}).get("welcoming"))

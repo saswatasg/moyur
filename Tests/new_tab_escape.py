@@ -81,7 +81,6 @@ def main():
         sv.sp("close", id=a); time.sleep(0.5)
         f, st = front()
         t.ok("the only tab is an empty one", len(st["tabs"]) == 1 and f and f.get("blank"), st["tabs"])
-        press(CMD_T, "t", ["cmd"]); time.sleep(0.4)
         word("hel")
         t.ok("a word typed in it", typed() == "hel", typed())
         press(ESC, "\x1b"); time.sleep(0.4)

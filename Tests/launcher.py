@@ -25,7 +25,7 @@ def la(action="state", **fields):
 
 try:
     # Address-bar commands on, for the command on top at the end.
-    sv.setup(commandbar=True)
+    sv.setup()
     sv.launch()
 
     s = la()

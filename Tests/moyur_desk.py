@@ -22,10 +22,11 @@ def desk(**f): return sv.cmd({"do": "desk", **f})
 
 
 def case_tools(t):
-    """Todo and Notes are among the tools a new Moyur has"""
+    """Todo and Notes are in the ⋮ menu from the start"""
     sv.setup(); sv.launch()
     p = desk()
-    t.ok("Todo and Notes are tools from the start", {"todo", "notes"} <= set(p["tools"]), p)
+    items = sv.cmd({"do": "moremenu"})["items"]
+    t.ok("Todo and Notes are in the ⋮ menu from the start", any(i.startswith("Todo") for i in items) and "Notes" in items, items)
     t.ok("nothing open yet", p["panel"] == "none" and not p["quickAdding"], p)
 
 

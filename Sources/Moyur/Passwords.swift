@@ -6,6 +6,7 @@ import SwiftUI
 struct PasswordsPanel: View {
     @ObservedObject var browser: Browser
 
+    @ObservedObject private var leaks = PasswordLeaks.shared
     @FocusState private var hunting: Bool
     @State private var open: String?
     @State private var adding = false
@@ -37,6 +38,7 @@ struct PasswordsPanel: View {
                                 Site(
                                     host: site.host,
                                     logins: site.logins,
+                                    leaked: Set(site.logins.filter(leaks.leaked).map(\.id)),
                                     open: open == site.host,
                                     toggle: { open = open == site.host ? nil : site.host },
                                     copy: { browser.copy($0) },
@@ -59,6 +61,14 @@ struct PasswordsPanel: View {
                     Pill("Another Browser…") { browser.lead(to: InternalPage(.importing)) }
                     Pill("File…") { browser.importFile() }
                     Spacer(minLength: 0)
+                    if !browser.saved.isEmpty {
+                        if let progress = leaks.progress {
+                            Text("Checking \(progress.done) of \(progress.of)").font(.system(size: 12)).foregroundStyle(Palette.muted).monospacedDigit()
+                        } else {
+                            Pill("Check for Leaks") { browser.checkForLeaks() }
+                                .help("Looks each password up in a list of leaked ones, without sending it")
+                        }
+                    }
                     // What the list shows, all of it or what the search
                     // leaves: never more than can be seen (Browser.forgetShown).
                     let shown = browser.shownSites.reduce(0) { $0 + $1.logins.count }
@@ -73,7 +83,7 @@ struct PasswordsPanel: View {
                         .foregroundStyle(Palette.muted)
                 }
                 Text("macOS asks once for that browser's keychain key. Nothing is changed there; everything lands in your own keychain, under Moyur.")
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -87,6 +97,7 @@ struct PasswordsPanel: View {
     private struct Site: View {
         let host: String
         let logins: [Kept]
+        let leaked: Set<Kept.ID>
         let open: Bool
         let toggle: () -> Void
         let copy: (Kept) -> Void
@@ -104,16 +115,17 @@ struct PasswordsPanel: View {
                         .lineLimit(1)
                     if logins.count > 1 {
                         Text("\(logins.count) accounts")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Palette.muted)
                     } else if let only = logins.first, !only.user.isEmpty, !open {
                         Text(only.user)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: 12))
                             .foregroundStyle(Palette.muted)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
                     Spacer(minLength: 8)
+                    if !leaked.isEmpty, !open { LeakMark() }
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(Palette.muted)
@@ -130,7 +142,7 @@ struct PasswordsPanel: View {
                 if open {
                     VStack(spacing: 0) {
                         ForEach(logins) { login in
-                            Account(login: login, copy: { copy(login) }, forget: { forget(login) })
+                            Account(login: login, leaked: leaked.contains(login.id), copy: { copy(login) }, forget: { forget(login) })
                         }
                     }
                     .padding(.leading, 30)
@@ -146,6 +158,7 @@ struct PasswordsPanel: View {
     /// do with it. Show asks the Mac who you are first.
     private struct Account: View {
         let login: Kept
+        let leaked: Bool
         let copy: () -> Void
         let forget: () -> Void
 
@@ -180,6 +193,7 @@ struct PasswordsPanel: View {
 
                 Spacer(minLength: 8)
 
+                if leaked { LeakMark() }
                 if hovering || shown {
                     Quick(shown ? "Hide" : "Show") { shown ? conceal() : reveal() }
                     Quick("Copy", act: copy)
@@ -188,7 +202,7 @@ struct PasswordsPanel: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(hovering ? Palette.hover : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(hovering ? Palette.hover : .clear, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
             .contentShape(Rectangle())
             .onHover { hovering = $0 }
             .animation(Motion.quick, value: hovering)
@@ -244,14 +258,14 @@ struct PasswordsPanel: View {
                         }
                         SecureField("", text: $password)
                             .textFieldStyle(.plain)
-                            .font(.system(size: 12.5, design: .monospaced))
+                            .font(.system(size: 13, design: .monospaced))
                             .foregroundStyle(Palette.ink)
                             .focused($focus, equals: 2)
                             .onSubmit(keep)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
                     }
-                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
                     Pill("Save", filled: true, action: keep)
                         .disabled(Vault.host(of: site).isEmpty || password.isEmpty)
                 }
@@ -272,8 +286,8 @@ struct PasswordsPanel: View {
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
             }
-            .font(.system(size: 12.5))
-            .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .font(.system(size: 13))
+            .background(Palette.wash, in: RoundedRectangle(cornerRadius: Round.button, style: .continuous))
         }
 
         private func keep() {

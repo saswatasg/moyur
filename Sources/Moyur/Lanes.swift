@@ -498,7 +498,7 @@ final class Lanes: ObservableObject {
     init(file: URL = Store.folder.appendingPathComponent("lanes.json")) {
         self.file = file
         Self.made = true
-        let saved = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([LaneJob.Saved].self, from: $0) } ?? []
+        let saved = Store.saved([LaneJob.Saved].self, in: file) ?? []
         // A job running when Moyur quit goes on by itself; one paused stays so.
         jobs = saved.map { job in
             let made = LaneJob(saved: job)
@@ -946,7 +946,7 @@ struct LaneRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 14))
+                .font(.system(size: 13))
                 .foregroundStyle(Palette.muted)
                 .frame(width: 18)
                 .padding(.top, 1)
@@ -964,13 +964,13 @@ struct LaneRow: View {
                         }
                         .frame(width: 68, height: 3)
                     Text(said)
-                        .font(.system(size: 11.5).monospacedDigit())
+                        .font(.system(size: 12).monospacedDigit())
                         .foregroundStyle(Palette.muted)
                         .lineLimit(1)
                 }
                 if job.state == .failed, let problem = job.problem {
                     Text(problem)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)

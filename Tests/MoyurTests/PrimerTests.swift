@@ -35,7 +35,7 @@ final class PrimerTests: XCTestCase {
         let full = Today.plan(sites: 4, guide: 5, cards: 1, foot: true, room: 1000)
         XCTAssertEqual(full.guide, 5)
         XCTAssertTrue(full.cards)
-        let short = Today.plan(sites: 4, guide: 5, cards: 1, foot: true, room: 300)
+        let short = Today.plan(sites: 4, guide: 5, cards: 1, foot: true, room: 360)
         XCTAssertEqual(short.guide, 5)
         XCTAssertFalse(short.cards)
         let tiny = Today.plan(sites: 4, guide: 5, cards: 1, foot: true, room: 170)

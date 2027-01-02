@@ -452,15 +452,15 @@ struct DeviceShell<Screen: View>: View {
             ZStack(alignment: .topLeading) {
                 ForEach(spec.family == .iPhone ? [0, 1, 2] : [], id: \.self) { i in
                     let (y, length): (CGFloat, CGFloat) = i == 0 ? (130, 30) : (i == 1 ? 190 : 260, 60)
-                    RoundedRectangle(cornerRadius: width / 2).fill(colour)
+                    RoundedRectangle(cornerRadius: width / 2, style: .continuous).fill(colour)
                         .frame(width: width, height: length * s)
                         .offset(x: -width + 1, y: y * s)
                 }
-                RoundedRectangle(cornerRadius: width / 2).fill(colour)
+                RoundedRectangle(cornerRadius: width / 2, style: .continuous).fill(colour)
                     .frame(width: width, height: (spec.family == .iPhone ? 100 : 70) * s)
                     .offset(x: w - 1, y: (spec.family == .iPhone ? 220 : 180) * s)
                 if spec.family != .iPhone {
-                    RoundedRectangle(cornerRadius: width / 2).fill(colour)
+                    RoundedRectangle(cornerRadius: width / 2, style: .continuous).fill(colour)
                         .frame(width: width, height: 110 * s)
                         .offset(x: w - 1, y: 300 * s)
                 }

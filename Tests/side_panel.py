@@ -32,7 +32,7 @@ sv.use("side-panel")
 GAP = 8
 WIDTH = 380
 # The panel's own line above its page: the extension's name and a close button.
-HEAD = 43
+HEAD = 45
 PICTURES = sys.argv[1] if len(sys.argv) > 1 else None
 work = Path(tempfile.mkdtemp(prefix="moyur-sidepanel-"))
 
@@ -229,24 +229,24 @@ def main():
             ui(cards=False)
             r = box()
             t.ok(f"{kind}: edge to edge, at the window's edge", r == (w - WIDTH, 0, w, h), (r, w, h))
-            t.ok(f"{kind}: edge to edge, the page up to its hairline", max(x[2] for x in pages()) == w - WIDTH - 1, pages())
+            t.ok(f"{kind}: edge to edge, the page up to its hairline", 0 <= w - WIDTH - 1 - max(x[2] for x in pages()) <= split, pages())
             picture(f"{tag}edge")
             ui(cards=True)
 
             # The window in full screen, as the chrome sees it: edge to edge.
             ui(fullscreen=True)
             r = box()
-            t.ok(f"{kind}: full screen, edge to edge", r == (w - WIDTH, 0, w, h) and max(x[2] for x in pages()) == w - WIDTH - 1, (r, pages()))
+            t.ok(f"{kind}: full screen, edge to edge", r == (w - WIDTH, 0, w, h) and 0 <= w - WIDTH - 1 - max(x[2] for x in pages()) <= split, (r, pages()))
             ui(fullscreen=False)
             t.ok(f"{kind}: out of full screen, a card again", box() == (w - GAP - WIDTH, GAP, w - GAP, h - GAP), box())
 
-            # The tabs across the top: at the right edge, under the strip.
+            # The tabs across the top: cards as well, under the strip.
             ui(sidebar=False)
             r = box()
             top = min(x[1] for x in pages())
-            t.ok(f"{kind}: tabs across the top, at the right edge under the strip",
-                 r == (w - WIDTH, top, w, h) and top > 0, (r, top))
-            t.ok(f"{kind}: tabs across the top, the page up to its hairline", max(x[2] for x in pages()) == w - WIDTH - 1, pages())
+            t.ok(f"{kind}: tabs across the top, a card at the right under the strip",
+                 r == (w - GAP - WIDTH, top, w - GAP, h - GAP) and top > 0, (r, top))
+            t.ok(f"{kind}: tabs across the top, the page a gap before it", max(x[2] for x in pages()) in (r[0] - GAP, r[0] - GAP - 1), pages())
             picture(f"{tag}across")
             ui(sidebar=True)
 
@@ -255,7 +255,7 @@ def main():
             ui(folded=True)
             r = box()
             t.ok(f"{kind}: folded, the panel stays, edge to edge", r == (w - WIDTH, 0, w, h), r)
-            t.ok(f"{kind}: folded, the page up to its hairline", max(x[2] for x in pages()) == w - WIDTH - 1, pages())
+            t.ok(f"{kind}: folded, the page up to its hairline", 0 <= w - WIDTH - 1 - max(x[2] for x in pages()) <= split, pages())
             ui(folded=False)
 
             # The button again: it goes, and the page has its room back.

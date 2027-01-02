@@ -49,7 +49,7 @@ struct FindBar: View {
                     .focused($focused)
                     .onSubmit { browser.look(forward: true) }
             }
-            .font(.system(size: 12.5))
+            .font(.system(size: 13))
             .frame(width: fieldWidth)
 
             // "3 of 17", as the page counted it.
@@ -111,7 +111,7 @@ struct FindBar: View {
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named("find")) }) {
             onPillFrame?($0)
         }
-        .shadow(color: .black.opacity(0.10), radius: 18, y: 5)
+        .depth(.menu)
         .padding(.top, 12)
         .padding(.trailing, 14)
         .frame(maxWidth: availableWidth == nil ? nil : .infinity,

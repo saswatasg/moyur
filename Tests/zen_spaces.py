@@ -92,7 +92,7 @@ def pins():
 def main():
     t = sv.T()
     try:
-        sv.setup()
+        sv.setup(**{"pins.list": False})
         zen()
         sv.launch()
 

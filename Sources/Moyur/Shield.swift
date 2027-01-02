@@ -180,11 +180,12 @@ final class Shield: ObservableObject {
     /// heading to. A rule list is enforced from the moment it is added, so
     /// doing this at the navigation is what makes "off for this site" true
     /// for the whole page rather than for the second half of it.
-    func tune(_ controller: WKUserContentController, for host: String?, visit: String? = nil, agent: Bool = false) {
+    func tune(_ controller: WKUserContentController, for host: String?, visit: String? = nil, agent: Bool = false, sealed: Bool = false) {
         guard list != nil else { return }
         // An agent's tab: blocked whatever you set for your own, so it
         // loads only what it needs (AgentLoading).
-        set(controller, on: (agent && AgentLoading.on) || (enabled && !isPaused(on: host, visit: visit)))
+        // The private window's pages the same, whatever is set for the site.
+        set(controller, on: (agent && AgentLoading.on) || sealed || (enabled && !isPaused(on: host, visit: visit)))
     }
 
     /// Whether each page's controller has the list, as it was last given or

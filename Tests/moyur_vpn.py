@@ -116,7 +116,9 @@ def run(t):
             t.ok("a file that isn't a configuration is refused, saying why", "WireGuard" in str(e), str(e))
 
         s = vpn(conf=conf, name="Test server")
-        t.ok("brought in: on, the tool offered and among the tools", s["on"] and s["offered"] and s["inTools"] and s["profile"] == "Test server", s)
+        t.ok("brought in: on, and offered", s["on"] and s["offered"] and s["profile"] == "Test server", s)
+        items = sv.cmd({"do": "moremenu"})["items"]
+        t.ok("its switch is in the ⋮ menu", "Turn VPN Off" in items, items)
         s = wait_vpn("connected")
         t.ok("connected (a handshake with the server)", s["phase"] == "connected" and s["port"] > 0 and s["proxied"], s)
         t.ok("calls are off in every page while it's on", s["scripts"] == 1, s)

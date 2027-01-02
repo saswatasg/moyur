@@ -45,7 +45,7 @@ final class Archive: ObservableObject {
 
     init(file name: String) {
         file = Store.file(name)
-        let saved = (try? Data(contentsOf: file)).flatMap { try? Archive.decoder.decode([Archived].self, from: $0) }
+        let saved = Store.saved([Archived].self, in: file, by: Archive.decoder)
         tabs = Archive.trimmed(saved ?? [], now: Date())
     }
 
@@ -280,7 +280,7 @@ struct ArchivePanel: View {
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     Text(tab.site)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -290,7 +290,7 @@ struct ArchivePanel: View {
                     Quick("Remove", tint: .red.opacity(0.75), act: remove)
                 } else {
                     Text(When.clock(tab.closed))
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                         .monospacedDigit()
                 }

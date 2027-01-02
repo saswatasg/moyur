@@ -139,7 +139,7 @@ final class PinFolderColumnTests: XCTestCase {
             let folder = try XCTUnwrap(SideBar.drawnPinFrames[work])
             let pin = try XCTUnwrap(SideBar.drawnPinFrames[two.id])
             XCTAssertEqual(folder.height, browser.prefs.sideRow, "roomier \(on)")
-            XCTAssertEqual(folder.height, pin.height, "roomier \(on)")
+            XCTAssertEqual(pin.height, browser.prefs.sideNest, "a pin inside it a little smaller, roomier \(on)")
             if let out = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"],
                let picture = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
                 host.cacheDisplay(in: host.bounds, to: picture)

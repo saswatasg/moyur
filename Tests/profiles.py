@@ -292,7 +292,7 @@ def main():
 
     print("— Arc's profiles")
     try:
-        sv.setup()
+        sv.setup(**{"pins.list": False})
         arc_fixture()
         sv.launch()
         out = sv.cmd({"do": "import", "from": "Arc", "what": ["spaces"], "profile": "all"})

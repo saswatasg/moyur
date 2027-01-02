@@ -17,6 +17,7 @@ as under cover. WebKit lights nothing up in a window that isn't the
 active one, so what it does with a move is seen by hand; a press reaching
 the page is counted by the page.
 """
+import subprocess
 import sys
 import threading
 import time
@@ -58,7 +59,8 @@ def main():
     t = sv.T()
     try:
         # ⌘T's field comes up over the page in front, not as a blank tab.
-        sv.setup(**{"newtab.floating": True})
+        # And ⌘L's: the address in its own row opens its field there.
+        sv.setup(**{"newtab.floating": True, "address.shown": False})
         sv.launch()
         page = sv.sp("open", url=f"{BASE}/under")["resultID"]
         time.sleep(1.5)
@@ -116,7 +118,7 @@ def main():
         t.ok("column in: the page hears the pointer there again", heard(100, 400))
 
         # Away, the edge that brings it out holds the page's hover back
-        # (idea 1048): 6 points folded by ⌘S, 28 hidden for good. Presses
+        # (idea 1048): 6 points folded by ⌃⌘S, 28 hidden for good. Presses
         # there are the page's still, and the next move off the edge is too.
         for hides, zone in [(False, 6), (True, 28)]:
             sv.cmd({"do": "ui", "hides": hides}); time.sleep(0.6)
@@ -192,6 +194,22 @@ def main():
         t.ok("split: the focused page under the field hears no move", on_right and not under, under[:4])
         t.ok("split: the other page still hears the pointer", on_left and len(heard_on(left, on_left)) == len(on_left))
         esc(); time.sleep(0.6)
+
+        # The address in its own row: nothing is dimmed, and the page hears
+        # the pointer everywhere but under the field's list.
+        sv.quit()
+        subprocess.run(["defaults", "write", sv.SUITE, "address.shown", "-bool", "YES"], check=True)
+        sv.launch()
+        for name in ("peach", "pear", "peapod"): sv.page(name)
+        page = sv.sp("open", url=f"{BASE}/under")["resultID"]; time.sleep(1.5)
+        bare = [(x, y) for x in range(40, 1600, 120) for y in range(60, 700, 40) if hit(x, y) == "PageView"]
+        sv.cmd({"do": "ui", "inline": True}); time.sleep(0.6)
+        t.ok("address row: its field open, the page in sight hears the pointer", not deaf([p for p in bare if hit(*p) == "PageView"]))
+        sv.cmd({"do": "field", "text": "pea", "type": True}); time.sleep(1)
+        listed = [p for p in bare if hit(*p) != "PageView"]
+        t.ok("address row: its list is over the page", len(listed) > 5, len(listed))
+        t.ok("address row: the page under the list hears no move", not leaks(listed), leaks(listed)[:4])
+        t.ok("address row: beside the list it still does", not deaf([p for p in bare if p not in listed]))
     finally:
         t.done()
         sv.finish()

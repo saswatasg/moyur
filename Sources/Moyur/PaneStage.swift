@@ -23,7 +23,7 @@ struct PaneStageView: NSViewRepresentable {
     let commit: (UUID, [Double]) -> Void
     let focus: (Tab) -> Void
     let frames: ([Tab.ID: CGRect]) -> Void
-    let action: (PaneStage.Action) -> Void
+    let action: (PaneStage.Action, Int) -> Void
     let hover: (Tab.ID?) -> Void
     var find: Browser? = nil
     /// The accounts hanging from the sign-in box the caret is in, if any.
@@ -34,6 +34,10 @@ struct PaneStageView: NSViewRepresentable {
     var corner: CGFloat = 0
     /// The page filling the screen, if one is (see SplitStage.immersed).
     var immersed: Tab.ID? = nil
+    /// A tab carried over one of the pages, which makes room for it.
+    var carry: PaneStage.Carry? = nil
+    /// Where the tab in front grows out of the pages (JoinedInk).
+    var foot: JoinedInk.Foot? = nil
 
     func makeNSView(context: Context) -> PaneStage { PaneStage() }
 
@@ -45,7 +49,9 @@ struct PaneStageView: NSViewRepresentable {
         stage.onFrames = frames
         stage.onAction = action
         stage.onHover = hover
+        stage.foot = foot
         stage.show(tabs, split: split, focused: focused)
+        stage.carried(carry)
         stage.showFind(find)
         stage.showAccounts(accounts)
         stage.showPairing(pairing)
@@ -71,7 +77,7 @@ final class PaneStage: NSView {
     /// slot's own hairline, one pixel wide, and nothing soft.
     private var shadows: [CALayer] = []
 
-    /// The window's card as ⌘S moves the column (ContentView's CardClip):
+    /// The window's card as ⌃⌘S moves the column (ContentView's CardClip):
     /// how much smaller it is than this stage, across and down from the
     /// top left, and its corners. The pages are laid out once at their new
     /// size and cut to the card on each frame, so their edges never run
@@ -87,9 +93,351 @@ final class PaneStage: NSView {
         needsLayout = true
     }
 
+    // MARK: - one sheet, cut
+
+    /// More than one place on the stage: the pages are one sheet with a cut
+    /// between each two (SplitCut).
+    private var isCut: Bool { (paired || carry != nil || opening != nil) && immersed == nil }
+    /// The part of each page that shows, where the pages are drawn now.
+    private(set) var seen: [CGRect] = []
+    /// The line round each part of the sheet.
+    private var edges: [CAShapeLayer] = []
+    /// The sheet's own corners while the card is smaller than the stage.
+    private lazy var sheetMask: CALayer = {
+        let mask = CALayer()
+        mask.backgroundColor = NSColor.black.cgColor
+        mask.cornerCurve = .continuous
+        return mask
+    }()
+    /// What holds the sheet together under a tab standing across the cut.
+    private let bridge = CAShapeLayer()
+    private(set) var bridged = false
+
+    /// Where the tab in front grows out of the pages, across the window.
+    var foot: JoinedInk.Foot? {
+        didSet { if foot != oldValue, tabs.count > 1 { needsLayout = true } }
+    }
+
+    /// Each page's round corners: those at a cut, but for one the tab in
+    /// front stands on, which the page keeps square to grow into it. And the
+    /// cuts it stands right across.
+    private func corners() -> (pages: [CACornerMask], across: [CGRect]) {
+        let order = seen.indices.filter { seen[$0].width > 0 }.sorted { seen[$0].minX < seen[$1].minX }
+        var out = Array(repeating: CACornerMask(), count: seen.count)
+        var across: [CGRect] = []
+        let stands = foot.map { foot -> ClosedRange<CGFloat> in
+            let left = convert(NSPoint(x: foot.left, y: 0), from: nil).x
+            return left...max(left, left + foot.right - foot.left)
+        }
+        for index in order {
+            let page = seen[index]
+            if page.minX > 1 {
+                out[index].formUnion([.layerMinXMinYCorner, .layerMinXMaxYCorner])
+                if let stands, stands.lowerBound < page.minX + SplitCut.reach, stands.upperBound > page.minX {
+                    out[index].remove(.layerMinXMinYCorner)
+                }
+            }
+            if page.maxX < bounds.width - 1 {
+                out[index].formUnion([.layerMaxXMinYCorner, .layerMaxXMaxYCorner])
+                if let stands, stands.upperBound > page.maxX - SplitCut.reach, stands.lowerBound < page.maxX {
+                    out[index].remove(.layerMaxXMinYCorner)
+                }
+            }
+        }
+        if let stands {
+            for (a, b) in zip(order, order.dropFirst()) {
+                let gap = CGRect(x: seen[a].maxX, y: 0, width: seen[b].minX - seen[a].maxX, height: bounds.height)
+                if gap.width > 0, stands.lowerBound < gap.minX, stands.upperBound > gap.maxX { across.append(gap) }
+            }
+        }
+        return (out, across)
+    }
+
+    /// The sheet's outer corners, the pages' at each cut, and the line round
+    /// each part.
+    private func applySheet(corner: CGFloat, card: CGRect, whole: Bool, hairline: CGFloat) {
+        guard let layer else { return }
+        let (round, across) = corners()
+        if whole {
+            layer.mask = nil
+            layer.cornerRadius = corner
+            layer.cornerCurve = .continuous
+            layer.masksToBounds = true
+        } else {
+            layer.cornerRadius = 0
+            layer.masksToBounds = false
+            sheetMask.cornerRadius = corner
+            sheetMask.frame = card
+            if layer.mask !== sheetMask { layer.mask = sheetMask }
+        }
+        for (index, slot) in slots.enumerated() {
+            slot.layer?.borderWidth = 0
+            guard index < seen.count else { continue }
+            let shows = seen[index]
+            let short = CGSize(width: max(0, slot.frame.width - shows.width), height: max(0, slot.frame.maxY - card.maxY))
+            slot.clip(short: short, corner: SplitCut.corner, corners: round[index])
+            if index < shadows.count {
+                shadows[index].frame = CGRect(x: shows.minX, y: 0, width: shows.width, height: max(0, shows.height - short.height))
+                shadows[index].cornerRadius = SplitCut.corner
+                shadows[index].maskedCorners = round[index]
+            }
+        }
+        // The line: hairline round each part, and the accent round the place
+        // a carried tab would take.
+        var lines: [(CGRect, CACornerMask, Bool)] = seen.indices.filter { seen[$0].width > 0 }.map { (seen[$0], round[$0], false) }
+        if let carry, let room = carriedRoom {
+            var mask: CACornerMask = []
+            if room.minX > 1 { mask.formUnion([.layerMinXMinYCorner, .layerMinXMaxYCorner]) }
+            if room.maxX < bounds.width - 1 { mask.formUnion([.layerMaxXMinYCorner, .layerMaxXMaxYCorner]) }
+            lines.append((room, mask, !carry.window))
+        }
+        while edges.count < lines.count {
+            let edge = CAShapeLayer()
+            edge.fillColor = nil
+            edge.zPosition = 10
+            edge.actions = ["path": NSNull(), "strokeColor": NSNull(), "hidden": NSNull(), "lineWidth": NSNull()]
+            layer.addSublayer(edge)
+            edges.append(edge)
+        }
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            for (index, edge) in edges.enumerated() {
+                guard whole, index < lines.count, corner > 0 || lines[index].2 else { edge.isHidden = true; continue }
+                let (rect, mask, lit) = lines[index]
+                let width = lit ? 2 : hairline
+                // Square where the tab stands: open along the sheet's top.
+                let outer: CACornerMask = StageView.everyCorner
+                edge.isHidden = false
+                edge.lineWidth = width
+                edge.strokeColor = lit ? NSColor(Palette.accent).cgColor : NSColor.labelColor.withAlphaComponent(CardEdge.edge).cgColor
+                edge.path = AppleCorner.sheet(rect.insetBy(dx: width / 2, dy: width / 2)) { at in
+                    guard outer.contains(at) else { return 0 }
+                    if mask.contains(at) { return SplitCut.corner }
+                    let left = at == .layerMinXMinYCorner || at == .layerMinXMaxYCorner
+                    return (left ? rect.minX <= 1 : rect.maxX >= bounds.width - 1) ? corner : 0
+                }
+            }
+            bridged = !across.isEmpty
+            bridge.isHidden = across.isEmpty
+            if let foot, !across.isEmpty {
+                let path = CGMutablePath()
+                for gap in across {
+                    let whole = CGPath(rect: CGRect(x: gap.minX - 0.5, y: 0, width: gap.width + 1, height: SplitCut.bridge + gap.width / 2), transform: nil)
+                    let hole = CGPath(roundedRect: CGRect(x: gap.minX, y: SplitCut.bridge, width: gap.width, height: gap.height),
+                                      cornerWidth: gap.width / 2, cornerHeight: gap.width / 2, transform: nil)
+                    path.addPath(whole.subtracting(hole))
+                }
+                bridge.path = path
+                bridge.fillColor = foot.colour.cgColor
+            }
+        }
+    }
+
+    /// One page again: the stage cuts nothing itself.
+    private func leaveSheet() {
+        guard let layer else { return }
+        if layer.mask != nil { layer.mask = nil }
+        layer.cornerRadius = 0
+        layer.masksToBounds = false
+        for edge in edges { edge.isHidden = true }
+        bridge.isHidden = true
+        bridged = false
+    }
+
+    /// For the bench: the round corners of each page, and what is open.
+    var cutNow: [String: Any] {
+        func box(_ r: CGRect) -> [Double] { [r.minX, r.minY, r.width, r.height].map(Double.init) }
+        return ["cut": isCut, "seen": seen.map(box), "corners": slots.prefix(seen.count).map { Int($0.layer?.mask?.maskedCorners.rawValue ?? $0.layer?.maskedCorners.rawValue ?? 0) },
+                "radius": Double(layer?.cornerRadius ?? 0), "bridged": bridged, "choices": choices != nil,
+                "carry": carry.map { ["side": $0.side == .left ? "left" : "right", "window": $0.window, "leaves": $0.leaves] as [String: Any] } ?? [:],
+                "room": carriedRoom.map(box) ?? [], "windowPlace": windowPlace.map(box) ?? []]
+    }
+
+    // MARK: - room for a carried tab
+
+    /// A tab held over a page: the side it would open on, or New Window.
+    struct Carry: Equatable {
+        let page: Tab.ID
+        let side: TabDrag.Side
+        var window = false
+        /// New Window is one of the places it can go.
+        var leaves = false
+    }
+    private(set) var carry: Carry?
+    /// The page making room, or closing up again: where each part was, and since when.
+    private var opening: (from: [CGRect], since: CFTimeInterval)?
+    private var carriedRoom: CGRect?
+    private var ticker: Timer?
+    private var roomHost: NSHostingView<CarriedRoom>?
+    private var placesHost: NSHostingView<CarriedPlaces>?
+    private static let opens: CFTimeInterval = 0.36
+
+    /// Where New Window is, in the stage.
+    private(set) var windowPlace: CGRect?
+
+    /// Whether the hand, in the window, is over New Window.
+    func overNewWindow(_ point: NSPoint) -> Bool {
+        windowPlace?.insetBy(dx: -8, dy: -8).contains(convert(point, from: nil)) == true
+    }
+
+    func carried(_ now: Carry?) {
+        guard now != carry else { return }
+        let moved = now?.page != carry?.page || now?.side != carry?.side
+        carry = now
+        if now != nil { closeChoices() }
+        if moved {
+            opening = Motion.reduced || seen.isEmpty || window == nil ? nil : (seen, CACurrentMediaTime())
+            if opening != nil, ticker == nil {
+                let timer = Timer(timeInterval: 1 / 120, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.tick() }
+                }
+                RunLoop.main.add(timer, forMode: .common)
+                ticker = timer
+            }
+        }
+        showPlaces()
+        needsLayout = true
+    }
+
+    private func tick() {
+        if let opening, CACurrentMediaTime() - opening.since >= Self.opens { self.opening = nil }
+        if opening == nil {
+            ticker?.invalidate()
+            ticker = nil
+            showPlaces()
+        }
+        needsLayout = true
+        layoutSubtreeIfNeeded()
+    }
+
+    /// The pages where they'd be with the carried tab's among them, even, and
+    /// the room left for it.
+    private func opened(_ rest: [CGRect], _ carry: Carry) -> (pages: [CGRect], room: CGRect)? {
+        let order = rest.indices.filter { rest[$0].width > 0 }
+        guard let at = order.firstIndex(where: { tabs[$0].id == carry.page }) else { return nil }
+        let count = order.count + 1
+        let width = (bounds.width - CGFloat(count - 1) * Self.gutter) / CGFloat(count)
+        let open = at + (carry.side == .right ? 1 : 0)
+        func place(_ n: Int) -> CGRect { CGRect(x: CGFloat(n) * (width + Self.gutter), y: 0, width: width, height: bounds.height) }
+        var pages = rest
+        for (n, index) in order.enumerated() { pages[index] = place(n < open ? n : n + 1) }
+        return (pages, place(open))
+    }
+
+    /// Where the parts are this moment, on their way to `rest` or to making
+    /// room.
+    private func parts(_ rest: [CGRect]) -> [CGRect] {
+        let made = carry.flatMap { opened(rest, $0) }
+        carriedRoom = made?.room ?? (opening == nil ? nil : carriedRoom)
+        let goal = made?.pages ?? rest
+        guard let opening, opening.from.count == goal.count else { return goal }
+        let t = min(1, max(0, (CACurrentMediaTime() - opening.since) / Self.opens))
+        let e = CGFloat(1 - pow(1 - t, 4))
+        return zip(opening.from, goal).map { a, b in
+            guard a.width > 0, b.width > 0 else { return b }
+            return CGRect(x: a.minX + (b.minX - a.minX) * e, y: b.minY, width: a.width + (b.width - a.width) * e, height: b.height)
+        }
+    }
+
+    /// The words in the room made, under the pages, and the other places at
+    /// the page's foot, over it.
+    private func showPlaces() {
+        guard let carry else {
+            placesHost?.removeFromSuperview()
+            placesHost = nil
+            windowPlace = nil
+            if opening == nil {
+                roomHost?.removeFromSuperview()
+                roomHost = nil
+            }
+            return
+        }
+        let room = CarriedRoom(side: carry.side, leaving: carry.window)
+        if let roomHost { roomHost.rootView = room } else {
+            let host = NSHostingView(rootView: room)
+            host.sizingOptions = []
+            addSubview(host, positioned: .below, relativeTo: slots.first)
+            roomHost = host
+        }
+        let places = CarriedPlaces(side: carry.side, leaves: carry.leaves, leaving: carry.window)
+        if let placesHost { placesHost.rootView = places } else {
+            let host = NSHostingView(rootView: places)
+            host.sizingOptions = []
+            addSubview(host, positioned: .above, relativeTo: nil)
+            placesHost = host
+        }
+    }
+
+    private func layPlaces(_ rest: [CGRect]) {
+        roomHost?.isHidden = carriedRoom == nil
+        if let carriedRoom, let roomHost {
+            if roomHost.frame != carriedRoom { roomHost.frame = carriedRoom }
+            // Round at the cut, as the pages are; the sheet rounds the rest.
+            var round: CACornerMask = []
+            if carriedRoom.minX > 1 { round.formUnion([.layerMinXMinYCorner, .layerMinXMaxYCorner]) }
+            if carriedRoom.maxX < bounds.width - 1 { round.formUnion([.layerMaxXMinYCorner, .layerMaxXMaxYCorner]) }
+            roomHost.wantsLayer = true
+            roomHost.layer?.cornerRadius = SplitCut.corner
+            roomHost.layer?.cornerCurve = .continuous
+            roomHost.layer?.maskedCorners = round
+            roomHost.layer?.masksToBounds = true
+        }
+        guard let carry, let placesHost, let made = opened(rest, carry),
+              let at = tabs.firstIndex(where: { $0.id == carry.page }) else { return }
+        let page = made.pages[at]
+        let width = CarriedPlaces.other + (carry.leaves ? CarriedPlaces.gap + CarriedPlaces.window : 0)
+        // Too narrow a page for both: they go over the edge evenly.
+        placesHost.frame = CGRect(x: page.midX - width / 2 - 20, y: page.maxY - CarriedPlaces.foot - CarriedPlaces.height - 20,
+                                  width: width + 40, height: CarriedPlaces.height + 40)
+        windowPlace = carry.leaves
+            ? CarriedPlaces.windowPlace(in: page.size).offsetBy(dx: page.minX, dy: page.minY) : nil
+    }
+
+    // MARK: - the grip's buttons
+
+    private var choices: NSHostingView<CutChoices>?
+    private var choicesAt = 0
+
+    func toggleChoices(_ index: Int) {
+        if choices != nil, choicesAt == index { return closeChoices() }
+        closeChoices()
+        choicesAt = index
+        let host = NSHostingView(rootView: CutChoices(
+            swap: { [weak self] in self?.act(.swap, index) },
+            even: { [weak self] in self?.act(.even, index); self?.closeChoices() },
+            one: { [weak self] in self?.closeChoices(); self?.act(.separate, index) }))
+        host.sizingOptions = []
+        addSubview(host, positioned: .above, relativeTo: nil)
+        choices = host
+        if !Motion.reduced {
+            host.alphaValue = 0
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.12; host.animator().alphaValue = 1 }
+        }
+        needsLayout = true
+    }
+
+    /// For the bench: swap, equal, one, as its buttons do.
+    func benchChoose(_ which: Int) {
+        guard let root = choices?.rootView else { return }
+        [root.swap, root.even, root.one][which]()
+    }
+
+    func closeChoices() {
+        choices?.removeFromSuperview()
+        choices = nil
+    }
+
+    private func layChoices() {
+        guard let choices else { return }
+        guard choicesAt < dividers.count, !dividers[choicesAt].isHidden else { return closeChoices() }
+        let line = dividers[choicesAt].frame
+        let size = CGSize(width: CutChoices.size.width + CutChoices.air * 2, height: CutChoices.size.height + CutChoices.air * 2)
+        let x = min(max(line.midX - size.width / 2, -CutChoices.air + 6), bounds.width - size.width + CutChoices.air - 6)
+        choices.frame = CGRect(x: x, y: line.midY + 34 - CutChoices.air, width: size.width, height: size.height)
+    }
+
     /// Each page cut to the card, and its ground, edge and corners with it.
     private func applyCard() {
-        guard let corner = cardCorner else { return }
+        let corner = cardCorner ?? self.corner
         let cardShort = cardSize.map { size in
             let card = size()
             return CGSize(width: max(0, bounds.width - card.width), height: max(0, bounds.height - card.height))
@@ -100,6 +448,9 @@ final class PaneStage: NSView {
         let hairline = 1 / max(1, window?.backingScaleFactor ?? 2)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        if isCut { return applySheet(corner: corner, card: card, whole: whole, hairline: hairline) }
+        leaveSheet()
         for (index, slot) in slots.enumerated() {
             let seen = slot.frame.intersection(card)
             let short = seen.isNull ? .zero
@@ -112,9 +463,10 @@ final class PaneStage: NSView {
                 let shadow = shadows[index]
                 if !seen.isNull { shadow.frame = seen }
                 shadow.cornerRadius = corner
+                shadow.maskedCorners = StageView.everyCorner
+                shadow.cornerCurve = .continuous
             }
         }
-        CATransaction.commit()
     }
     var onCommit: ((UUID, [Double]) -> Void)?
     var onFocus: ((Tab) -> Void)?
@@ -122,7 +474,7 @@ final class PaneStage: NSView {
     /// while the divider is being dragged.
     var onFrames: (([Tab.ID: CGRect]) -> Void)?
     /// The divider's menu.
-    var onAction: ((Action) -> Void)?
+    var onAction: ((Action, Int) -> Void)?
     /// The page under the pointer, as it changes; nil off the stage.
     var onHover: ((Tab.ID?) -> Void)?
     private var hovered: Tab.ID?
@@ -131,7 +483,7 @@ final class PaneStage: NSView {
 
     /// Between the pages: room for the divider, and to keep it off the left
     /// page's scroll bar.
-    static let gutter: CGFloat = 7
+    static let gutter: CGFloat = SplitCut.gap
     /// Narrower than this, a page is no use: the pair shows the focused page
     /// alone until there is room again, and stays a pair.
     static let narrowest: CGFloat = 250
@@ -257,17 +609,26 @@ final class PaneStage: NSView {
         wantsLayer = true
         divider.stage = self
         addSubview(divider)
+        bridge.isHidden = true
+        bridge.zPosition = 9
+        bridge.actions = ["path": NSNull(), "fillColor": NSNull(), "hidden": NSNull()]
+        layer?.addSublayer(bridge)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     deinit {
         if let monitor { NSEvent.removeMonitor(monitor) }
+        ticker?.invalidate()
     }
 
-    override func updateLayer() {
-        layer?.backgroundColor = Palette.NS.ground.cgColor
-    }
+    /// The browser of the window it is in: the private one has a ground of its own.
+    private var shown: Browser? { window.flatMap { window in Browsers.all.first { $0.window === window } } }
+
+    /// The same colours however it is asked for: with the pages as cards the
+    /// stage itself is clear, or its square corners showed behind their round
+    /// ones once the look changed.
+    override func updateLayer() { paint() }
 
     // MARK: - what is shown
 
@@ -276,7 +637,26 @@ final class PaneStage: NSView {
         // one leaving, the two swapping, the divider moving by itself — is
         // shown moving (see `animate`). Anything else, a tab switch among
         // them, is a cut, as it always was.
-        guard let move = motion(to: tabs, split: split), window != nil else {
+        if tabs.map(\.id) != self.tabs.map(\.id) { closeChoices() }
+        let move = motion(to: tabs, split: split)
+        // Let go where the page had made room for it: the pages are already
+        // where they are going, and the new one comes up in its place.
+        if case .enter(let id)? = move, carry != nil || opening != nil, window != nil {
+            generation += 1
+            clearPictures()
+            carry = nil
+            opening = nil
+            carriedRoom = nil
+            showPlaces()
+            apply(tabs, split: split, focused: focused)
+            layoutSubtreeIfNeeded()
+            if let index = tabs.firstIndex(where: { $0.id == id }), index < slots.count, !Motion.reduced {
+                slots[index].alphaValue = 0
+                NSAnimationContext.runAnimationGroup { $0.duration = 0.2; slots[index].animator().alphaValue = 1 }
+            }
+            return
+        }
+        guard let move, window != nil else {
             // The same pages again — SwiftUI asking once more — leave a move
             // under way alone; different ones cut it short.
             if tabs.map(\.id) != self.tabs.map(\.id) || split?.sizes != self.split?.sizes {
@@ -374,17 +754,17 @@ final class PaneStage: NSView {
         for line in dividers { line.card = card }
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let edge = NSColor.labelColor.withAlphaComponent(CardEdge.edge).cgColor
-            let ground = Palette.NS.ground.cgColor
-            layer?.backgroundColor = card ? NSColor.clear.cgColor : ground
+            let ground = (shown?.pageTone ?? Palette.NS.ground).cgColor
+            layer?.backgroundColor = card ? NSColor.clear.cgColor : (tabs.count > 1 ? (shown?.frameTone ?? Palette.NS.frame).cgColor : ground)
             let hairline = 1 / max(1, window?.backingScaleFactor ?? 2)
             for slot in slots {
-                slot.layer?.borderWidth = card ? hairline : 0
+                slot.layer?.borderWidth = card && !isCut ? hairline : 0
                 slot.layer?.borderColor = edge
             }
             for shadow in shadows {
                 shadow.isHidden = !card
                 shadow.backgroundColor = ground
-                shadow.cornerRadius = corner
+                if !isCut { shadow.cornerRadius = corner }
                 shadow.cornerCurve = .continuous
             }
         }
@@ -434,6 +814,14 @@ final class PaneStage: NSView {
     }
     fileprivate var immersed: Int? { immersedID.flatMap { id in tabs.firstIndex { $0.id == id } } }
 
+    /// The page at `x` across the window, or the nearest.
+    func page(at x: CGFloat) -> Tab? {
+        let x = convert(NSPoint(x: x, y: 0), from: nil).x
+        return tabs.indices.filter { $0 < slots.count && !slots[$0].isHidden }
+            .min { abs(slots[$0].frame.midX - x) - slots[$0].frame.width / 2 < abs(slots[$1].frame.midX - x) - slots[$1].frame.width / 2 }
+            .map { tabs[$0] }
+    }
+
     /// Whether the page in this slot is on screen.
     private func shown(_ index: Int) -> Bool {
         if tabs.count < 2 { return true }
@@ -470,11 +858,23 @@ final class PaneStage: NSView {
             for index in tabs.indices where shown(index) { frames[index] = area }
             for line in lines { line.isHidden = true }
         }
+        // Making room for a carried tab, a page isn't laid out again: it keeps
+        // its size and shows less of itself, until the tab is let go.
+        let rest = frames
+        seen = parts(rest)
+        if carry != nil || opening != nil {
+            for index in frames.indices where frames[index].width > 0 {
+                frames[index] = CGRect(x: seen[index].minX, y: 0, width: max(rest[index].width, seen[index].width), height: area.height)
+            }
+            for line in lines { line.isHidden = true }
+        }
+        layPlaces(rest)
+        layChoices()
         for (index, slot) in slots.enumerated() {
             let frame = index < frames.count ? frames[index] : .zero
             let visible = index < tabs.count && shown(index) && frame.width > 0
             slot.isHidden = !visible
-            // Grown, by a page not already covered for it by ⌘S's cover.
+            // Grown, by a page not already covered for it by ⌃⌘S's cover.
             if visible, slot.frame.width > 0,
                frame.width > slot.frame.width + 0.5 || frame.height > slot.frame.height + 0.5,
                !((page(tabs[index]) as? WKWebView).map { FoldCover.coming.contains($0) } ?? false) {
@@ -526,7 +926,7 @@ final class PaneStage: NSView {
             if let page, host.frame != page { host.frame = page }
         }
         var now: [Tab.ID: CGRect] = [:]
-        for (index, tab) in tabs.enumerated() where shown(index) { now[tab.id] = frames[index] }
+        for (index, tab) in tabs.enumerated() where shown(index) { now[tab.id] = rest[index] }
         // While a divider is held, kept for dividerMoved, which tells
         // SwiftUI only when it draws one of the pages.
         guard live == nil else { held = now; return }
@@ -641,7 +1041,7 @@ final class PaneStage: NSView {
     /// instead, as Safari does. Nothing runs while nothing resizes.
     ///
     /// Only for a page that grows: one that shrinks has nothing undrawn. And
-    /// not for ⌘S, whose own cover lies over the room a page grows into
+    /// not for ⌃⌘S, whose own cover lies over the room a page grows into
     /// (Browser.cover). Switched off and on, the background had WebKit paint
     /// the whole page twice and the page drawn clear, blended over what is
     /// under it, all through the column's slide, and the window server
@@ -710,7 +1110,13 @@ final class PaneStage: NSView {
 
     fileprivate var pageCount: Int { tabs.count }
 
-    fileprivate func act(_ action: Action) { onAction?(action) }
+    fileprivate func act(_ action: Action, _ index: Int = 0) { onAction?(action, index) }
+
+    /// The grip pressed and let go without moving.
+    fileprivate func gripClicked(_ index: Int) {
+        live = nil
+        toggleChoices(index)
+    }
 
     // MARK: - a click on a page focuses it
 
@@ -720,7 +1126,12 @@ final class PaneStage: NSView {
     private func watchClicks() {
         let wanted = tabs.count >= 2 && window != nil
         if wanted, monitor == nil {
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]) { [weak self] event in
+                if event.type == .keyDown {
+                    guard event.keyCode == 53, let self, choices != nil, event.window === window else { return event }
+                    closeChoices()
+                    return nil
+                }
                 self?.clicked(event)
                 return event
             }
@@ -733,6 +1144,11 @@ final class PaneStage: NSView {
     private func clicked(_ event: NSEvent) {
         guard let window, event.window === window, paired else { return }
         let point = convert(event.locationInWindow, from: nil)
+        if let choices {
+            if choices.frame.insetBy(dx: CutChoices.air, dy: CutChoices.air).contains(point) { return }
+            // The grip itself opens and closes them (gripClicked).
+            if !dividers.contains(where: { !$0.isHidden && $0.frame.contains(point) }) { closeChoices() }
+        }
         guard bounds.contains(point) else { return }
         // What is over the stage — the field, the find bar, a panel — is not
         // the page: a click there moves nothing.
@@ -832,6 +1248,7 @@ final class PaneDivider: NSView {
     private var hovering = false
     private var dwell: DispatchWorkItem?
     private var dragging = false
+    private var pressedAt: NSPoint?
     private var lit: Bool { hovering || dragging }
 
     override var isFlipped: Bool { true }
@@ -860,7 +1277,8 @@ final class PaneDivider: NSView {
             pill.backgroundColor = (lit ? Palette.NS.muted : Palette.NS.faint).cgColor
             seam.backgroundColor = Palette.NS.hairline.cgColor
         }
-        seam.isHidden = card
+        // The cut is the seam.
+        seam.isHidden = true
     }
 
     override func layout() {
@@ -869,7 +1287,8 @@ final class PaneDivider: NSView {
     }
 
     private func place() {
-        let length = min(bounds.height, lit ? Grip.lit : Grip.rest)
+        // A little longer than a side panel's: it is the pages' only control.
+        let length = min(bounds.height, (lit ? Grip.lit : Grip.rest) + 12)
         pill.frame = CGRect(x: (bounds.width - Grip.width) / 2, y: (bounds.height - length) / 2,
                             width: Grip.width, height: length)
         pill.cornerRadius = Grip.width / 2
@@ -919,10 +1338,12 @@ final class PaneDivider: NSView {
     override func mouseDown(with event: NSEvent) {
         guard let stage else { return }
         if event.clickCount == 2 {
+            stage.closeChoices()
             stage.setShare(stage.evenShare(at: index), at: index)
             return
         }
         dragging = true
+        pressedAt = event.locationInWindow
         dwell?.cancel()
         light(true)
         stage.dividerBegan(index)
@@ -930,6 +1351,11 @@ final class PaneDivider: NSView {
 
     override func mouseDragged(with event: NSEvent) {
         guard dragging, let stage else { return }
+        if let start = pressedAt {
+            guard abs(event.locationInWindow.x - start.x) >= 3 else { return }
+            pressedAt = nil
+            stage.closeChoices()
+        }
         NSCursor.resizeLeftRight.set()
         stage.dividerMoved(to: stage.convert(event.locationInWindow, from: nil).x)
     }
@@ -937,7 +1363,8 @@ final class PaneDivider: NSView {
     override func mouseUp(with event: NSEvent) {
         guard dragging else { return }
         dragging = false
-        stage?.dividerEnded()
+        if pressedAt != nil { stage?.gripClicked(index) } else { stage?.dividerEnded() }
+        pressedAt = nil
         let inside = bounds.contains(convert(event.locationInWindow, from: nil))
         hovering = !inside
         light(inside)
@@ -950,8 +1377,8 @@ final class PaneDivider: NSView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
         let all = (stage?.pageCount ?? 2) > 2 ? "Close All" : "Close Both"
-        for (title, action) in [("Swap Pages", PaneStage.Action.swap), ("Even Out", .even),
-                                ("Separate", .separate), (all, .closeBoth)] {
+        for (title, action) in [("Swap Pages", PaneStage.Action.swap), ("Make Pages Equal", .even),
+                                ("Show One Page", .separate), (all, .closeBoth)] {
             let item = NSMenuItem(title: title, action: #selector(chose(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = action
@@ -963,7 +1390,7 @@ final class PaneDivider: NSView {
 
     @objc private func chose(_ item: NSMenuItem) {
         guard let action = item.representedObject as? PaneStage.Action else { return }
-        stage?.act(action)
+        stage?.act(action, index)
     }
 
     // MARK: - VoiceOver
@@ -972,6 +1399,11 @@ final class PaneDivider: NSView {
     override func accessibilityRole() -> NSAccessibility.Role? { .splitter }
     override func accessibilityLabel() -> String? { "Divider between the pages" }
     override func accessibilityValue() -> Any? { Int(((stage?.currentShare(at: index) ?? 0.5) * 100).rounded()) }
+    override func accessibilityPerformPress() -> Bool {
+        guard let stage else { return false }
+        stage.toggleChoices(index)
+        return true
+    }
     override func accessibilityPerformIncrement() -> Bool {
         stage.map { $0.setShare($0.currentShare(at: index) + 0.05, at: index) } != nil
     }
@@ -1008,7 +1440,7 @@ extension PaneStage {
            let other = old.first(where: { !new.contains($0) }) {
             return .leave(other)
         }
-        if old.count >= 2, old == Array(new.reversed()) { return .swap }
+        if old.count >= 2, old != new, old.count == new.count, Set(old) == Set(new) { return .swap }
         if old.count >= 2, old == new, !dragged, let was = split, let now = next2, was.id == now.id,
            was.sizes.count == now.sizes.count, zip(was.sizes, now.sizes).contains(where: { abs($0 - $1) > 0.001 }) {
             return .resize
@@ -1257,7 +1689,7 @@ final class AccountHost: NSHostingView<FromTopLeft<AccountList>> {
     override func hitTest(_ point: NSPoint) -> NSView? {
         let inside = convert(point, from: superview)
         // Only the card, where it really is.
-        return RoundedRectangle(cornerRadius: 10, style: .continuous).path(in: card).contains(inside)
+        return RoundedRectangle(cornerRadius: Round.button, style: .continuous).path(in: card).contains(inside)
             ? super.hitTest(point) : nil
     }
 }

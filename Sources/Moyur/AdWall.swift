@@ -98,7 +98,7 @@ struct AdWallNotice: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                 Text(L.t("wall.line"))
-                    .font(.system(size: 12.5))
+                    .font(.system(size: 13))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Pill(L.t("wall.card"), filled: true) { browser.showAdsOnThisSite() }
@@ -106,7 +106,7 @@ struct AdWallNotice: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
-            .background(Capsule().fill(Palette.ground).shadow(color: .black.opacity(0.12), radius: 10, y: 2))
+            .background(Capsule().fill(Palette.ground).depth(.menu))
             .overlay(Capsule().strokeBorder(Palette.ink.opacity(0.08)))
             .padding(.bottom, 18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

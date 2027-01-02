@@ -11,7 +11,6 @@ taken. The pages are real ones, fetched as the pictures are taken:
                     its tabs: side (a column), icons (a column of icons
                     only), top (across the top) and page (the column folded
                     away)
-  dial-STOP.png     Wikipedia's Indian peafowl at each stop of the dial
   plain.png         a new tab in Plain, dark: Today on Moyur's own greys,
                     for the site's first screen
   night.png         a new tab in Mor pankh, dark: its art and Today
@@ -129,21 +128,13 @@ def picture(name, page=True, settle=2.5):
 
 # The tabs the column shows, first to last: public pages, nobody's own,
 # chosen to look well and to differ. NASA's Earth Observatory is in front
-# of the pictures of the tabs; Wikipedia's Indian peafowl, the bird Moyur
-# is named for, is read at each stop of the dial.
+# of the pictures of the tabs.
 TABS = [("peafowl", "https://en.wikipedia.org/wiki/Indian_peafowl"), ("eo", "https://earthobservatory.nasa.gov/"),
         ("swift", "https://www.swift.org/"), ("mdn", "https://developer.mozilla.org/en-US/docs/Web/HTML"),
         ("github", "https://github.com/saswatasg/moyur")]
 FRONT = "eo"
-DIAL_FRONT = "peafowl"
-# Wikipedia as it reads: its search box let go of (focused, it opens its
-# suggestions) and its Appearance panel kept in the toolbar, as its own
-# Hide sets it, then the top.
-READING = ("document.activeElement && document.activeElement.blur();"
-           "window.mw && mw.user.clientPrefs.set('vector-feature-appearance-pinned', '0'); window.scrollTo(0, 0)")
-STOPS = ["page", "calm", "balanced", "power", "everything"]
 # The ways Moyur lays out its tabs, and what the bench is told for each.
-# "page" is the row across the top folded away with ⌘S: only its chevron shows.
+# "page" is the row across the top folded away with ⌃⌘S: only its chevron shows.
 LAYOUTS = [("side", {"sidebar": True, "iconcolumn": False}),
            ("icons", {"sidebar": True, "iconcolumn": True}),
            ("top", {"sidebar": False, "iconcolumn": False}),
@@ -159,8 +150,8 @@ NEWS = [("cricbuzz", "https://www.cricbuzz.com/"), ("mw", "https://www.merriam-w
 def themes():
     """Every theme, in the look its art is drawn in: dark where it has one."""
     source = (ROOT / "Sources/Moyur/MoyurTheme.swift").read_text()
-    found = re.findall(r'MoyurTheme\("([a-z0-9-]+)", "[^"]+", group: "[^"]+", note: "[^"]+",\s*light: (nil|Tones[^\n]*?),\s*dark: (nil|Tones)', source)
-    return [(id, "light" if dark == "nil" else "dark") for id, _, dark in found] + [("plain", "dark")]
+    found = re.findall(r'MoyurTheme\("([a-z0-9-]+)", "[^"]+", group: \w+, note: "[^"]+",\s*light: (nil|Tones[^\n]*?),\s*dark: (nil|Tones)', source)
+    return [(id, "light" if dark == "nil" else "dark") for id, _, dark in found]
 
 
 DONATE = "https://donate.wikimedia.org/"
@@ -191,7 +182,7 @@ def layouts(t, tabs, which, only=None):
     for how, told in which:
         ui(**told)
         if how == "page":
-            sv.cmd({"do": "foldtime"})  # ⌘S
+            sv.cmd({"do": "foldtime"})  # ⌃⌘S
             time.sleep(1.2)
         for name, _ in TABS:
             if only and name not in only:
@@ -217,18 +208,10 @@ def layouts(t, tabs, which, only=None):
             time.sleep(1.2)
 
 
-def plain(t):
-    """A new tab as Moyur comes, in its Plain greys, dark."""
-    ui(theme="plain", look="dark")
-    time.sleep(0.8)
-    path, out = picture("plain", page=False)
-    t.ok("a new tab in Plain, dark", "saved" in out, out)
-
-
 def newtabs(t, tabs):
     """A new tab in every theme, its art behind Today."""
     found = themes()
-    t.ok("the themes are read from the source", len(found) >= 18, found)
+    t.ok("the themes are read from the source", len(found) == 19, found)
     tab = sv.sp("newTab")
     time.sleep(2.5)
     for theme, look in found:
@@ -236,7 +219,6 @@ def newtabs(t, tabs):
         time.sleep(0.8)
         path, out = picture(f"newtab-{theme}", page=False)
         t.ok(f"a new tab in {theme}", "saved" in out, out)
-    plain(t)
     ui(theme="moyur", look="dark")
     time.sleep(0.8)
     path, out = picture("night", page=False)
@@ -246,37 +228,6 @@ def newtabs(t, tabs):
     path, out = picture("hero", page=False)
     t.ok("a new tab in Mor pankh, light", "saved" in out, out)
     return tab
-
-
-def dial(t, tabs):
-    """Wikipedia's Indian peafowl at each stop of the dial, then back to Balanced.
-    The open pages are bookmarked first, so that the bookmarks bar, which
-    Everything adds, has something on it."""
-    for name, _ in TABS:
-        sv.sp("focus", id=tabs[name])
-        time.sleep(0.8)
-        sv.cmd({"do": "keeppage"})
-    sv.sp("focus", id=tabs[DIAL_FRONT])
-    time.sleep(1.5)
-    # Its preference set once and the page loaded again with it.
-    sv.ev(tabs[DIAL_FRONT], READING)
-    time.sleep(2.0)
-    sv.ev(tabs[DIAL_FRONT], "location.reload()")
-    time.sleep(1.0)
-    loaded(tabs[DIAL_FRONT], 30)
-    # Its icons come after the page: down it and back, and time for them.
-    sv.ev(tabs[DIAL_FRONT], "window.scrollTo(0, 1600)")
-    time.sleep(3.0)
-    sv.ev(tabs[DIAL_FRONT], "window.scrollTo(0, 0)")
-    time.sleep(6.0)
-    for stop in STOPS:
-        ui(dial=stop)
-        time.sleep(1.2)
-        sv.ev(tabs[DIAL_FRONT], READING)
-        time.sleep(2.5)
-        path, out = picture(f"dial-{stop}")
-        t.ok(f"the dial at {stop}", "saved" in out, out)
-    ui(dial="balanced")
 
 
 def asked(t, facts):
@@ -345,19 +296,13 @@ def main():
             time.sleep(1.5)
         time.sleep(2.0)
         only = os.environ.get("SITE_PICTURES_ONLY", "")
-        # SITE_PICTURES_ONLY=newtabs, =plain, =dial, =layouts or =ask retakes one set.
-        if only == "plain":
-            sv.sp("newTab")
-            time.sleep(2.5)
-            plain(t)
+        # SITE_PICTURES_ONLY=newtabs, =layouts or =ask retakes one set.
         if only in ("", "newtabs"):
             newtabs(t, tabs)
         ui(theme="moyur", look="light")
         if only in ("", "layouts"):
             layouts(t, tabs, LAYOUTS, only=[FRONT])
             ui(**LAYOUTS[0][1])
-        if only in ("", "dial"):
-            dial(t, tabs)
         if only == "ask":
             asked(t, facts)
         if only and only != "shield":

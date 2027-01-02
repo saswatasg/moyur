@@ -31,12 +31,12 @@ enum PinRowLine: Identifiable {
 
 extension Browser {
     /// This space's pin folders.
-    var pinFolders: [PinFolder] { PinFolders.folders(spaceID) }
+    var pinFolders: [PinFolder] { isPrivate ? [] : PinFolders.folders(spaceID) }
 
     /// Whether the pinned rows are drawn in folders now: the switch on, the
     /// rows shown, and a folder to draw. With none, the rows are drawn as
     /// they always were.
-    var showsPinFolderRows: Bool { prefs.showsPinFolders && !pinFolders.isEmpty }
+    var showsPinFolderRows: Bool { prefs.showsPinRows && prefs.showsPinFolders && !pinFolders.isEmpty }
 
     /// The pinned rows as drawn, folders and all.
     func pinRowLines() -> [PinRowLine] {
@@ -117,8 +117,22 @@ extension Browser {
             arrangePinFolders()
             writeSession(now: true)
         }
-        if rename { editingPinFolder = made.id }
+        if rename {
+            // Across the top a name is typed in the folder's list.
+            if !prefs.sidebar { openTopFolder = made.parent == nil ? made.id : topLinesRoot(of: made.id) }
+            editingPinFolder = made.id
+        }
         return made.id
+    }
+
+    /// The outermost folder that holds this one.
+    func topLinesRoot(of id: UUID) -> UUID {
+        var at = id
+        for _ in 0..<8 {
+            guard let up = pinFolders.first(where: { $0.id == at })?.parent else { break }
+            at = up
+        }
+        return at
     }
 
     func renamePinFolder(_ id: UUID, to name: String) {

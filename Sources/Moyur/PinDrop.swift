@@ -120,9 +120,10 @@ struct RowGhost: View {
     let size: CGFloat
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Round.button, style: .continuous)
         HStack(spacing: 8) {
-            Mark(icon: tab.icon, letter: tab.monogram, size: 15)
+            Mark(icon: tab.icon, letter: tab.monogram, size: 16)
+                .frame(width: Metrics.sideIcon)
             Text(tab.label)
                 .font(.system(size: size))
                 .lineLimit(1)
@@ -130,7 +131,7 @@ struct RowGhost: View {
             Spacer(minLength: 0)
         }
         .opacity(0.6)
-        .padding(.leading, 10)
+        .padding(.leading, Metrics.sideLead)
         .frame(height: height)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(shape.fill(greys.hover))

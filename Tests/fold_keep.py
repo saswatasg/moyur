@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The tabs folded away with ⌘S stay folded across a quit (idea 738), in a hidden probe.
+"""The tabs folded away with ⌃⌘S stay folded across a quit (idea 738), in a hidden probe.
 
 Build first (`./build.sh`), then `python3 Tests/fold_keep.py`. It uses the
 split suite's harness: started hidden, nothing brought forward, everything

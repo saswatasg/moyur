@@ -80,8 +80,8 @@ final class HomeGridTests: XCTestCase {
         let plan = Today.plan(sites: sites.count, cards: cards.count, rows: cards.map(\.rows.count).max() ?? 0,
                               foot: Today.foot(sites: sites.count, blocked: BlockedTally.shared.week), room: nil)
         XCTAssertEqual(HomeGrid.height(browser), plan.height)
-        XCTAssertEqual(Today.sitesHeight(5), 2 * Today.chipHeight + Today.gap, "two rows and the gap between")
-        XCTAssertEqual(Today.sitesHeight(8), 2 * Today.chipHeight + Today.gap)
+        XCTAssertEqual(Today.sitesHeight(6), Today.tileHeight, "one row of six")
+        XCTAssertEqual(Today.sitesHeight(12), 2 * Today.tileHeight + Today.gap, "two rows and the gap between")
         XCTAssertEqual(Today.plan(sites: 0, cards: 0, foot: Today.foot(sites: 0, blocked: 0), room: nil).height, 0,
                        "nothing to show, nothing drawn, not even the foot")
     }
